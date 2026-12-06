@@ -2368,3 +2368,5 @@ docs/codex/gate15.md:125:## Verification and runtime
 
 codex
 Seed 4’s h15 skill was −20.36% after 30,000 updates. One seed remains in attempt 2, and its result will be recorded before the per-ball run starts.
+codex
+Attempt 2 finished with h15 skill from −20.36% to −12.94%. All four probes passed. The third and final attempt is now training a predictor shared across the two balls, with the same 30,000-update schedule.

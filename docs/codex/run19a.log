@@ -2058,3 +2058,392 @@ def get_cache_dir(
         coverage = intersection_area / goal_area
         reward = np.clip(coverage / self.success_threshold, 0, 1)
 
+web search: 
+exec
+/usr/bin/zsh -lc 'du -sh venv venv_gpu
+for p in venv/bin/python venv_gpu/bin/python; do "$p" -I -B -c '"'import sys,importlib.metadata as m; print(sys.version.split()[0], {d:m.version(d) for d in (\"torch\",\"numpy\")})'; done
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/launcher/local.yaml
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/dataset.py | rg -n -C 3 'clip_size|_indices|valid_starts|num_steps \\*|arange'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/utils.py | sed -n '35,64p'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/utils.py | sed -n '11,56p'
+curl -fsSL --max-time 12 https://arxiv.org/pdf/2603.19312 | pdftotext -layout -f 4 -l 4 - - | head -70" in /home/paprika/jepresearch
+web search: https://pypi.org/project/stable-worldmodel/0.1.1/
+ succeeded in 2328ms:
+1013M	venv
+5.4G	venv_gpu
+3.12.3 {'torch': '2.15.0+cpu', 'numpy': '2.5.4'}
+3.12.3 {'torch': '2.15.0', 'numpy': '2.5.5'}
+# @package _global_
+# Local launcher configuration (no SLURM)
+
+defaults:
+  - override /hydra/launcher: basic
+
+wandb:
+  enabled: False
+  config:
+    entity: lewm
+    project: lewm
+    name: ${output_model_name}
+    id: ${subdir}
+    resume: allow
+    log_model: False45-        self.offsets = offsets
+46-        self.frameskip = frameskip
+47-        self.num_steps = num_steps
+48:        self.span = num_steps * frameskip
+49-        self.transform = transform
+50:        self.clip_indices = [
+51-            (ep, start)
+52-            for ep, length in enumerate(lengths)
+53-            if length >= self.span
+--
+85-        raise NotImplementedError
+86-
+87-    def __len__(self) -> int:
+88:        return len(self.clip_indices)
+89-
+90-    def __getitem__(self, idx: int) -> dict:
+91-        """Load one clip of ``num_steps`` observations (``frameskip`` apart).
+92-
+93-        Args:
+94:            idx: Clip index into ``clip_indices``.
+95-
+96-        Returns:
+97-            Dict of per-column tensors for the clip; ``action`` is reshaped
+98-            to ``(num_steps, -1)`` so skipped actions stay grouped per step.
+99-        """
+100:        ep_idx, start = self.clip_indices[idx]
+101-        steps = self._load_slice(ep_idx, start, start + self.span)
+102-        if 'action' in steps:
+103-            steps['action'] = steps['action'].reshape(self.num_steps, -1)
+--
+331-        if not cols:
+332-            return {}
+333-        if episodes_idx is None:
+334:            episodes_idx = np.arange(int(self._ep_cum[-1]))
+335-        episodes_idx = np.asarray(episodes_idx, dtype=np.int64).reshape(-1)
+336-
+337:        ds_indices = np.searchsorted(
+338-            self._ep_cum[1:], episodes_idx, side='right'
+339-        )
+340:        local_eps = episodes_idx - self._ep_cum[ds_indices]
+341-
+342-        out: dict[str, list] = {k: [None] * len(episodes_idx) for k in cols}
+343-        for ds_idx in range(len(self.datasets)):
+344:            mask = ds_indices == ds_idx
+345-            if not np.any(mask):
+346-                continue
+347-            getter = getattr(self.datasets[ds_idx], 'get_episode_data', None)
+--
+380-        for ds_idx, items in groups.items():
+381-            ds = self.datasets[ds_idx]
+382-            orig_positions = [pos for pos, _ in items]
+383:            local_indices = [local_idx for _, local_idx in items]
+384-            if hasattr(ds, '__getitems__'):
+385:                fetched = ds.__getitems__(local_indices)
+386-            else:
+387:                fetched = [ds[i] for i in local_indices]
+388-            for orig_pos, item in zip(orig_positions, fetched):
+389-                results[orig_pos] = item
+390-
+--
+398-        start = np.asarray(start)
+399-        end = np.asarray(end)
+400-
+401:        ds_indices = np.searchsorted(
+402-            self._ep_cum[1:], episodes_idx, side='right'
+403-        )
+404:        local_eps = episodes_idx - self._ep_cum[ds_indices]
+405-
+406-        results: list[dict | None] = [None] * len(episodes_idx)
+407-        for ds_idx in range(len(self.datasets)):
+408:            mask = ds_indices == ds_idx
+409-            if not np.any(mask):
+410-                continue
+411-            chunks = self.datasets[ds_idx].load_chunk(
+--
+524-            frameskip = dataset.frameskip
+525-            current_end_offset = (self.current_goal_offset - 1) * frameskip
+526-
+527:            self._clip_indices = []
+528-            self._index_mapping = []
+529-
+530:            for wrapped_idx, (ep, start) in enumerate(dataset.clip_indices):
+531-                current_end = start + current_end_offset
+532-                if current_end + frameskip < self.episode_lengths[ep]:
+533:                    self._clip_indices.append((ep, start))
+534-                    self._index_mapping.append(wrapped_idx)
+535-        else:
+536:            self._clip_indices = list(dataset.clip_indices)
+537:            self._index_mapping = list(range(len(dataset.clip_indices)))
+538-
+539-    @property
+540:    def clip_indices(self):
+541-        """Clip indices, filtered to clips that still have a future frame."""
+542:        return self._clip_indices
+543-
+544-    def __len__(self):
+545:        return len(self._clip_indices)
+546-
+547-    @property
+548-    def column_names(self):
+--
+614-        return ep_idx, local_idx
+615-
+616-    def _get_clip_info(self, idx: int) -> tuple[int, int]:
+617:        return self._clip_indices[idx]
+618-
+619-    def _load_single_step(
+620-        self, ep_idx: int, local_idx: int
+    if override_root is None:
+        base = os.getenv('STABLEWM_HOME', str(DEFAULT_CACHE_DIR))
+
+    cache_path = (
+        Path(base, sub_folder) if sub_folder is not None else Path(base)
+    )
+
+    cache_path.mkdir(parents=True, exist_ok=True)
+    return cache_path
+
+
+def ensure_dir_exists(path: Path):
+    if not path.exists():
+        path.mkdir(parents=True, exist_ok=True)
+
+
+def load_dataset(
+    name: str,
+    cache_dir: str = None,
+    format: str | None = None,
+    **kwargs: Any,
+) -> Dataset:
+    """Resolve a dataset name to a local path and dispatch to the matching
+    format reader from the registry.
+
+    Supported names:
+
+    1. **Local path** — file or directory.
+    2. **HuggingFace repo** (``<user>/<repo>``) — downloaded and cached under
+       ``<cache_dir>/datasets/<user>--<repo>/``.
+
+
+class ZScoreNormalizer:
+    """Picklable z-score normalizer — uses a class instead of a closure so it
+    survives pickle when DataLoader workers are spawned (required by LanceDataset)."""
+
+    def __init__(self, mean, std):
+        self.mean = mean
+        self.std = std
+
+    def __call__(self, x):
+        return ((x - self.mean) / self.std).float()
+
+
+def get_column_normalizer(dataset, source: str, target: str):
+    """Get normalizer for a specific column in the dataset."""
+    col_data = dataset.get_col_data(source)
+    data = torch.from_numpy(np.array(col_data))
+    data = data[~torch.isnan(data).any(dim=1)]
+    mean = data.mean(0, keepdim=True).clone()
+    std = data.std(0, keepdim=True).clone()
+    return dt.transforms.WrapTorchTransform(ZScoreNormalizer(mean, std), source=source, target=target)
+
+class SaveCkptCallback(Callback):
+    """Callback to save model checkpoint after each epoch using save_pretrained."""
+
+    def __init__(self, run_name, cfg, epoch_interval: int = 1):
+        super().__init__()
+        self.run_name = run_name
+        self.cfg = cfg
+        self.epoch_interval = epoch_interval
+
+    def on_train_epoch_end(self, trainer, pl_module):
+        super().on_train_epoch_end(trainer, pl_module)
+
+        if trainer.is_global_zero:
+            if (trainer.current_epoch + 1) % self.epoch_interval == 0:
+                self._save(pl_module.model, trainer.current_epoch + 1)
+
+            if (trainer.current_epoch + 1) == trainer.max_epochs:
+                self._save(pl_module.model, trainer.current_epoch + 1)
+
+    def _save(self, model, epoch):
+        from stable_worldmodel.wm.utils import save_pretrained
+        save_pretrained(
+            model,
+                z1   Predictor     ẑ2      Predictor    …     Predictor     ẑH       Cost       zg
+      Encoder                                                                                         Encoder
+
+                         a1                 a2          …         aH
+                                                                                    solver
+                                                 update actions
+
+        o1                                                                                              og
+
+Figure 4: Latent Planning with LeWorldModel . Given an initial observation o1 and a goal og , the world
+model learned in Fig. 2 performs planning in the LeWM latent space. The initial state embedding z1 and the
+goal embedding zg are obtained from the encoder. The predictor then rolls out future latent states up to a horizon
+H. A latent cost between the final predicted state and the goal embedding guides a solver to optimize the action
+sequence. This prediction–optimization loop is repeated until convergence to a good plan candidate.
+instead perform planning directly in the latent space at test time using Model Predictive Control
+(MPC) [30–33, 18, 22].
+
+3      Method: LeWorldModel
+In this section, we introduce LeWorldModel (LeWM). We first describe the streamlined training
+procedure used to learn the latent world model from offline data, including the dataset, model
+architecture, and training objective. We then explain how the learned model can be leveraged for
+decision making through latent planning using model predictive control (MPC).
+
+3.1     Learning the Latent World Model
+
+Offline Dataset. We consider a fully offline and reward-free setting. LeWorldModel is trained
+solely from unannotated trajectories of observations and actions, without access to reward signals or
+task specifications. This setup aligns with the JEPA line of work [18, 14], which aims to learn generic,
+task-agnostic world models from observational data. Our objective is not to optimize behavior for
+a specific task, but to learn representations that capture environment dynamics and can later be
+controlled or adapted to a diverse set of tasks.
+The training data consists of trajectories of length T composed of raw pixel observations o1:T and
+associated actions a1:T . Trajectories are collected offline from behavior policies with no optimality
+requirements; they may be pseudo-expert or exploratory, as long as they sufficiently cover the
+environment dynamics. Additional implementation details (batch size, resolution, and sub-trajectory
+construction) are provided in App. D.
+
+Model Architecture. LeWM is built upon two components: an encoder and a predictor. The
+encoder maps a given frame observation ot into a compact, low-dimensional latent representation zt .
+The predictor models the environment dynamics in latent space by predicting the embedding of the
+next frame observation ẑt+1 given the latent embedding zt and an action at .
+
+                                      Encoder: zt = encθ (ot )
+                                                                                                       (LeWM)
+                                     Predictor: ẑt+1 = predϕ (zt , at )
+
+The encoder is implemented as a Vision Transformer (ViT) [34]. Unless otherwise specified, we
+use the tiny configuration (∼5M parameters) with a patch size of 14, 12 layers, 3 attention heads,
+and hidden dimensions of 192. The observation embedding zt is constructed from the [CLS] token
+embedding of the last layer, followed by a projection step. The projection step maps the [CLS] token
+embedding into a new representation space using a 1-layer MLP with Batch Normalization [35]. This
+step is necessary because the final ViT layer applies a Layer Normalization [36], which prevents our
+anti-collapse objective from being optimized effectively.
+The predictor is a transformer with 6 layers, 16 attention heads, and 10% dropout (∼10M parameters).
+Actions are incorporated into the predictor through Adaptive Layer Normalization (AdaLN) [37]
+applied at each layer. The AdaLN parameters are initialized to zero to stabilize training and ensure
+that action conditioning impacts the predictor training progressively. The predictor takes as input a
+
+
+                                                        4
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/lewm_plan.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/lewm_plan.md
+codex
+The planning results give us two separate checks. LeWM reports 96% success at the standard 25-step goal offset, while a later study reports 18% at a 75-step offset. I’m preregistering a separate open-loop forecast gate so success with replanning cannot substitute for long-horizon prediction skill.
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/lewm_plan.md
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+from pathlib import Path
+import re
+doc=Path(\"docs/codex/lewm_plan.md\")
+s=doc.read_text()
+assert s.count(\""'```") == 4
+assert all(h in s for h in ("Feasibility and compute choices", "Decomposition protocol", "First experiment", "Exact download request"))
+assert len(re.findall(r'"'"'^'"\\| "'`(?:data|meta)/'"', s, re.M)) == 6
+assert \"No official standalone slice\" in s and \"await execution\" in s
+assert Path(\"docs/codex/gate18.md\").is_file()
+print(doc.resolve(), len(s.splitlines()), len(s.split()), \"words\")
+print(\"\\n\".join(line for line in s.splitlines() if line.startswith(\"#\")))
+PY
+ls -l docs/codex/lewm_plan.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+import io, json, urllib.request, zipfile
+for name in (\"stable-worldmodel\", \"stable-pretraining\"):
+    endpoint = f\"https://pypi.org/pypi/{name}/json\"
+    with urllib.request.urlopen(endpoint, timeout=10) as response:
+        info = json.load(response)
+    wheel = next(x for x in info[\"urls\"] if x[\"filename\"].endswith(\"py3-none-any.whl\"))
+    assert wheel[\"size\"] < 15_000_000
+    with urllib.request.urlopen(wheel[\"url\"], timeout=10) as response:
+        archive_bytes = response.read(wheel[\"size\"] + 1)
+    assert len(archive_bytes) == wheel[\"size\"]
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as z:
+        print(name, info[\"info\"][\"version\"], wheel[\"size\"])
+        if name == \"stable-worldmodel\":
+            for path in (\"stable_worldmodel/__init__.py\", \"stable_worldmodel/wm/utils.py\", \"stable_worldmodel/data/__init__.py\", \"stable_worldmodel/data/utils.py\", \"stable_worldmodel/solver/__init__.py\", \"stable_worldmodel/wm/lewm/module.py\"):
+                exists = path in z.namelist()
+                txt = z.read(path).decode() if exists else \"\"
+                print(path, exists, [v for v in (\"PlanConfig\",\"load_pretrained\",\"HDF5Dataset\",\"def load_dataset\",\"CEMSolver\",\"class Predictor\") if v in txt])
+        else:
+            path = \"stable_pretraining/backbone/utils.py\"
+            print(\"ViT factory\", (b\"def vit_hf\" in z.read(path)))
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/jepresearch/docs/codex/lewm_plan.md 159 5976 words
+# LeWorldModel on PushT
+## 1. Upstream model, data and benchmarks
+### Architecture
+### Released assets
+### Loading, training and running the official baseline
+### Planning protocol and reported horizons
+## 2. Local Diffusion Policy replay
+## 3. Feasibility and compute choices
+## 4. Decomposition protocol
+### A. Representation and observation limits
+### B. Deterministic prediction and autoregressive compounding
+### C. Distribution learning and numerical sampling
+## 5. First experiment — frozen-checkpoint competence gate
+## 6. Exact download request
+-rw-rw-r-- 1 paprika paprika 45845 Dec  7 02:46 docs/codex/lewm_plan.md
+
+ succeeded in 297ms:
+stable-worldmodel 0.1.1 305812
+stable_worldmodel/__init__.py True ['PlanConfig']
+stable_worldmodel/wm/utils.py True ['load_pretrained']
+stable_worldmodel/data/__init__.py True ['HDF5Dataset']
+stable_worldmodel/data/utils.py True ['def load_dataset']
+stable_worldmodel/solver/__init__.py True ['CEMSolver']
+stable_worldmodel/wm/lewm/module.py True ['class Predictor']
+stable-pretraining 0.1.8 1044605
+ViT factory True
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/lewm_plan.md
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+import re
+from pathlib import Path
+doc = Path(\"docs/codex/lewm_plan.md\")
+body = doc.read_text()
+assert body.endswith(\"\\n\")
+assert body.count(\""'```") == 4
+assert len(re.findall(r'"'"'^## '"\\d\\. ', body, re.M)) == 6
+assert len(re.findall(r'"'^'"\\| "'`(?:data|meta)/'"', body, re.M)) == 6
+assert \"Full official LeWM joint training\" in body
+assert \"Autoregressive competence\" in body and \"K={1,2,4,8,16,32,64}\" in body
+assert \"13,136,247,974\" in body and \"72,290,721\" in body
+assert \"await execution\" in body
+tables = re.findall(r\"(?:"'^'"\\|["'^'"\\n]*\\n)+\", body, re.M)
+assert all(len({row.count(\"|\") for row in table.splitlines()}) == 1 for table in tables)
+print(f\"{doc}: {len(tables)} consistent Markdown tables, {len(body.splitlines())} lines\")
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+docs/codex/lewm_plan.md: 7 consistent Markdown tables, 159 lines
+
+codex
+Completed [the LeWorldModel PushT plan](/home/paprika/jepresearch/docs/codex/lewm_plan.md). It covers the official architecture, checkpoints, datasets, planning results, hardware feasibility, and a preregistered experiment to distinguish representation, autoregressive prediction, and diffusion sampling failures.
+
+I decoded every chunk of the local PushT replay and verified **206 episodes and 25,650 RGB frames at 96×96**, with state, actions, keypoints, and contacts. Its absolute actions differ from LeWM’s relative controls, so the plan uses a small slice of the official replay for the first competence gate.
+
+The first download is the **72.3 MB checkpoint and config**. The **13.14 GB official replay** belongs on external storage and can be reduced to an approximately **2 GB** diagnostic slice. No training or model inference was run. The compute figures are estimates.
+tokens used
+1,56,038
+Completed [the LeWorldModel PushT plan](/home/paprika/jepresearch/docs/codex/lewm_plan.md). It covers the official architecture, checkpoints, datasets, planning results, hardware feasibility, and a preregistered experiment to distinguish representation, autoregressive prediction, and diffusion sampling failures.
+
+I decoded every chunk of the local PushT replay and verified **206 episodes and 25,650 RGB frames at 96×96**, with state, actions, keypoints, and contacts. Its absolute actions differ from LeWM’s relative controls, so the plan uses a small slice of the official replay for the first competence gate.
+
+The first download is the **72.3 MB checkpoint and config**. The **13.14 GB official replay** belongs on external storage and can be reduced to an approximately **2 GB** diagnostic slice. No training or model inference was run. The compute figures are estimates.

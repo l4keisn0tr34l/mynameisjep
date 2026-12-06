@@ -1,0 +1,5 @@
+Completed [the LeWorldModel PushT plan](/home/paprika/jepresearch/docs/codex/lewm_plan.md). It covers the official architecture, checkpoints, datasets, planning results, hardware feasibility, and a preregistered experiment to distinguish representation, autoregressive prediction, and diffusion sampling failures.
+
+I decoded every chunk of the local PushT replay and verified **206 episodes and 25,650 RGB frames at 96×96**, with state, actions, keypoints, and contacts. Its absolute actions differ from LeWM’s relative controls, so the plan uses a small slice of the official replay for the first competence gate.
+
+The first download is the **72.3 MB checkpoint and config**. The **13.14 GB official replay** belongs on external storage and can be reduced to an approximately **2 GB** diagnostic slice. No training or model inference was run. The compute figures are estimates.

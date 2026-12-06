@@ -30,3 +30,11 @@ Attempt 1 competence gate **failed**.
 | 2 | 0.00159229 | 2.53236270 | 2.21796513 | -14.1750% | Fail |
 | 3 | 0.00165761 | 2.50974989 | 2.20916319 | -13.6064% | Fail |
 | 4 | 0.00193885 | 2.67396998 | 2.22170877 | -20.3565% | Fail |
+| 5 | 0.00198909 | 2.51576662 | 2.22759080 | -12.9367% | Fail |
+
+Attempt 2 competence gate **failed**.
+
+## Attempt 3 — 30,000 joint updates
+
+| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |
+|---:|---:|---:|---:|---:|---|
