@@ -1,0 +1,7 @@
+direct oracle, error split by whether a wall bounce occurred within the horizon (3 seeds)
+h 1: frac_with_bounce 0.00  err_no_bounce 0.002  err_bounce nan
+h 4: frac_with_bounce 0.18  err_no_bounce 0.014  err_bounce 0.033
+h 8: frac_with_bounce 0.52  err_no_bounce 0.040  err_bounce 0.075
+h16: frac_with_bounce 0.89  err_no_bounce 0.109  err_bounce 0.144
+h24: frac_with_bounce 0.99  err_no_bounce 0.190  err_bounce 0.213
+h32: frac_with_bounce 1.00  err_no_bounce nan  err_bounce 0.265

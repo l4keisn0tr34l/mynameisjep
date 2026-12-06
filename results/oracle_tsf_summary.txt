@@ -1,0 +1,5 @@
+ORACLE TSF (exact positions, direct targets, chained strides). position RMS, 3 seeds. stride-1 reference: h8 .060 h16 .141 h24 .212 h32 .265
+stride 1 (calls 32): h8 0.205±0.004  h16 0.382±0.030  h24 0.448±0.003  h32 0.458±0.009
+stride 2 (calls 16): h8 0.060±0.003  h16 0.150±0.007  h24 0.270±0.006  h32 0.361±0.003
+stride 4 (calls 8): h8 0.045±0.002  h16 0.119±0.003  h24 0.225±0.002  h32 0.306±0.003
+stride 8 (calls 4): h8 0.053±0.002  h16 0.104±0.004  h24 0.168±0.006  h32 0.222±0.006
