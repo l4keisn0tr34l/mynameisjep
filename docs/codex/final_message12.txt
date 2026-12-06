@@ -1,0 +1,5 @@
+**The seed 1 baseline fell below the preregistered transfer threshold.** At K=3, its h24 slow tail was 2.91% versus 1.71% for the simulator, a 1.70× ratio against the required 5×. The baseline passed the clean position probe at 0.002389 RMSE, but decoded rollouts frequently left the simulator’s walls, limiting what the tail result says about rollout calibration.
+
+**S3 triggered the stop rule.** Its held-out coordinate RMSE was 0.015379, 0.009730, and 0.013342 across three attempts, all above 0.004. Rollout scoring therefore covered one baseline seed at K=3 and K=64.
+
+[Experiment report and reproduction commands](/home/paprika/jepresearch/docs/codex/gate12.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate12.py)

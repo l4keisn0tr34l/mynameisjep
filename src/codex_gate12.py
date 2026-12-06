@@ -9,8 +9,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from codex_gate5 import CHECKPOINTS, emit, load_checkpoint, save_checkpoint
-from codex_stoch import NB, TRAIN_FRAMES, sim, windows
+from codex_gate5 import (
+    CHECKPOINTS, MAX_TRUE_SPEED, WALL_EPS, clearance, emit, load_checkpoint, save_checkpoint,
+)
+from codex_stoch import HIGH, LOW, NB, Q, TRAIN_FRAMES, oracle_trace, sim, windows
+from codex_stoch_rollout import CASES, MEMBERS, check_crps, crps
 from testbed import D, varreg
 
 
@@ -19,6 +22,8 @@ BATCH = 128
 TRAIN_K = 3
 GATE = 0.004
 DELTA_SCALE = 4.0
+HORIZON = 24
+CUTOFF = 0.02
 
 
 class Encoder(nn.Module):
@@ -239,9 +244,100 @@ def run_probe(args, device):
          seconds=monotonic() - started, **summary)
 
 
+def simulator_continuations(position, drift, speed, seed):
+    rng = np.random.default_rng(seed + 14000)
+    position = np.repeat(position[:, None], MEMBERS, axis=1).astype(np.float64)
+    angles = np.arctan2(drift[..., 1], drift[..., 0])[:, None]
+    angle = np.repeat(angles, MEMBERS, axis=1)
+    for _ in range(HORIZON):
+        kick = rng.random(angle.shape) < Q
+        angle = np.where(kick, rng.uniform(0, 2 * np.pi, angle.shape), angle)
+        position += np.stack((np.cos(angle), np.sin(angle)), -1) * speed[:, None, :, None]
+        for axis in range(2):
+            hit = (position[..., axis] < LOW) | (position[..., axis] > HIGH)
+            position[..., axis] = position[..., axis].clip(LOW, HIGH)
+            angle = np.where(hit, np.pi - angle if axis == 0 else -angle, angle)
+    return torch.from_numpy(position.astype(np.float32))
+
+
+def speed_summary(speed, true_mean):
+    return dict(slow=int((speed < CUTOFF).sum()), count=speed.numel(),
+                tail=(speed < CUTOFF).double().mean().item(),
+                speed=speed.double().mean().item(),
+                deficit_pct=100 * (1 - speed.double().mean().item() / true_mean))
+
+
+@torch.inference_mode()
+def evaluate(args, device):
+    started = monotonic()
+    saved = load_checkpoint(checkpoint(args.arm, args.seed, args.width, args.updates))
+    if "gate" not in saved or not saved["gate"]["passed"] or saved["gate"]["rmse"] > GATE:
+        raise RuntimeError("A passing held-out position probe is required for rollout evaluation.")
+    check_crps()
+    encoder = Encoder(saved["width"]).to(device).eval()
+    model = Flow().to(device).eval()
+    probe = Probe().to(device).eval()
+    encoder.load_state_dict(saved["encoder"])
+    model.load_state_dict(saved["flow"])
+    probe.load_state_dict(saved["probe"])
+
+    rng = np.random.default_rng(args.seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + HORIZON, rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - 2, CASES)
+    truth = torch.as_tensor(windows(paths, offsets, HORIZON + 2), device=device)
+    traced, drift, hidden_speed = oracle_trace(
+        CASES, TRAIN_FRAMES + HORIZON, np.random.default_rng(args.seed + 3000))
+    assert np.array_equal(paths, traced)
+    oracle = simulator_continuations(truth[:, 1].cpu().numpy(),
+                                     drift[np.arange(CASES), offsets + 1], hidden_speed, args.seed)
+    oracle_crps = crps(oracle, truth[:, -1].cpu()).item()
+    assert oracle_crps >= 0
+    true_speed = truth.diff(dim=1).norm(dim=-1)
+    incoming = true_speed[:, 0]
+    interior = ((incoming >= CUTOFF) & (incoming <= MAX_TRUE_SPEED)
+                & (clearance(truth[:, 1]) > MAX_TRUE_SPEED + WALL_EPS))
+    true_mean = true_speed[:, -1].double().mean().item()
+    true_inflow = int((true_speed[:, 1][interior] < CUTOFF).sum())
+    assert interior.any() and true_inflow == 0
+
+    clean_latent, _ = clean_latents(encoder, truth, device)
+    clean_latent = clean_latent.reshape(CASES, HORIZON + 2, D)
+    clean_decoded = probe(clean_latent[:, [1, 2, -2, -1]])
+    clean_step = (clean_decoded[:, 1] - clean_decoded[:, 0]).norm(dim=-1)
+    clean_final = (clean_decoded[:, -1] - clean_decoded[:, -2]).norm(dim=-1)
+    clean_inflow = int((clean_step[interior] < CUTOFF).sum())
+
+    context = clean_latent[:, :2].repeat_interleave(MEMBERS, dim=0)
+    interior_members = interior.repeat_interleave(MEMBERS, dim=0)
+    noise_rng = generator(device, args.seed + 5000)
+    clocks = model.clock(torch.arange(args.k, device=device) / args.k)
+    for h in range(1, HORIZON + 1):
+        noise = torch.randn((len(context), D), device=device, generator=noise_rng)
+        nxt = model.sample(context, noise, args.k, clocks)
+        if h in (1, HORIZON):
+            end = probe(nxt)
+            previous = probe(context[:, -1])
+            speed = (end - previous).norm(dim=-1)
+            if h == 1:
+                inflow = int((speed[interior_members] < CUTOFF).sum())
+        context = torch.stack((context[:, -1], nxt), dim=1)
+    assert torch.isfinite(end).all() and torch.isfinite(speed).all()
+    assert int(interior_members.sum()) == MEMBERS * int(interior.sum())
+    position = end.reshape(CASES, MEMBERS, NB, 2).cpu()
+    score = crps(position, truth[:, -1].cpu()).item()
+    latent_outside = (nxt.reshape(-1, NB, D // NB).abs() > 3).any(dim=-1).double().mean().item()
+    position_outside = ((end < LOW) | (end > HIGH)).any(dim=-1).double().mean().item()
+    emit("evaluated", args.seed, arm=args.arm, k=args.k, updates=args.updates, width=args.width,
+         model=speed_summary(speed, true_mean), clean=speed_summary(clean_final, true_mean),
+         truth=speed_summary(true_speed[:, -1], true_mean), crps=score, oracle_crps=oracle_crps,
+         latent_outside=latent_outside, position_outside=position_outside,
+         inflow=inflow, inflow_n=int(interior_members.sum()), clean_inflow=clean_inflow,
+         true_inflow=true_inflow, true_inflow_n=int(interior.sum()), seconds=monotonic() - started)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("train", "probe"))
+    parser.add_argument("action", choices=("train", "probe", "evaluate"))
     parser.add_argument("--arm", required=True, choices=("flow", "s3"))
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--width", type=int, default=8)
@@ -249,16 +345,21 @@ def main():
     parser.add_argument("--schedule", type=int, default=10000)
     parser.add_argument("--resume")
     parser.add_argument("--probe-updates", type=int, default=8000)
+    parser.add_argument("--k", type=int, choices=(3, 64))
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
+    if (args.action == "evaluate") != (args.k is not None):
+        parser.error("--k is required for evaluate and only valid for evaluate")
     device = torch.device(args.device)
     torch.set_num_threads(2)
     if device.type == "cuda":
         torch.set_float32_matmul_precision("high")
     if args.action == "train":
         train(args, device)
-    else:
+    elif args.action == "probe":
         run_probe(args, device)
+    else:
+        evaluate(args, device)
 
 
 if __name__ == "__main__":

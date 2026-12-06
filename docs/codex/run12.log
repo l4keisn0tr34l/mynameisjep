@@ -160,3 +160,266 @@ exec
 /usr/bin/zsh -lc 'timeout 570s venv_gpu/bin/python -B src/codex_gate12.py train --arm s3 --seed 1 --updates 10000' in /home/paprika/jepresearch
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'for k in 3 64; do timeout 570s venv_gpu/bin/python -B src/codex_gate12.py evaluate --arm flow --seed 1 --updates 10000 --k "$k" || exit; done' in /home/paprika/jepresearch
+ succeeded in 10296ms:
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 3, "updates": 10000, "width": 8, "model": {"slow": 952, "count": 32768, "tail": 0.029052734375, "speed": 0.12826580242654373, "deficit_pct": -273.350545757118}, "clean": {"slow": 94, "count": 2048, "tail": 0.0458984375, "speed": 0.034257895088821044, "deficit_pct": 0.2836018179808719}, "truth": {"slow": 35, "count": 2048, "tail": 0.01708984375, "speed": 0.03435532742196301, "deficit_pct": 0.0}, "crps": 0.1869732141494751, "oracle_crps": 0.12341222912073135, "inflow": 2132, "inflow_n": 26128, "clean_inflow": 27, "true_inflow": 0, "true_inflow_n": 1633, "seconds": 1.5061121880007704}
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 64, "updates": 10000, "width": 8, "model": {"slow": 777, "count": 32768, "tail": 0.023712158203125, "speed": 0.952804425219032, "deficit_pct": -2673.3818790791493}, "clean": {"slow": 94, "count": 2048, "tail": 0.0458984375, "speed": 0.034257895088821044, "deficit_pct": 0.2836018179808719}, "truth": {"slow": 35, "count": 2048, "tail": 0.01708984375, "speed": 0.03435532742196301, "deficit_pct": 0.0}, "crps": 0.8889389038085938, "oracle_crps": 0.12341222912073135, "inflow": 2597, "inflow_n": 26128, "clean_inflow": 27, "true_inflow": 0, "true_inflow_n": 1633, "seconds": 5.408236897999814}
+
+ succeeded in 85521ms:
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 500, "flow": 0.2676507234573364, "varreg": 0.008272630162537098, "seconds": 5.581380547999288}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 1000, "flow": 0.6758638620376587, "varreg": 0.006581664085388184, "seconds": 9.430252441999983}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 1500, "flow": 0.2463487684726715, "varreg": 0.0076114642433822155, "seconds": 13.317757294998955}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 2000, "flow": 0.2682710587978363, "varreg": 0.007558721583336592, "seconds": 17.314939796000544}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 2500, "flow": 0.3596382141113281, "varreg": 0.006396180484443903, "seconds": 21.446268608000537}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 3000, "flow": 0.7721689939498901, "varreg": 0.006980425212532282, "seconds": 25.532719990998885}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 3500, "flow": 0.6079279780387878, "varreg": 0.014982976950705051, "seconds": 29.67535996799961}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 4000, "flow": 0.7598665356636047, "varreg": 0.006445033010095358, "seconds": 33.75532430900057}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 4500, "flow": 0.5430259704589844, "varreg": 0.004838267806917429, "seconds": 37.64873832599915}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 5000, "flow": 0.7142894268035889, "varreg": 0.006133615970611572, "seconds": 41.53828279699883}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 5500, "flow": 0.5187797546386719, "varreg": 0.006589788477867842, "seconds": 45.450325674999476}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 6000, "flow": 0.5181750059127808, "varreg": 0.006694145034998655, "seconds": 49.331642414999806}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 6500, "flow": 0.5199353098869324, "varreg": 0.009416962042450905, "seconds": 53.25307874700047}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 7000, "flow": 0.8865114450454712, "varreg": 0.005351907107979059, "seconds": 57.14761041299971}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 7500, "flow": 0.5506690740585327, "varreg": 0.008819127455353737, "seconds": 61.052470172999165}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 8000, "flow": 0.8304671049118042, "varreg": 0.005636006128042936, "seconds": 65.4838651959999}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 8500, "flow": 0.5781278610229492, "varreg": 0.008043253794312477, "seconds": 71.7658687410003}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 9000, "flow": 0.5513963103294373, "varreg": 0.005954097490757704, "seconds": 75.67690204199971}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 9500, "flow": 0.6783316731452942, "varreg": 0.006267273332923651, "seconds": 79.58276668799954}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 10000, "flow": 0.603609025478363, "varreg": 0.00558134913444519, "seconds": 83.48228630799895}
+{"stage": "trained", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w8-u10000.pt", "switched": 4885, "seconds": 83.49015852499906}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'timeout 570s venv_gpu/bin/python -B src/codex_gate12.py probe --arm s3 --seed 1 --updates 10000' in /home/paprika/jepresearch
+codex
+Seed 1’s baseline K=3 slow tail was 2.91%, or 1.70× the simulator’s 1.71%, below the 5× criterion. Its mean decoded speed overshot the simulator at both step counts. I’ll check how often the rollouts leave the clean latent and position ranges.
+ succeeded in 10670ms:
+{"stage": "probe", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w8-u10000.pt", "seconds": 8.65408931699858, "rmse": 0.015378801924798083, "axis_rmse": [0.014445888244191572, 0.016258272052117783], "ball_rmse": 0.021748910255098907, "passed": false, "test_positions": 81920, "probe_updates": 8000}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'timeout 570s venv_gpu/bin/python -B src/codex_gate12.py train --arm s3 --seed 1 --updates 30000 --schedule 30000 --resume ckpt/gate12-s3-seed1-w8-u10000.pt && timeout 570s venv_gpu/bin/python -B src/codex_gate12.py probe --arm s3 --seed 1 --updates 30000' in /home/paprika/jepresearch
+codex
+S3 missed the first gate with a coordinate RMSE of 0.015379. Its second attempt is running now, extending the same model to 30,000 joint updates. I’ll wait for the new probe result before scoring S3 rollouts.
+exec
+/usr/bin/zsh -lc "timeout 45s venv_gpu/bin/python -B -c '
+import sys
+import numpy as np
+import torch
+sys.path.insert(0, \"src\")
+from codex_gate12 import Encoder, Probe, TRAIN_FRAMES, checkpoint, clean_latents, load_checkpoint, sim
+torch.set_num_threads(2)
+device=torch.device(\"cuda\")
+test=sim(2048, TRAIN_FRAMES, np.random.default_rng(12001))[:, ::2]
+with torch.inference_mode():
+    for arm in (\"flow\", \"s3\"):
+        saved=load_checkpoint(checkpoint(arm, 1, 8, 10000))
+        encoder=Encoder(8).to(device).eval()
+        probe=Probe().to(device).eval()
+        encoder.load_state_dict(saved[\"encoder\"])
+        probe.load_state_dict(saved[\"probe\"])
+        z,y=clean_latents(encoder,test,device)
+        pred=torch.cat([probe(chunk) for chunk in z.split(2048)])
+        error=(pred-y).square().mean(-1)
+        wall=torch.minimum(y - 0.05, 0.95 - y).amin(-1)
+        result={str(q): (error[(wall>=lo) & (wall<hi)].mean().sqrt().item(), int(((wall>=lo) & (wall<hi)).sum())) for q,lo,hi in ((\"within_0.05_of_wall\",0,0.05),(\"interior\",0.05,0.451))}
+        print(arm, \"binned_coordinate_rmse\", result, \"ball_error_q\", (error * 2).sqrt().quantile(torch.as_tensor([0.5, 0.9, 0.99],device=device)).tolist(), \"saturated_components\", (z.abs()>2.9).float().mean().item())
+'" in /home/paprika/jepresearch
+ succeeded in 2538ms:
+flow binned_coordinate_rmse {'within_0.05_of_wall': (0.004448768217116594, 16837), 'interior': (0.001437162864021957, 65083)} ball_error_q [0.0016675882507115602, 0.004302871413528919, 0.01239841803908348] saturated_components 0.0
+s3 binned_coordinate_rmse {'within_0.05_of_wall': (0.019507523626089096, 16837), 'interior': (0.014112415723502636, 65083)} ball_error_q [0.013396608643233776, 0.034345656633377075, 0.06916878372430801] saturated_components 0.3826446533203125
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -B -c 'import subprocess,sys; command=(sys.executable,\"-B\",\"src/codex_gate12.py\",\"evaluate\",\"--arm\",\"s3\",\"--seed\",\"1\",\"--updates\",\"10000\",\"--k\",\"3\",\"--device\",\"cpu\"); proc=subprocess.run(command,capture_output=True,text=True); assert proc.returncode and \"A passing held-out position probe is required\" in proc.stderr and not proc.stdout; print(\"Failed-probe checkpoint is rejected before rollout.\")'" in /home/paprika/jepresearch
+ succeeded in 1403ms:
+Failed-probe checkpoint is rejected before rollout.
+
+codex
+The first S3 probe was inaccurate in the interior as well as near walls. About 38% of its clean latent components were close to the clamp, compared with none in the baseline. The longer run is nearing its held-out probe check.
+ succeeded in 174920ms:
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 10500, "flow": 0.7771297097206116, "varreg": 0.00865938514471054, "seconds": 5.650565381998604}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 11000, "flow": 0.6951349377632141, "varreg": 0.013832837343215942, "seconds": 9.45443572899967}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 11500, "flow": 0.8111883401870728, "varreg": 0.006003265269100666, "seconds": 13.388698017999559}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 12000, "flow": 0.6924780607223511, "varreg": 0.009851459413766861, "seconds": 17.471949378999852}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 12500, "flow": 0.73611980676651, "varreg": 0.004612881224602461, "seconds": 21.59289269999863}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 13000, "flow": 0.6468105316162109, "varreg": 0.007423636969178915, "seconds": 25.734628999998677}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 13500, "flow": 0.7173370718955994, "varreg": 0.007771284319460392, "seconds": 30.002299462999872}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 14000, "flow": 0.7456009387969971, "varreg": 0.0049159168265759945, "seconds": 33.87300265399972}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 14500, "flow": 0.7673806548118591, "varreg": 0.004830229561775923, "seconds": 37.73977998800001}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 15000, "flow": 0.8890422582626343, "varreg": 0.005854410119354725, "seconds": 41.596094231999814}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 15500, "flow": 0.7146918773651123, "varreg": 0.00535972137004137, "seconds": 45.65695520599911}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 16000, "flow": 0.6872366070747375, "varreg": 0.005129897501319647, "seconds": 49.830445367999346}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 16500, "flow": 0.7074053287506104, "varreg": 0.0054063559509813786, "seconds": 53.98209022899937}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 17000, "flow": 0.8174237012863159, "varreg": 0.006767121609300375, "seconds": 58.118917072999466}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 17500, "flow": 0.5460859537124634, "varreg": 0.004395920317620039, "seconds": 62.256174312999065}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 18000, "flow": 0.5965566039085388, "varreg": 0.005520024336874485, "seconds": 66.4078776589995}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 18500, "flow": 0.6262970566749573, "varreg": 0.0051213218830525875, "seconds": 70.57607955099957}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 19000, "flow": 0.6415115594863892, "varreg": 0.0066755833104252815, "seconds": 74.71468317999825}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 19500, "flow": 0.5180050134658813, "varreg": 0.004457378294318914, "seconds": 78.88632326499828}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 20000, "flow": 0.6654632091522217, "varreg": 0.004331743810325861, "seconds": 82.95405871999901}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 20500, "flow": 0.8618568181991577, "varreg": 0.005334436893463135, "seconds": 86.9625075469994}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 21000, "flow": 0.6934764385223389, "varreg": 0.0047178687527775764, "seconds": 91.1272276109994}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 21500, "flow": 0.6250089406967163, "varreg": 0.0085387472063303, "seconds": 95.27201708499888}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 22000, "flow": 0.850072979927063, "varreg": 0.004275977611541748, "seconds": 99.3619116109985}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 22500, "flow": 0.878206193447113, "varreg": 0.005452013108879328, "seconds": 103.41760019399953}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 23000, "flow": 0.8045786619186401, "varreg": 0.004164207261055708, "seconds": 107.56300489599926}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 23500, "flow": 0.6318460702896118, "varreg": 0.005053096450865269, "seconds": 111.6542867729986}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 24000, "flow": 0.6096879243850708, "varreg": 0.004689145367592573, "seconds": 115.56243182099934}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 24500, "flow": 0.6896721124649048, "varreg": 0.005115926265716553, "seconds": 119.45619886299937}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 25000, "flow": 0.583545982837677, "varreg": 0.004460251424461603, "seconds": 123.37097165899831}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 25500, "flow": 0.8883774280548096, "varreg": 0.00487287063151598, "seconds": 127.27303744999881}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 26000, "flow": 0.5931774973869324, "varreg": 0.010124137625098228, "seconds": 131.1784095309995}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 26500, "flow": 0.8434388637542725, "varreg": 0.004913830664008856, "seconds": 135.13925022299918}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 27000, "flow": 0.6175545454025269, "varreg": 0.0056584239937365055, "seconds": 139.08054070099934}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 27500, "flow": 0.9576061367988586, "varreg": 0.0040396214462816715, "seconds": 142.9879484689991}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 28000, "flow": 0.7330477237701416, "varreg": 0.005479967687278986, "seconds": 146.8872285589987}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 28500, "flow": 0.8330342769622803, "varreg": 0.00493262056261301, "seconds": 150.79164600199874}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 29000, "flow": 0.6247901916503906, "varreg": 0.0034962177742272615, "seconds": 154.69652401499843}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 29500, "flow": 0.9746726751327515, "varreg": 0.005742129869759083, "seconds": 158.5877248859997}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 30000, "flow": 0.5489923357963562, "varreg": 0.0047341822646558285, "seconds": 162.4876151239987}
+{"stage": "trained", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w8-u30000.pt", "switched": 14874, "seconds": 162.49465677699845}
+{"stage": "probe", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w8-u30000.pt", "seconds": 8.544663257998764, "rmse": 0.009730297560272652, "axis_rmse": [0.00881164912642581, 0.0105694002145654], "ball_rmse": 0.013760718775663422, "passed": false, "test_positions": 81920, "probe_updates": 8000}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'timeout 570s venv_gpu/bin/python -B src/codex_gate12.py train --arm s3 --seed 1 --width 16 --updates 30000 --schedule 30000 && timeout 570s venv_gpu/bin/python -B src/codex_gate12.py probe --arm s3 --seed 1 --width 16 --updates 30000' in /home/paprika/jepresearch
+codex
+Extending S3 training lowered the probe RMSE to 0.009730, still above 0.004. The third and final attempt is now running with twice the encoder width and the same 64×64 images and probe protocol.
+exec
+/usr/bin/zsh -lc 'for k in 3 64; do timeout 570s venv_gpu/bin/python -B src/codex_gate12.py evaluate --arm flow --seed 1 --updates 10000 --k "$k" || exit; done' in /home/paprika/jepresearch
+ succeeded in 10675ms:
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 3, "updates": 10000, "width": 8, "model": {"slow": 952, "count": 32768, "tail": 0.029052734375, "speed": 0.12826580242654373, "deficit_pct": -273.350545757118}, "clean": {"slow": 94, "count": 2048, "tail": 0.0458984375, "speed": 0.034257898926206565, "deficit_pct": 0.2835906482851924}, "truth": {"slow": 35, "count": 2048, "tail": 0.01708984375, "speed": 0.03435532742196301, "deficit_pct": 0.0}, "crps": 0.1869732141494751, "oracle_crps": 0.12341222912073135, "latent_outside": 0.015472412109375, "position_outside": 0.30780029296875, "inflow": 2132, "inflow_n": 26128, "clean_inflow": 27, "true_inflow": 0, "true_inflow_n": 1633, "seconds": 1.5250668890002999}
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 64, "updates": 10000, "width": 8, "model": {"slow": 777, "count": 32768, "tail": 0.023712158203125, "speed": 0.952804425219032, "deficit_pct": -2673.3818790791493}, "clean": {"slow": 94, "count": 2048, "tail": 0.0458984375, "speed": 0.034257898926206565, "deficit_pct": 0.2835906482851924}, "truth": {"slow": 35, "count": 2048, "tail": 0.01708984375, "speed": 0.03435532742196301, "deficit_pct": 0.0}, "crps": 0.8889389038085938, "oracle_crps": 0.12341222912073135, "latent_outside": 0.44537353515625, "position_outside": 0.60943603515625, "inflow": 2597, "inflow_n": 26128, "clean_inflow": 27, "true_inflow": 0, "true_inflow_n": 1633, "seconds": 5.770489328000622}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The baseline rerun reproduced the scores. At h24, 31% of K=3 decoded positions and 61% of K=64 decoded positions were outside the simulator’s walls. The report records those rates because the clean-frame probe gate gives no accuracy guarantee for those rollouts.
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -B -c '
+import sys
+import numpy as np
+sys.path.insert(0, \"src\")
+from stoch import sim
+rng=np.random.default_rng(3001)
+paths=sim(1024,64,rng)
+offsets=rng.integers(0,38,1024)
+rows=np.arange(1024)
+previous=paths[rows,offsets+24]
+final=paths[rows,offsets+25]
+speeds=np.sqrt(np.square(final-previous).sum(axis=-1))
+assert np.count_nonzero(speeds<0.02)==35 and speeds.size==2048
+initial_a=paths[rows,offsets]
+initial_b=paths[rows,offsets+1]
+successor=paths[rows,offsets+2]
+in_speed=np.sqrt(np.square(initial_b-initial_a).sum(axis=-1))
+clearance=np.minimum(initial_b-0.05,0.95-initial_b).min(axis=-1)
+interior=(in_speed>=0.02)&(in_speed<=0.05)&(clearance>0.050001)
+assert interior.sum()==1633
+assert np.all(np.sqrt(np.square(successor-initial_b).sum(axis=-1))[interior]>=0.02)
+ratio=(952/32768)/(35/2048)
+assert ratio<5
+print(f\"Independently reproduced simulator tail 35/2048, inflow 0/1633 and baseline ratio {ratio:.6f}.\")
+'" in /home/paprika/jepresearch
+ succeeded in 1690ms:
+Independently reproduced simulator tail 35/2048, inflow 0/1633 and baseline ratio 1.700000.
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The wider run is about two-thirds through training. An independent calculation confirmed the simulator’s 35 slow h24 displacements out of 2,048 and zero slow successors in the 1,633 eligible true contexts.
+codex
+The final attempt has reached 25,000 of 30,000 updates. Its held-out probe will run as soon as training finishes. The same 0.004 cutoff applies.
+codex
+The wider encoder finished all 30,000 updates within the job limit. The final probe is fitting on clean latents now. Its held-out score determines whether the S3 comparison proceeds.
+ succeeded in 549917ms:
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 500, "flow": 0.25482067465782166, "varreg": 0.01024927943944931, "seconds": 6.084629659000711}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 1000, "flow": 0.8094028830528259, "varreg": 0.01072605885565281, "seconds": 10.571291985999778}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 1500, "flow": 0.2915646433830261, "varreg": 0.0105989845469594, "seconds": 15.38939246800146}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 2000, "flow": 0.287166565656662, "varreg": 0.006499436683952808, "seconds": 21.780809530000624}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 2500, "flow": 0.4594644606113434, "varreg": 0.014049118384718895, "seconds": 26.649621544000183}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 3000, "flow": 0.849061131477356, "varreg": 0.015688862651586533, "seconds": 31.00913441100056}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 3500, "flow": 0.7927830219268799, "varreg": 0.008515519089996815, "seconds": 35.383610087001216}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 4000, "flow": 0.9488199949264526, "varreg": 0.010943176224827766, "seconds": 39.7665701320002}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 4500, "flow": 0.7875598669052124, "varreg": 0.007024717517197132, "seconds": 44.151301404999685}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 5000, "flow": 0.9223498106002808, "varreg": 0.007894152775406837, "seconds": 48.52353539500109}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 5500, "flow": 0.7246541976928711, "varreg": 0.005986058618873358, "seconds": 52.923265016001096}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 6000, "flow": 0.7300838232040405, "varreg": 0.00907629169523716, "seconds": 57.50136446000215}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 6500, "flow": 0.7221026420593262, "varreg": 0.005539256613701582, "seconds": 62.13154029100224}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 7000, "flow": 0.9842926859855652, "varreg": 0.004602706525474787, "seconds": 66.70501926100223}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 7500, "flow": 0.6776935458183289, "varreg": 0.00780251482501626, "seconds": 71.37352510399978}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 8000, "flow": 0.9471997022628784, "varreg": 0.005304217338562012, "seconds": 75.98506973900112}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 8500, "flow": 0.8033367395401001, "varreg": 0.00531163951382041, "seconds": 80.39409311700183}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 9000, "flow": 0.7685962319374084, "varreg": 0.005092817824333906, "seconds": 84.94568966900079}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 9500, "flow": 0.8862155079841614, "varreg": 0.0060835243202745914, "seconds": 89.58283602700067}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 10000, "flow": 0.7985907196998596, "varreg": 0.007873600348830223, "seconds": 93.99343418900207}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 10500, "flow": 1.0623054504394531, "varreg": 0.004621684551239014, "seconds": 98.79113797599894}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 11000, "flow": 1.1385856866836548, "varreg": 0.008021306246519089, "seconds": 103.83500499100228}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 11500, "flow": 1.205519199371338, "varreg": 0.007008635904639959, "seconds": 108.97646098000223}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 12000, "flow": 1.1222648620605469, "varreg": 0.00909991841763258, "seconds": 114.04073724199952}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 12500, "flow": 1.0122047662734985, "varreg": 0.00834190845489502, "seconds": 119.11533813900132}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 13000, "flow": 0.8843152523040771, "varreg": 0.006462013814598322, "seconds": 124.22738912300156}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 13500, "flow": 0.8217667937278748, "varreg": 0.010224134661257267, "seconds": 129.50546276400019}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 14000, "flow": 1.2716734409332275, "varreg": 0.0077059268951416016, "seconds": 134.79647522699997}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 14500, "flow": 1.373898983001709, "varreg": 0.008511614985764027, "seconds": 140.07115283200073}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 15000, "flow": 1.2692508697509766, "varreg": 0.008736919611692429, "seconds": 145.2338134670008}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 15500, "flow": 1.2143628597259521, "varreg": 0.007513714022934437, "seconds": 150.17380233599943}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 16000, "flow": 0.8352900743484497, "varreg": 0.0068077086471021175, "seconds": 154.9419766129995}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 16500, "flow": 0.8531156778335571, "varreg": 0.009228182025253773, "seconds": 159.72930920800172}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 17000, "flow": 1.3643643856048584, "varreg": 0.008660180494189262, "seconds": 164.49245164700005}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 17500, "flow": 0.7350231409072876, "varreg": 0.009032392874360085, "seconds": 169.30289130500205}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 18000, "flow": 0.7574877142906189, "varreg": 0.007469081785529852, "seconds": 173.84737951700117}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 18500, "flow": 0.8912683129310608, "varreg": 0.010509205050766468, "seconds": 178.31883689799906}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 19000, "flow": 0.768377959728241, "varreg": 0.007179280277341604, "seconds": 187.6621207799999}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 19500, "flow": 0.6472845673561096, "varreg": 0.006833934690803289, "seconds": 200.14341585200054}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 20000, "flow": 0.9321637153625488, "varreg": 0.011477279476821423, "seconds": 214.53445818100045}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 20500, "flow": 1.1799430847167969, "varreg": 0.007887721061706543, "seconds": 226.7124084750012}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 21000, "flow": 0.8827058672904968, "varreg": 0.010608553886413574, "seconds": 239.66800917800174}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 21500, "flow": 0.7323355078697205, "varreg": 0.00944905262440443, "seconds": 253.12645348800106}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 22000, "flow": 1.218099594116211, "varreg": 0.007654690649360418, "seconds": 267.71048580800016}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 22500, "flow": 1.1417043209075928, "varreg": 0.01048889197409153, "seconds": 280.26495619399975}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 23000, "flow": 1.1653722524642944, "varreg": 0.008434868417680264, "seconds": 292.9334658819989}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 23500, "flow": 0.7347010374069214, "varreg": 0.007122778799384832, "seconds": 305.8699127910022}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 24000, "flow": 0.6944921612739563, "varreg": 0.007547255605459213, "seconds": 318.8336320010003}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 24500, "flow": 0.8085020780563354, "varreg": 0.010486436076462269, "seconds": 331.2096527270023}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 25000, "flow": 0.6374163627624512, "varreg": 0.00890431459993124, "seconds": 342.37139513200054}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 25500, "flow": 1.154883861541748, "varreg": 0.008638429455459118, "seconds": 356.7213778070018}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 26000, "flow": 0.6566550731658936, "varreg": 0.007960653863847256, "seconds": 372.269330825}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 26500, "flow": 1.0915836095809937, "varreg": 0.009867692366242409, "seconds": 384.3242915239989}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 27000, "flow": 0.6277809739112854, "varreg": 0.012233591638505459, "seconds": 396.2414061420004}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 27500, "flow": 1.2183616161346436, "varreg": 0.006089020054787397, "seconds": 410.43210057899887}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 28000, "flow": 0.940883994102478, "varreg": 0.008421063423156738, "seconds": 425.24638676200084}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 28500, "flow": 1.0997262001037598, "varreg": 0.008798837661743164, "seconds": 440.0741769060023}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 29000, "flow": 0.6690475940704346, "varreg": 0.007209158036857843, "seconds": 452.5713976220013}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 29500, "flow": 1.0339829921722412, "varreg": 0.008503985591232777, "seconds": 466.99700908699924}
+{"stage": "train_progress", "seed": 1, "arm": "s3", "updates": 30000, "flow": 0.6164470314979553, "varreg": 0.008255577646195889, "seconds": 480.17333294799937}
+{"stage": "trained", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w16-u30000.pt", "switched": 14874, "seconds": 480.21560112800034}
+{"stage": "probe", "seed": 1, "arm": "s3", "checkpoint": "gate12-s3-seed1-w16-u30000.pt", "seconds": 58.5015710919979, "rmse": 0.013341753606185855, "axis_rmse": [0.0181307461991352, 0.00522310452115319], "ball_rmse": 0.018868088895708186, "passed": false, "test_positions": 81920, "probe_updates": 8000}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+**The seed 1 baseline fell below the preregistered transfer threshold.** At K=3, its h24 slow tail was 2.91% versus 1.71% for the simulator, a 1.70× ratio against the required 5×. The baseline passed the clean position probe at 0.002389 RMSE, but decoded rollouts frequently left the simulator’s walls, limiting what the tail result says about rollout calibration.
+
+**S3 triggered the stop rule.** Its held-out coordinate RMSE was 0.015379, 0.009730, and 0.013342 across three attempts, all above 0.004. Rollout scoring therefore covered one baseline seed at K=3 and K=64.
+
+[Experiment report and reproduction commands](/home/paprika/jepresearch/docs/codex/gate12.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate12.py)
+tokens used
+1,27,193
+**The seed 1 baseline fell below the preregistered transfer threshold.** At K=3, its h24 slow tail was 2.91% versus 1.71% for the simulator, a 1.70× ratio against the required 5×. The baseline passed the clean position probe at 0.002389 RMSE, but decoded rollouts frequently left the simulator’s walls, limiting what the tail result says about rollout calibration.
+
+**S3 triggered the stop rule.** Its held-out coordinate RMSE was 0.015379, 0.009730, and 0.013342 across three attempts, all above 0.004. Rollout scoring therefore covered one baseline seed at K=3 and K=64.
+
+[Experiment report and reproduction commands](/home/paprika/jepresearch/docs/codex/gate12.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate12.py)

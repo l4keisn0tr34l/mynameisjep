@@ -1,0 +1,22 @@
+seed 1 upd 500 flow 0.1054 es 0.1245 tail 0.00001 K 4 t 72s
+seed 1 upd 1000 flow 0.0590 es 0.1121 tail 0.00003 K 3 t 120s
+seed 1 upd 1500 flow 0.0769 es 0.0897 tail 0.00016 K 2 t 180s
+seed 1 upd 2000 flow 0.0512 es 0.0769 tail 0.00000 K 8 t 248s
+seed 1 upd 2500 flow 0.0769 es 0.1090 tail 0.00045 K 4 t 325s
+seed 1 upd 3000 flow 0.0475 es 0.0849 tail 0.00000 K 3 t 387s
+seed 1 upd 3500 flow 0.0701 es 0.1027 tail 0.00003 K 8 t 480s
+seed 1 upd 4000 flow 0.0590 es 0.0881 tail 0.00003 K 4 t 578s
+seed 1 upd 4500 flow 0.0752 es 0.1131 tail 0.00001 K 8 t 618s
+seed 1 upd 5000 flow 0.0601 es 0.0913 tail 0.00009 K 2 t 628s
+seed 1 upd 5500 flow 0.0592 es 0.0955 tail 0.00003 K 4 t 638s
+seed 1 upd 6000 flow 0.0359 es 0.0740 tail 0.00000 K 4 t 648s
+seed 1 upd 6500 flow 0.0589 es 0.0875 tail 0.00000 K 3 t 658s
+seed 1 upd 7000 flow 0.0556 es 0.0907 tail 0.00000 K 8 t 668s
+seed 1 upd 7500 flow 0.0798 es 0.1051 tail 0.00006 K 3 t 678s
+seed 1 upd 8000 flow 0.0530 es 0.0732 tail 0.00022 K 4 t 688s
+seed 1 upd 8500 flow 0.0729 es 0.1099 tail 0.00018 K 2 t 698s
+seed 1 upd 9000 flow 0.0630 es 0.0916 tail 0.00001 K 3 t 708s
+seed 1 upd 9500 flow 0.0401 es 0.0687 tail 0.00000 K 3 t 718s
+seed 1 upd 10000 flow 0.0522 es 0.0865 tail 0.00002 K 3 t 728s
+{"stage": "evaluated", "seed": 1, "arm": "SCL", "k": 3, "tail": {"8": 0.0693359375, "16": 0.103179931640625, "24": 0.1248779296875}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.02967250360062179, "true_speed": 0.034355327419689274, "deficit_pct": 13.6305608788456, "crps": 0.14259874820709229, "inflow": 0.004745866503368034, "inflow_slow": 124, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 1.2499726499991084}
+{"stage": "evaluated", "seed": 1, "arm": "SCL", "k": 64, "tail": {"8": 0.120758056640625, "16": 0.174896240234375, "24": 0.204437255859375}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.03255911695725214, "true_speed": 0.034355327419689274, "deficit_pct": 5.228331665987018, "crps": 0.13785956799983978, "inflow": 0.0069274341702388244, "inflow_slow": 181, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 22.685422489998018}

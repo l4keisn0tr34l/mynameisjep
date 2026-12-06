@@ -1,0 +1,8 @@
+seed 3 upd 500 flow 0.0724 es 0.1125 tail 0.00025 K 4 t 10s
+seed 3 upd 1000 flow 0.0771 es 0.1124 tail 0.00069 K 4 t 20s
+seed 3 upd 1500 flow 0.0511 es 0.0860 tail 0.00042 K 2 t 30s
+seed 3 upd 2000 flow 0.0529 es 0.1107 tail 0.00305 K 2 t 40s
+seed 3 upd 2500 flow 0.0602 es 0.0855 tail 0.00045 K 8 t 50s
+seed 3 upd 3000 flow 0.0656 es 0.1042 tail 0.00181 K 4 t 60s
+{"stage": "evaluated", "seed": 3, "arm": "FL", "k": 3, "tail": {"8": 0.184814453125, "16": 0.31536865234375, "24": 0.43121337890625}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 0.02191716710555039, "true_speed": 0.03456267373701394, "deficit_pct": 36.5871770444692, "crps": 0.13914257287979126, "inflow": 0.02487445072190835, "inflow_slow": 634, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 1.2351528689978295}
+{"stage": "evaluated", "seed": 3, "arm": "FL", "k": 64, "tail": {"8": 0.091766357421875, "16": 0.133056640625, "24": 0.161895751953125}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 0.03347528605911443, "true_speed": 0.03456267373701394, "deficit_pct": 3.1461329819949757, "crps": 0.13022300601005554, "inflow": 0.008670747018204646, "inflow_slow": 221, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 23.187579421999544}
