@@ -2366,3 +2366,5 @@ docs/codex/gate15.md:101:**H2 ordering.** At h24, V1 K=64 drift was at most V1 K
 docs/codex/gate15.md:110:## Paired h24 position CRPS
 docs/codex/gate15.md:125:## Verification and runtime
 
+codex
+Seed 4’s h15 skill was −20.36% after 30,000 updates. One seed remains in attempt 2, and its result will be recorded before the per-ball run starts.

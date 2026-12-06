@@ -815,3 +815,1246 @@ Filesystem      Size  Used Avail Use% Mounted on
 name, memory.total [MiB], memory.free [MiB]
 NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 3272 MiB
 
+exec
+/usr/bin/zsh -lc 'for p in .research/state.sqlite3 graphify-out/graph.json docs/codex/lewm_plan.md data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr; do ls -ld "$p"; done; rg --files --hidden -g pyvenv.cfg -g '"'"'!.git/**'"' -g '"'!data/**'"'; ls -a; ls -al data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: arxiv JAM world model "JAM" autoregressive diffusion prediction joint action model LeWorldModel 2026 JEPA [33] ...
+web search: https://le-wm.github.io/
+ succeeded in 0ms:
+ls: cannot access '.research/state.sqlite3': No such file or directory
+ls: cannot access 'graphify-out/graph.json': No such file or directory
+ls: cannot access 'docs/codex/lewm_plan.md': No such file or directory
+drwx------ 4 paprika paprika 4096 Feb 28  2023 data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr
+.
+..
+ckpt
+data
+docs
+.git
+.gitignore
+JAM.pdf
+papers
+README.md
+results
+results_v0_flawed
+src
+venv
+venv_gpu
+total 24
+drwx------ 4 paprika paprika 4096 Feb 28  2023 .
+drwx------ 3 paprika paprika 4096 Feb 28  2023 ..
+drwx------ 7 paprika paprika 4096 Feb 28  2023 data
+drwx------ 3 paprika paprika 4096 Feb 28  2023 meta
+-rw------- 1 paprika paprika    2 Feb 28  2023 .zattrs
+-rw------- 1 paprika paprika   24 Feb 28  2023 .zgroup
+
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+from pathlib import Path
+import json
+import importlib.util
+import numpy as np
+import zarr
+
+path = Path(\"data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr\").resolve(strict=True)
+root = zarr.open_group(str(path), mode=\"r\")
+print(\"zarr\", zarr.__version__, \"numpy\", np.__version__)
+for group_name in (\"data\", \"meta\"):
+    for name, array in sorted(root[group_name].arrays()):
+        print(group_name, name, \"shape\", array.shape, \"dtype\", array.dtype, \"chunks\", array.chunks)
+        if group_name == \"data\":
+            sample = array[0]
+            print(\" first range\", np.min(sample), np.max(sample))
+ends = root[\"meta/episode_ends\"][:]
+lengths = np.diff(ends, prepend=0)
+assert all(len(root[\"data\"][key]) == int(ends[-1]) for key in root[\"data\"].array_keys())
+assert (lengths > 0).all()
+print(\"episodes\", len(ends), \"frames\", int(ends[-1]), \"length min/median/mean/max\", np.min(lengths), np.median(lengths), np.mean(lengths), np.max(lengths))
+print(\"bytes on disk as file lengths\", sum(p.stat().st_size for p in path.rglob(\"*\") if p.is_file()))
+print(\"root attrs\", dict(root.attrs))
+for name in (\"state\", \"action\", \"keypoint\", \"n_contacts\"):
+    if name in root[\"data\"]:
+        print(name, \"first rows\", root[\"data\"][name][:3].tolist())
+for interpreter_marker in (\"torch\", \"h5py\", \"pymunk\"):
+    print(interpreter_marker, bool(importlib.util.find_spec(interpreter_marker)))
+PY
+pdftotext -layout JAM.pdf - | rg --max-count 12 -n 'LeWorldModel|2603.19312|arXiv|JAM:'" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: 
+web search: https://raw.githubusercontent.com/lucas-maes/le-wm/main/train.py
+web search: 
+ succeeded in 167ms:
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+ModuleNotFoundError: No module named 'zarr'
+1:   JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control
+50:ture (JEPA) framework [2, 7], LeWorldModel (LeWM) [33]               (2) We jointly optimize observed states, future targets, and
+516:                                                                           platform for physical ai. arXiv preprint arXiv:2501.03575,
+531:world model and fitted the policy on separate demonstrations.              and planning. arXiv preprint arXiv:2506.09985, 2025. 2, 3,
+534:                                                                           scalable self-supervised learning without the heuristics. arXiv
+536:                                                                           preprint arXiv:2511.08544, 2025. 2, 4
+540:same initialization and policy data.                                       supervised learning. arXiv preprint arXiv:2105.04906, 2021.
+544:ferences of the same latent loss under action perturbations                learning of motion and content features. arXiv preprint
+545:from matched physics simulator states. Paired perturbations,               arXiv:2307.12698, 2023. 2
+549:action sensitivities remain accurate over the rollout. Joint               representations from video. arXiv preprint arXiv:2404.08471,
+567:     dation model for generalist humanoid robots. arXiv preprint              arXiv preprint arXiv:2504.16054, 2025. 2, 6, 7, 17
+568:     arXiv:2503.14734, 2025. 2                                           [22] Markus Karmann, Shile Li, Christian Internò, Bruno Andreis,
+
+web search: https://huggingface.co/quentinll/lewm-pusht/tree/main
+web search: 
+exec
+/usr/bin/zsh -lc 'for p in venv/bin/python venv_gpu/bin/python; do "$p" -I -B -c "import importlib.util as u,sys; print(sys.executable, {p:bool(u.find_spec(p)) for p in ('"'numpy','zarr','numcodecs','blosc2','h5py','torch','pymunk','cv2')})\"; done
+find data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr -name .zarray -print -exec cat {} \\;
+ldconfig -p | rg 'blosc|zstd'; pdftotext -layout JAM.pdf - | rg -n '2603.19312|\\[33\\]|arXiv:' | head -14; ls -al docs/codex" in /home/paprika/jepresearch
+web search: 
+web search: "JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control" arxiv
+ succeeded in 89ms:
+/home/paprika/jepresearch/venv/bin/python {'numpy': True, 'zarr': False, 'numcodecs': False, 'blosc2': False, 'h5py': False, 'torch': True, 'pymunk': False, 'cv2': False}
+/home/paprika/jepresearch/venv_gpu/bin/python {'numpy': True, 'zarr': False, 'numcodecs': False, 'blosc2': False, 'h5py': False, 'torch': True, 'pymunk': False, 'cv2': False}
+data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/meta/episode_ends/.zarray
+{
+    "chunks": [
+        208
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<i8",
+    "fill_value": 0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        206
+    ],
+    "zarr_format": 2
+}data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/data/state/.zarray
+{
+    "chunks": [
+        161,
+        5
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<f4",
+    "fill_value": 0.0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        25650,
+        5
+    ],
+    "zarr_format": 2
+}data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/data/img/.zarray
+{
+    "chunks": [
+        161,
+        96,
+        96,
+        3
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<f4",
+    "fill_value": 0.0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        25650,
+        96,
+        96,
+        3
+    ],
+    "zarr_format": 2
+}data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/data/action/.zarray
+{
+    "chunks": [
+        161,
+        2
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<f4",
+    "fill_value": 0.0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        25650,
+        2
+    ],
+    "zarr_format": 2
+}data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/data/keypoint/.zarray
+{
+    "chunks": [
+        161,
+        9,
+        2
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<f4",
+    "fill_value": 0.0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        25650,
+        9,
+        2
+    ],
+    "zarr_format": 2
+}data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr/data/n_contacts/.zarray
+{
+    "chunks": [
+        161,
+        1
+    ],
+    "compressor": {
+        "blocksize": 0,
+        "clevel": 5,
+        "cname": "zstd",
+        "id": "blosc",
+        "shuffle": 2
+    },
+    "dtype": "<f4",
+    "fill_value": 0.0,
+    "filters": null,
+    "order": "C",
+    "shape": [
+        25650,
+        1
+    ],
+    "zarr_format": 2
+}	libzstd.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libzstd.so.1
+	libzstd.so.1 (libc6) => /lib/i386-linux-gnu/libzstd.so.1
+	libzstd.so (libc6,x86-64) => /lib/x86_64-linux-gnu/libzstd.so
+	libblosc2.so.2 (libc6,x86-64) => /lib/x86_64-linux-gnu/libblosc2.so.2
+	libblosc.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libblosc.so.1
+50:ture (JEPA) framework [2, 7], LeWorldModel (LeWM) [33]               (2) We jointly optimize observed states, future targets, and
+172:A shared causal transformer processes the resulting history,                                     extends joint encoder–predictor learning [33] to the features
+254:                                                                            predictor [33]. Action-conditioned prediction encourages
+269:produces both the observed states and the prediction targets,                Distributional regularization. LeWM [33] regularizes
+516:                                                                           platform for physical ai. arXiv preprint arXiv:2501.03575,
+530:on OGBench-Cube [33], we froze the pretrained encoder and                  supervised video models enable understanding, prediction
+531:world model and fitted the policy on separate demonstrations.              and planning. arXiv preprint arXiv:2506.09985, 2025. 2, 3,
+536:                                                                           preprint arXiv:2511.08544, 2025. 2, 4
+540:same initialization and policy data.                                       supervised learning. arXiv preprint arXiv:2105.04906, 2021.
+545:from matched physics simulator states. Paired perturbations,               arXiv:2307.12698, 2023. 2
+549:action sensitivities remain accurate over the rollout. Joint               representations from video. arXiv preprint arXiv:2404.08471,
+567:     dation model for generalist humanoid robots. arXiv preprint              arXiv preprint arXiv:2504.16054, 2025. 2, 6, 7, 17
+568:     arXiv:2503.14734, 2025. 2                                           [22] Markus Karmann, Shile Li, Christian Internò, Bruno Andreis,
+572:     action flow model for general robot control. arXiv preprint              space. arXiv preprint arXiv:2609.23881, 2026. 2, 4, 5, 8, 15
+total 2332
+drwxrwxr-x 2 paprika paprika   4096 Dec  7 02:37 .
+drwxrwxr-x 3 paprika paprika   4096 Dec  7 02:37 ..
+-rw-rw-r-- 1 paprika paprika   1704 Dec  7 00:09 BRIEF10.md
+-rw-rw-r-- 1 paprika paprika   1434 Dec  7 00:11 BRIEF11.md
+-rw-rw-r-- 1 paprika paprika   1727 Dec  7 00:11 BRIEF12.md
+-rw-rw-r-- 1 paprika paprika   1665 Dec  7 00:42 BRIEF13a.md
+-rw-rw-r-- 1 paprika paprika   1804 Dec  7 01:00 BRIEF13b.md
+-rw-rw-r-- 1 paprika paprika   1572 Dec  7 01:11 BRIEF14.md
+-rw-rw-r-- 1 paprika paprika   1813 Dec  7 01:20 BRIEF15.md
+-rw-rw-r-- 1 paprika paprika   2105 Dec  7 01:40 BRIEF16.md
+-rw-rw-r-- 1 paprika paprika   1821 Dec  7 01:47 BRIEF17.md
+-rw-rw-r-- 1 paprika paprika   1616 Dec  7 02:09 BRIEF18.md
+-rw-rw-r-- 1 paprika paprika   2478 Dec  7 02:36 BRIEF19a.md
+-rw-rw-r-- 1 paprika paprika   1584 Dec  7 02:36 BRIEF19b.md
+-rw-rw-r-- 1 paprika paprika   1360 Dec  6 22:15 BRIEF2.md
+-rw-rw-r-- 1 paprika paprika    874 Dec  6 23:05 BRIEF3.md
+-rw-rw-r-- 1 paprika paprika   1656 Dec  6 23:15 BRIEF4.md
+-rw-rw-r-- 1 paprika paprika   1909 Dec  6 23:26 BRIEF5.md
+-rw-rw-r-- 1 paprika paprika   1715 Dec  6 23:37 BRIEF6.md
+-rw-rw-r-- 1 paprika paprika   1773 Dec  6 23:48 BRIEF7.md
+-rw-rw-r-- 1 paprika paprika   1278 Dec  6 23:55 BRIEF8.md
+-rw-rw-r-- 1 paprika paprika   1236 Dec  6 23:55 BRIEF9.md
+-rw-rw-r-- 1 paprika paprika   1830 Dec  6 21:45 BRIEF.md
+-rw-rw-r-- 1 paprika paprika   8290 Dec  6 22:43 exp8.md
+-rw-rw-r-- 1 paprika paprika    860 Dec  7 00:15 final_message10.txt
+-rw-rw-r-- 1 paprika paprika    882 Dec  7 00:16 final_message11.txt
+-rw-rw-r-- 1 paprika paprika    739 Dec  7 00:32 final_message12.txt
+-rw-rw-r-- 1 paprika paprika    708 Dec  7 00:59 final_message13a.txt
+-rw-rw-r-- 1 paprika paprika   1116 Dec  7 01:09 final_message13b.txt
+-rw-rw-r-- 1 paprika paprika    678 Dec  7 01:19 final_message14.txt
+-rw-rw-r-- 1 paprika paprika    815 Dec  7 01:37 final_message15.txt
+-rw-rw-r-- 1 paprika paprika   1053 Dec  7 01:46 final_message16.txt
+-rw-rw-r-- 1 paprika paprika    785 Dec  7 02:07 final_message17.txt
+-rw-rw-r-- 1 paprika paprika      0 Dec  7 02:09 final_message18.txt
+-rw-rw-r-- 1 paprika paprika      0 Dec  7 02:37 final_message19a.txt
+-rw-rw-r-- 1 paprika paprika      0 Dec  7 02:37 final_message19b.txt
+-rw-rw-r-- 1 paprika paprika    900 Dec  6 22:43 final_message2.txt
+-rw-rw-r-- 1 paprika paprika    852 Dec  6 23:15 final_message3.txt
+-rw-rw-r-- 1 paprika paprika   1295 Dec  6 23:24 final_message4.txt
+-rw-rw-r-- 1 paprika paprika    833 Dec  6 23:34 final_message5.txt
+-rw-rw-r-- 1 paprika paprika   1178 Dec  6 23:46 final_message6.txt
+-rw-rw-r-- 1 paprika paprika   1148 Dec  6 23:54 final_message7.txt
+-rw-rw-r-- 1 paprika paprika   1020 Dec  7 00:04 final_message8.txt
+-rw-rw-r-- 1 paprika paprika    958 Dec  7 00:00 final_message9.txt
+-rw-rw-r-- 1 paprika paprika    818 Dec  6 21:55 final_message.txt
+-rw-rw-r-- 1 paprika paprika  17392 Dec  7 00:15 gate10.md
+-rw-rw-r-- 1 paprika paprika   6405 Dec  7 00:16 gate11.md
+-rw-rw-r-- 1 paprika paprika   7785 Dec  7 00:32 gate12.md
+-rw-rw-r-- 1 paprika paprika   7564 Dec  7 00:59 gate13a.md
+-rw-rw-r-- 1 paprika paprika  11537 Dec  7 01:09 gate13b.md
+-rw-rw-r-- 1 paprika paprika  12156 Dec  7 01:19 gate14.md
+-rw-rw-r-- 1 paprika paprika  13556 Dec  7 01:36 gate15.md
+-rw-rw-r-- 1 paprika paprika  14569 Dec  7 01:46 gate16.md
+-rw-rw-r-- 1 paprika paprika  14950 Dec  7 02:07 gate17.md
+-rw-rw-r-- 1 paprika paprika   3118 Dec  7 02:37 gate18.md
+-rw-rw-r-- 1 paprika paprika   2669 Dec  6 23:09 gate1.md
+-rw-rw-r-- 1 paprika paprika   6151 Dec  6 23:14 gate2.md
+-rw-rw-r-- 1 paprika paprika  10894 Dec  6 23:24 gate3.md
+-rw-rw-r-- 1 paprika paprika   8698 Dec  6 23:34 gate5.md
+-rw-rw-r-- 1 paprika paprika  11466 Dec  6 23:46 gate6.md
+-rw-rw-r-- 1 paprika paprika   8289 Dec  6 23:54 gate7.md
+-rw-rw-r-- 1 paprika paprika  10072 Dec  7 00:04 gate8.md
+-rw-rw-r-- 1 paprika paprika  12034 Dec  6 23:59 gate9.md
+-rw-rw-r-- 1 paprika paprika  21561 Dec  6 21:55 ideas.md
+-rw-rw-r-- 1 paprika paprika   6756 Dec  7 00:15 run10.log
+-rw-rw-r-- 1 paprika paprika 148893 Dec  7 00:16 run11.log
+-rw-rw-r-- 1 paprika paprika  52080 Dec  7 00:32 run12.log
+-rw-rw-r-- 1 paprika paprika 146182 Dec  7 00:59 run13a.log
+-rw-rw-r-- 1 paprika paprika   5791 Dec  7 01:09 run13b.log
+-rw-rw-r-- 1 paprika paprika 212841 Dec  7 01:19 run14.log
+-rw-rw-r-- 1 paprika paprika  52170 Dec  7 01:37 run15.log
+-rw-rw-r-- 1 paprika paprika 267490 Dec  7 01:46 run16.log
+-rw-rw-r-- 1 paprika paprika 419034 Dec  7 02:07 run17.log
+-rw-rw-r-- 1 paprika paprika 158965 Dec  7 02:37 run18.log
+-rw-rw-r-- 1 paprika paprika  60167 Dec  7 02:38 run19a.log
+-rw-rw-r-- 1 paprika paprika   2149 Dec  7 02:38 run19b.log
+-rw-rw-r-- 1 paprika paprika 132794 Dec  6 22:43 run2.log
+-rw-rw-r-- 1 paprika paprika  37656 Dec  6 23:15 run3.log
+-rw-rw-r-- 1 paprika paprika 101040 Dec  6 23:24 run4.log
+-rw-rw-r-- 1 paprika paprika  33651 Dec  6 23:34 run5.log
+-rw-rw-r-- 1 paprika paprika  25857 Dec  6 23:46 run6.log
+-rw-rw-r-- 1 paprika paprika  13855 Dec  6 23:54 run7.log
+-rw-rw-r-- 1 paprika paprika  18294 Dec  7 00:04 run8.log
+-rw-rw-r-- 1 paprika paprika   4694 Dec  7 00:00 run9.log
+-rw-rw-r-- 1 paprika paprika   5790 Dec  6 21:55 run.log
+
+web search: https://huggingface.co/datasets/quentinll/lewm-pusht/tree/main
+codex
+The official PushT checkpoint is 72.3 MB, while the processed replay is 13.1 GB compressed. I’m checking which evaluation paths require the full replay, and where the local 96×96 recordings can support a valid comparison.
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+import ctypes
+import json
+import math
+from pathlib import Path
+import numpy as np
+
+root = Path(\"data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr\").resolve(strict=True)
+blosc = ctypes.CDLL(\"libblosc.so.1\")
+decompress = blosc.blosc_decompress_ctx
+decompress.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+decompress.restype = ctypes.c_int
+
+def inspect_array(directory):
+    info = json.loads((directory / \".zarray\").read_bytes())
+    shape = tuple(info[\"shape\"])
+    chunks = tuple(info[\"chunks\"])
+    dtype = np.dtype(info[\"dtype\"])
+    assert info[\"zarr_format\"] == 2 and info[\"order\"] == \"C\"
+    assert info[\"compressor\"][\"id\"] == \"blosc\" and info[\"filters\"] is None
+    assert shape[1:] == chunks[1:]
+    count = math.ceil(shape[0] / chunks[0])
+    expected_bytes = math.prod(chunks) * dtype.itemsize
+    assert len(list(directory.glob(\"[0-9]*\"))) == count
+    lo, hi = float(\"inf\"), -float(\"inf\")
+    small_chunks = []
+    for i in range(count):
+        key = \".\".join(map(str, (i,) + (0,) * (len(shape) - 1)))
+        compressed = (directory / key).read_bytes()
+        raw = np.empty(chunks, dtype=dtype)
+        assert decompress(compressed, raw.ctypes.data, expected_bytes, 1) == expected_bytes
+        rows = raw[:min(chunks[0], shape[0] - i * chunks[0])]
+        assert np.isfinite(rows).all()
+        lo, hi = min(lo, rows.min()), max(hi, rows.max())
+        if directory.name "'!= "img":
+            small_chunks.append(rows)
+    print(directory.relative_to(root), shape, dtype, chunks, "stored_chunks", count, "min,max", lo, hi)
+    return shape, np.concatenate(small_chunks) if small_chunks else None
+
+arrays = {}
+for group in ("data", "meta"):
+    assert json.loads((root / group / ".zgroup").read_bytes())["zarr_format"] == 2
+    for directory in sorted((root / group).iterdir()):
+        if (directory / ".zarray").is_file():
+            arrays[f"{group}/{directory.name}"] = inspect_array(directory)
+ends = arrays["meta/episode_ends"][1]
+lengths = np.diff(ends, prepend=0)
+assert (lengths > 0).all()
+assert all(shape[0] == ends[-1] for key, (shape, _) in arrays.items() if key.startswith("data/"))
+print("episodes", len(ends), "frames", ends[-1], "length min/median/mean/max", lengths.min(), np.median(lengths), lengths.mean(), lengths.max())
+print("file_bytes", sum(path.stat().st_size for path in root.rglob("*") if path.is_file()))
+print("contacts positive", np.count_nonzero(arrays["data/n_contacts"][1]), "first state and action rows")
+print(arrays["data/state"][1][:3])
+print(arrays["data/action"][1][:3])
+PY
+pdftotext -layout JAM.pdf - | rg -C 3 '"'2603.19312'
+cat docs/codex/gate18.md" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py
+web search: https://arxiv.org/pdf/2603.19312
+ succeeded in 1579ms:
+data/action (25650, 2) float32 (161, 2) stored_chunks 160 min,max 12.0 511.0
+data/img (25650, 96, 96, 3) float32 (161, 96, 96, 3) stored_chunks 160 min,max 65.0 255.0
+data/keypoint (25650, 9, 2) float32 (161, 9, 2) stored_chunks 160 min,max 12.201386 521.06793
+data/n_contacts (25650, 1) float32 (161, 1) stored_chunks 160 min,max 0.0 2.0
+data/state (25650, 5) float32 (161, 5) stored_chunks 160 min,max 0.00021559125 510.9579
+meta/episode_ends (206,) int64 (208,) stored_chunks 1 min,max 161 25650
+episodes 206 frames 25650 length min/median/mean/max 49 122.0 124.51456310679612 246
+file_bytes 31010783
+contacts positive 11895 first state and action rows
+[[222.         97.        222.99382   381.59903     3.0079994]
+ [225.2524     89.31253   222.99382   381.59903     3.0079994]
+ [227.59233    84.53438   222.99382   381.59903     3.0079994]]
+[[233.  71.]
+ [229.  83.]
+ [229.  86.]]
+[20] Yucheng Hu, Yanjiang Guo, Pengchao Wang, Xiaoyu Chen,               [33] Lucas Maes, Quentin Le Lidec, Damien Scieur, Yann LeCun,
+     Yen-Jen Wang, Jianke Zhang, Koushil Sreenath, Chaochao                   and Randall Balestriero. Leworldmodel: Stable end-to-end
+     Lu, and Jianyu Chen. Video prediction policy: A generalist               joint-embedding predictive architecture from pixels. arXiv
+     robot policy with predictive visual representations. arXiv               preprint arXiv:2603.19312, 2026. 2, 3, 4, 8, 9
+     preprint arXiv:2412.14803, 2024. 2                                  [34] Arjun Majumdar, Karmesh Yadav, Sergio Arnaud, Jason Ma,
+[21] Physical Intelligence, Kevin Black, Noah Brown, James                    Claire Chen, Sneha Silwal, Aryan Jain, Vincent-Pierre Berges,
+     Darpinian, Karan Dhabalia, Danny Driess, Adnan Esmail,                   Tingfan Wu, Jay Vakil, et al. Where are we in the search for an
+# Brief 18 — Competence gate for learned-latent F0
+
+## Protocol recorded before training
+
+F0 retains the width-8 encoder, four conditioning frames, scaled latest latent difference, clamp inside the training and sampling loop, final feedback clamp, and encoder learning rate at 0.3 times the flow learning rate. All models train from scratch on the same seed-indexed Brief 17 data and schedules, with the linear learning rate schedule stretched when the update budget changes.
+
+1. Use a width-384 predictor with four hidden-to-hidden layers, up from width 192 and two hidden-to-hidden layers, for 10,000 joint updates.
+2. Keep the wider and deeper predictor and train for 30,000 joint updates.
+3. Keep the width, depth, and 30,000 joint updates. Share one predictor across the two balls, with each call receiving only that ball's noise, four latent frames, and latest scaled latent difference.
+
+Use seeds 2–5 for each attempted setting. The 8,000-update position probe must attain held-out coordinate RMSE ≤ 0.004. On passing encoders require h15, K=3 latent energy skill ≥ +10% on each seed. Skill is 1 minus model energy score divided by the matched cross-path latent climatology score. Use the Brief 16 per-ball score, averaged across 1,024 cases and two balls with 16 ensemble members and all member pairs. Use the Brief 17 four-frame holdout and original simulator, climatology and rollout noise seeds. Report decisions using full precision. Each attempt ends after recording the four seeds. Stop the sequence on a pass or after three failures.
+
+A passing attempt unlocks F0 1-NN drift ratios at h8, h15 and h24 with K=3 and K=64, using an independent 40,000-frame real bank and horizon-matched real query distances. Measure true-context one-step error at steps 1, 8, 15 and 24 with both K values. Project prediction minus the actual next latent onto the complement of the true predecessor's per-ball tangent from Brief 16. Compare the mean per-ball normal fraction to 75% (six of eight dimensions) and the horizon-matched true transition under the same basis. For F1 retrain the winning architecture and schedule using Brief 17's batchwise 50% substitution of the latest latent with a stopped-gradient K=3 sample. At h15, K=3, require F1 drift ratio ≤ 50% of F0 and F1 skill ≥ F0 on every seed, with the same probe admission.
+
+## Attempt 1 — 10,000 joint updates
+
+| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |
+|---:|---:|---:|---:|---:|---|
+| 2 | 0.00227134 | 2.50235653 | 2.21840525 | -12.7998% | Fail |
+| 3 | 0.00262435 | 2.55227304 | 2.22893953 | -14.5062% | Fail |
+| 4 | 0.00251018 | 2.67390776 | 2.23543525 | -19.6146% | Fail |
+| 5 | 0.00250488 | 2.62506294 | 2.23224044 | -17.5977% | Fail |
+
+Attempt 1 competence gate **failed**.
+
+## Attempt 2 — 30,000 joint updates
+
+| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |
+|---:|---:|---:|---:|---:|---|
+| 2 | 0.00159229 | 2.53236270 | 2.21796513 | -14.1750% | Fail |
+| 3 | 0.00165761 | 2.50974989 | 2.20916319 | -13.6064% | Fail |
+| 4 | 0.00193885 | 2.67396998 | 2.22170877 | -20.3565% | Fail |
+
+exec
+/usr/bin/zsh -lc 'curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/lewm.yaml' in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: 
+web search: 'Figure 6: Planning'
+ succeeded in 452ms:
+defaults:
+  - _self_
+  - launcher: local
+  - data: pusht
+  - model: lewm
+
+output_model_name: lewm
+subdir: ${hydra:job.id}
+
+num_workers: 6
+train_split: 0.9
+seed: 3072
+img_size: 224
+embed_dim: 192
+history_size: 3
+
+trainer:
+  max_epochs: 100
+  devices: auto
+  accelerator: gpu
+  precision: bf16
+  gradient_clip_val: 1.0
+
+loader:
+  batch_size: 128
+  num_workers: ${num_workers}
+  persistent_workers: True
+  prefetch_factor: 3
+  pin_memory: True
+
+optimizer:
+  type: AdamW
+  lr: 5e-5
+  weight_decay: 1e-3
+
+num_preds: 1
+
+loss:
+  sigreg:
+    weight: 0.09
+    kwargs:
+      knots: 17
+      num_proj: 1024
+
+web search: 
+web search: galilai stable-worldmodel AutoCostModel from_pretrained quentinll/lewm-pusht HF config weights CheckpointManager STABLEWM_HOME LOCAl_DATASET_DIR PushT environment coverage success action normalized
+web search: 
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 12 https://api.github.com/repos/lucas-maes/le-wm/commits/main | venv/bin/python -I -B -c 'import json,sys; c=json.load(sys.stdin); print(c[\"sha\"], c[\"commit\"][\"committer\"][\"date\"], c[\"commit\"][\"message\"])'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/model/lewm.yaml
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/eval/solver/cem.yaml
+curl -fsSL --max-time 12 https://huggingface.co/quentinll/lewm-pusht/raw/main/config.json
+curl -fsSL --max-time 12 https://huggingface.co/api/models/quentinll/lewm-pusht | venv/bin/python -I -B -c 'import json,sys; print(json.load(sys.stdin)[\"sha\"])'
+for name in pusht tworooms cube reacher; do curl -fsSL --max-time 12 \"https://huggingface.co/api/datasets/quentinll/lewm-"'${name}/tree/main" | venv/bin/python -I -B -c '"'import json,sys; print([(x[\"path\"], x.get(\"size\"), x.get(\"lfs\",{}).get(\"oid\")) for x in json.load(sys.stdin)])'; done
+curl -fsSL --max-time 12 https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/main?recursive=1 | venv/bin/python -I -B -c 'import json,sys; print(\"\\n\".join(f[\"path\"] for f in json.load(sys.stdin)[\"tree\"] if any(k in f[\"path\"] for k in (\"pusht\", \"wm/utils\", \"planning/cem\", \"world.py\", \"data/lance\", \"hdf5\"))))'" in /home/paprika/jepresearch
+web search: 
+web search: https://galilai-group.github.io/stable-envs/tutorials/lewm/
+web search: 'H100'
+ exited 1 in 3294ms:
+8edfeb336732b5f3ce7b8b210d0ba370a09e2cac 2026-05-22T21:32:57Z fix data config
+_target_: jepa.JEPA
+
+encoder:
+  _target_: stable_pretraining.backbone.utils.vit_hf
+  size: tiny
+  patch_size: 14
+  image_size: ${img_size}
+  pretrained: false
+  use_mask_token: false
+
+predictor:
+  _target_: module.ARPredictor
+  num_frames: ${history_size}
+  input_dim: ${embed_dim}
+  hidden_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  depth: 6
+  heads: 16
+  mlp_dim: 2048
+  dim_head: 64
+  dropout: 0.1
+  emb_dropout: 0.0
+
+action_encoder:
+  _target_: module.Embedder
+  input_dim: ???
+  emb_dim: ${embed_dim}
+
+projector:
+  _target_: module.MLP
+  input_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  hidden_dim: 2048
+  norm_fn:
+    _target_: torch.nn.BatchNorm1d
+    _partial_: true
+
+pred_proj:
+  _target_: module.MLP
+  input_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  hidden_dim: 2048
+  norm_fn:
+    _target_: torch.nn.BatchNorm1d
+    _partial_: true
+_target_: stable_worldmodel.solver.CEMSolver
+model: ???
+batch_size: 1
+num_samples: 300
+var_scale: 1.0
+n_steps: 30
+topk: 30
+device: "cuda"
+seed: ${seed}
+{
+    "_target_": "stable_worldmodel.wm.lewm.LeWM",
+    "encoder": {
+        "_target_": "stable_pretraining.backbone.utils.vit_hf",
+        "size": "tiny",
+        "patch_size": 14,
+        "image_size": 224,
+        "pretrained": false,
+        "use_mask_token": false
+    },
+    "predictor": {
+        "_target_": "stable_worldmodel.wm.lewm.module.Predictor",
+        "num_frames": 3,
+        "input_dim": 192,
+        "hidden_dim": 192,
+        "output_dim": 192,
+        "depth": 6,
+        "heads": 16,
+        "mlp_dim": 2048,
+        "dim_head": 64,
+        "dropout": 0.1,
+        "emb_dropout": 0.0
+    },
+    "action_encoder": {
+        "_target_": "stable_worldmodel.wm.lewm.module.Embedder",
+        "input_dim": 10,
+        "emb_dim": 192
+    },
+    "projector": {
+        "_target_": "stable_worldmodel.wm.lewm.module.MLP",
+        "input_dim": 192,
+        "output_dim": 192,
+        "hidden_dim": 2048,
+        "norm_fn": {
+            "_target_": "torch.nn.BatchNorm1d",
+            "_partial_": true
+        }
+    },
+    "pred_proj": {
+        "_target_": "stable_worldmodel.wm.lewm.module.MLP",
+        "input_dim": 192,
+        "output_dim": 192,
+        "hidden_dim": 2048,
+        "norm_fn": {
+            "_target_": "torch.nn.BatchNorm1d",
+            "_partial_": true
+        }
+    }
+}
+22b330c28c27ead4bfd1888615af1340e3fe9052
+[('.gitattributes', 2504, None), ('README.md', 136, None), ('pusht_expert_train.h5.zst', 13136247974, '7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318')]
+[('.gitattributes', 2504, None), ('README.md', 136, None), ('tworoom.tar.zst', 3425937909, '494b1a02f0765cd9a0d9daf1786c419ced1009977fc45d01e3158932f8d080ca')]
+[('.gitattributes', 2504, None), ('README.md', 143, None), ('cube_single_expert.tar.zst', 46184624478, '3725d6a01abd492164441ef0a27e588f52b94a118fab56b96987b1a34a6c2600')]
+[('.gitattributes', 2504, None), ('README.md', 141, None), ('reacher.tar.zst', 23750614946, '4ff2385e49712caa89f21b8e0a246e2614b621d3f22cf2d1224d845e879a1cc2')]
+zsh:7: no matches found: https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/main?recursive=1
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 12 'https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/main?recursive=1' | venv/bin/python -I -B -c 'import json,sys; print(\"\\n\".join(f[\"path\"] for f in json.load(sys.stdin)[\"tree\"] if any(k in f[\"path\"] for k in (\"pusht\", \"wm/utils\", \"planning/cem\", \"world.py\", \"data/lance\", \"hdf5\", \"convert\"))))'
+curl -fsSL --max-time 12 https://huggingface.co/api/models/quentinll/lewm-pusht/tree/22b330c28c27ead4bfd1888615af1340e3fe9052 | venv/bin/python -I -B -c 'import json,sys; print([(x[\"path\"], x.get(\"size\"), x.get(\"lfs\",{}).get(\"oid\")) for x in json.load(sys.stdin)])'
+curl -fsSL --max-time 12 https://api.github.com/repos/lucas-maes/le-wm/tags | venv/bin/python -I -B -c 'import json,sys; print([(t[\"name\"],t[\"commit\"][\"sha\"]) for t in json.load(sys.stdin)])'" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: site:galilai-group.github.io/stable-worldmodel PushT success coverage 0.95 max overlap PushT-v1 LeWM ...
+web search: 
+ succeeded in 1307ms:
+docs/assets/pusht.gif
+docs/assets/pusht_fov.gif
+docs/envs/pusht.md
+scripts/benchmark/convert.py
+scripts/data/collect_pusht_fov.py
+scripts/data/collect_pusht_toy.py
+scripts/data/collect_weak_discrete_pusht.py
+scripts/data/collect_weak_pusht.py
+scripts/data/convert.py
+scripts/plan/config/pusht.yaml
+scripts/train/config/data/pusht.yaml
+scripts/train/config/data/pusht_genie.yaml
+stable_worldmodel/data/formats/hdf5.py
+stable_worldmodel/envs/pusht
+stable_worldmodel/envs/pusht/__init__.py
+stable_worldmodel/envs/pusht/env.py
+stable_worldmodel/envs/pusht/env_discrete.py
+stable_worldmodel/envs/pusht/expert_policy.py
+stable_worldmodel/wm/utils.py
+stable_worldmodel/world/world.py
+tests/check_world.py
+tests/data/test_convert_video_formats.py
+tests/envs/test_pusht_env.py
+tests/envs/test_pusht_policy.py
+tests/test_new_world.py
+tests/test_world.py
+[('.gitattributes', 1519, None), ('README.md', 178, None), ('config.json', 1313, None), ('weights.pt', 72290721, '48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607')]
+[]
+
+web search: 
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 15 https://arxiv.org/pdf/2603.19312 | pdftotext -layout -f 4 -l 8 - - | rg -n -C 12 'GPU|Wall|DINO-WM\\+prop|Push-T|sec\\.'
+for name in cube tworooms reacher; do curl -fsSL --max-time 12 \"https://huggingface.co/quentinll/lewm-"'${name}/raw/main/config.json" | venv/bin/python -I -B -c '"'import json,sys; c=json.load(sys.stdin); print(c[\"predictor\"][\"num_frames\"], c[\"action_encoder\"][\"input_dim\"], c[\"encoder\"][\"patch_size\"])'; done
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py | rg -n -C 4 'def step|def _set_state|threshold|goal_state|target_position|action_scale|np.linal'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/wm/utils.py | rg -n -C 5 'def load_pretrained|def resolve_pretrained|weights_only|checkpoints|from_pretrained|hf_'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/formats/hdf5.py | rg -n -C 3 'frameskip|get_cache_dir|episode_idx|ep_idx|reshape' | head -100" in /home/paprika/jepresearch
+web search: https://github.com/lucas-maes/le-wm/archive/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac.tar.gz
+ succeeded in 2750ms:
+108-and easy-to-implement training procedure. The training logic is summarized in Alg. 3.
+109-
+110-3.2   Latent Planning
+111-
+112-At inference time, we perform trajectory optimization in our world model latent space, as illustrated
+113-in Fig.4. Given an initial observation o1 , we initialize a candidate action sequence randomly and
+114-iteratively rollout predicted latent states up to a planning horizon H. The model predicts latent
+115-transitions according to
+116-                              ẑt+1 = predϕ (ẑt , at ), ẑ1 = encθ (o1 ),
+117-
+118-
+119-                                                      5
+120:Figure 5: Environments used for evaluation. Left: Push-T, a 2D manipulation task where the agent must push a
+121-block toward a target configuration, commonly used as a robotics benchmark. Center (1): OGBench-Cube, a
+122-visually richer 3D manipulation environment where a robotic arm interacts with a cube to reach a target position.
+123-Center (2): Two-Room, a simple 2D navigation environment where an agent moves between rooms to reach
+124-target positions. Right: Reacher, a task where a 2-joint arm needs to reach a target configuration in a 2D plane.
+125-All environments have a continuous action space. More details on environment and datasets are available in
+126-appendix E.
+127-Planning is performed by optimizing the action sequence to minimize a terminal latent goal-matching
+128-objective,
+129-                            C(ẑH ) = ∥ẑH − zg ∥22 , zg = encθ (og ),                           (4)
+130-where ẑH is the predicted latent state at the end of the rollout and zg is the latent embedding of the
+131-goal observation og . The world model parameters remain fixed during planning. This procedure
+132-corresponds to a finite-horizon optimal control problem,
+--
+163-each method, we keep the hyperparameters fixed across all environments.
+164-
+165-4.2   Towards Efficient Planning with WMs
+166-
+167-We report planning performance in Fig. 6. LeWM outperforms PLDM on the more challenging
+168-planning tasks, achieving an 18% higher success rate on PushT, while remaining competitive with
+169-
+170-
+171-                                                       6
+172-                   100
+173-                                   Two-Room                                   100
+174-                                                                                                 Reacher                                   100
+175:                                                                                                                                                           Push-T                                    100
+176-                                                                                                                                                                                                                   OGBench-Cube
+177-
+178-                    80                                                         80                                                           80                                                        80
+179-
+180-
+181-Success Rate ( )
+182-
+183-
+184-
+185-
+186-                                                           Success Rate ( )
+187-
+--
+375-                                                                                                                                                                                                        P
+376-                                                                                                               n
+377-                                                                                                            Ra
+378-                                                                                                 DIN
+379-           DIN
+380-
+381-
+382-
+383-
+384-                                                                                                                                   DIN
+385- Figure 6: Planning performance across environments. Results are shown for Two-Room (left), Reacher
+386- (center 1), PushT (center-2) and OGBench-Cube (right). LeWM consistently outperforms PLDM and DINO-WM
+387: on Push-T and Reacher. On OGBench-Cube, DINO-WM slightly outperforms LeWM, possibly due to the higher
+388- visual complexity and the 3D nature of the environment, which makes encoder training more challenging. In
+389- the simpler Two-Room environment, PLDM and DINO-WM outperform LeWM, which may be explained by
+390- the SIGReg regularization encouraging a Gaussian distribution in a high-dimensional latent space, while the
+391- intrinsic dimensionality of the environment is much lower.
+392- DINO-WM. Notably, on PushT, LeWM (pixels-only) surpasses DINO-WM even when DINO-
+393- WM has access to additional proprioceptive information, demonstrating LeWM’s ability to capture
+394- underlying task-relevant quantities. Interestingly, LeWM performs worse on the simplest environment,
+395- Two-Room. A possible explanation is that the low diversity and low intrinsic dimensionality of this
+396- dataset make it difficult for the encoder to match the isotropic Gaussian prior enforced by SIGReg
+397- in a high-dimensional latent space, which may lead to a less structured latent representation. This
+398- highlights a potential limitation of the SIGReg regularization in very low-complexity environments.
+399- Moreover, when comparing planning speedups (Fig. 3), LeWM achieves a 48× faster planning time,
+--
+436-                 Context Input                      Open Loop Prediction
+437-
+438-
+439-      Real
+440-      Imagined
+441-
+442-
+443-                   T=0           5           10         15         20        25        30           35
+444-Figure 7: Predictor rollout on OGBench-Cube. We visualize decoded latent plans from LeWM given context
+445-and action sequences. Each rollout encodes three image observations as context, then autoregressively generates
+446-future latents conditioned on the actions in an open-loop fashion. Latents are decoded via a decoder trained a
+447-posteriori. The imagined rollout suggests that latent representations capture the global scene structure while
+448:finer details like end-effector angle are not fully preserved. Additional rollouts for Push-T and OGBench-Cube
+449-are provided in Fig. 9.
+450-
+451-5.1     Physical Structure of the Latent Space
+452-
+453-Probing physical quantities. As a first measure of physical understanding, we evaluate which
+454-physical quantities are recoverable from LeWM’s latent representations. We train both linear and
+455-non-linear probes to predict physical quantities of interest from a given embedding. Results on the
+456:Push-T environment are reported in Tab. 1. Our method consistently outperforms PLDM while
+457-remaining competitive with representations produced by large pretrained models such as DINOv2.
+458-We provide probing results on other environments in App. F.2.
+459-
+460:Table 1: Physical latent probing results on Push-T. LeWM consistently outperforms PLDM while remaining
+461-competitive with DINO-WM. The strong probing performance of DINO-WM on certain properties may stem
+462-from its foundation-model pretraining: the DINOv2 encoder is trained on two orders of magnitude more data
+463-(∼124M images) spanning a far more diverse distribution, which likely allows it to capture some physical
+464-properties in its embeddings by default.
+465-                                                          Linear                    MLP
+466-                   Property          Model            MSE ↓         r↑         MSE ↓         r↑
+467-                                     DINO-WM       1.888 ± 0.500   0.977   0.003 ± 0.022    0.999
+468-                   Agent Location    PLDM          0.090 ± 0.311   0.955    0.014 ± 0.119   0.993
+469-                                     LeWM         0.052 ± 0.149    0.974    0.004 ± 0.056   0.998
+470-                                     DINO-WM      0.006 ± 0.007    0.997    0.002 ± 0.003   0.999
+471-                   Block Location    PLDM          0.122 ± 0.341   0.938    0.011 ± 0.066   0.994
+472-                                     LeWM          0.029 ± 0.073   0.986   0.001 ± 0.006    0.999
+3 25 14
+3 10 14
+3 10 14
+40-        self._seed = None
+41-        self.window_size = ws = 512  # The size of the PyGame window
+42-        self.render_size = resolution
+43-        self.relative = relative
+44:        self.action_scale = 100
+45-
+46-        # physics
+47-        self.control_hz = self.metadata['render_fps']
+48-        self.k_p, self.k_v = 100, 20
+49-        self.dt = 0.01
+50-
+51:        self.goal_state = None
+52-
+53-        self.shapes = ['o', 'L', 'T', 'Z', 'square', 'I', 'small_tee', '+']
+54-        self.shape_symmetry_angles = {
+55-            'square': np.pi / 2,
+--
+261-        if self.damping is not None:
+262-            self.space.damping = self.damping
+263-
+264-        ### get the state
+265:        if options is not None and 'goal_state' in options:
+266:            goal_state = options['goal_state']
+267-        else:
+268:            goal_state = np.concatenate(
+269-                [
+270-                    self.variation_space['agent']['start_position']
+271-                    .sample(set_value=False)
+272-                    .tolist(),
+--
+282-                ]
+283-            )
+284-
+285-        ### generate goal
+286:        self._set_state(goal_state)
+287:        self._set_goal_state(goal_state)
+288-        self._goal = self.render()
+289-
+290-        # restore original pos
+291-        if options is not None and 'state' in options:
+--
+314-        info = self._get_info()
+315-
+316-        return observation, info
+317-
+318:    def step(self, action):
+319-        self.n_contact_points = 0
+320-        n_steps = int(1 / (self.dt * self.control_hz))
+321-
+322-        self.latest_action = action
+323-
+324-        if self.relative:
+325:            action = self.agent.position + action * self.action_scale
+326-            # action = np.clip(action, 0, self.window_size)
+327-
+328-        for _ in range(n_steps):
+329-            # Step PD control.
+--
+343-        # collect info
+344-        info = self._get_info()
+345-
+346-        # compute reward and termination
+347:        terminated, distance = self.eval_state(self.goal_state, state)
+348-        reward = -distance  # the closer the better
+349-
+350-        truncated = False
+351-        return observation, reward, terminated, truncated, info
+352-
+353:    def eval_state(self, goal_state, cur_state):
+354-        # success if position difference is < 20, and angle difference < np.pi/9
+355:        goal_state = np.asarray(goal_state, dtype=np.float64)
+356-        cur_state = np.asarray(cur_state, dtype=np.float64)
+357:        pos_diff = np.linalg.norm(goal_state[:4] - cur_state[:4])
+358-
+359-        # Compare angles modulo the block's rotational symmetry: square/+ match
+360-        # every 90 degrees, and Z/I match every 180 degrees. Other shapes use
+361-        # a full rotation, preserving the original orientation check.
+362-        block_shape = self.shapes[
+363-            int(self.variation_space['block']['shape'].value)
+364-        ]
+365-        symmetry = self.shape_symmetry_angles.get(block_shape, 2 * np.pi)
+366:        angle_diff = np.abs(goal_state[4] - cur_state[4]) % symmetry
+367-        angle_diff = np.minimum(angle_diff, symmetry - angle_diff)
+368-
+369-        success = pos_diff < 20 and angle_diff < np.pi / 9
+370:        state_dist = np.linalg.norm(goal_state - cur_state)
+371-
+372-        return success, state_dist
+373-
+374-    def render(self):
+--
+399-        n_contact_points_per_step = int(
+400-            np.ceil(self.n_contact_points / n_steps)
+401-        )
+402-        goal_proprio = np.concatenate(
+403:            (self.goal_state[:2], self.goal_state[-2:])
+404-        )
+405-
+406-        info = {
+407-            'env_name': self.env_name,
+--
+410-            'block_pose': np.array(
+411-                list(self.block.position) + [self.block.angle]
+412-            ),
+413-            'goal_pose': self.goal_pose,
+414:            'goal_state': self.goal_state,
+415-            'goal_proprio': goal_proprio,
+416-            'n_contacts': n_contact_points_per_step,
+417-            'goal': self._goal,
+418-        }
+--
+527-
+528-    def _handle_collision(self, arbiter, space, data):
+529-        self.n_contact_points += len(arbiter.contact_point_set.points)
+530-
+531:    def _set_state(self, state):
+532-        if isinstance(state, np.ndarray):
+533-            state = state.tolist()
+534-        pos_agent = state[:2]
+535-        pos_block = state[2:4]
+--
+542-
+543-        # Run physics to take effect
+544-        self.space.step(self.dt)
+545-
+546:    def _set_goal_state(self, goal_state):
+547:        self.goal_state = goal_state
+548-
+549-    def _setup(self):
+550-        ## create the space with physics
+551-        self.space = pymunk.Space()
+--
+602-        self.space.on_collision(0, 0, post_solve=self._handle_collision)
+603-        self.n_contact_points = 0
+604-
+605-        self.max_score = 50 * 100
+606:        self.success_threshold = 0.95  # 95% coverage.
+607-
+608-    def _add_segment(self, a, b, radius):
+609-        shape = pymunk.Segment(self.space.static_body, a, b, radius)
+610-        shape.color = pygame.Color(
+20-    filename: str = 'weights.pt',
+21-    cache_dir: str = None,
+22-):
+23-    from omegaconf import OmegaConf
+24-
+25:    ckpt_dir = get_cache_dir(cache_dir, sub_folder='checkpoints') / run_name
+26-    ensure_dir_exists(ckpt_dir)
+27-
+28-    checkpoint_path = ckpt_dir / filename
+29-    torch.save(model.state_dict(), checkpoint_path)
+30-
+--
+45-    logger.info(f'📦📦📦 Model saved to {checkpoint_path} 📦📦📦')
+46-
+47-    return
+48-
+49-
+50:def load_pretrained(name: str, cache_dir: str = None, extra_args=None):
+51-    """Load a model from a local checkpoint or a HuggingFace repository.
+52-
+53-    Supported formats for `name`:
+54-
+55-    1. **`.pt` file** — path to a specific checkpoint file.
+--
+71-
+72-        ```python
+73-        model = load_pretrained('nice-user/my-worldmodel')
+74-        ```
+75-
+76:    All local paths are resolved relative to `<cache_dir>/checkpoints/`.
+77-    """
+78-    from hydra.utils import instantiate
+79-
+80:    cache_dir = get_cache_dir(cache_dir, sub_folder='checkpoints')
+81-    ensure_dir_exists(cache_dir)
+82-    checkpoint_path, config = _resolve(name, cache_dir)
+83-    state_dict = torch.load(checkpoint_path, map_location='cpu')
+84-
+85-    # assume keys with the dotted notation
+18-    register_format,
+19-    validate_write_mode,
+20-)
+21:from stable_worldmodel.data.utils import get_cache_dir
+22-
+23-
+24-_REMOTE_SCHEMES = ('s3', 'gs', 'gcs', 'azure', 'abfs', 'http', 'https')
+--
+35-    def __init__(
+36-        self,
+37-        name: str | None = None,
+38:        frameskip: int = 1,
+39-        num_steps: int = 1,
+40-        transform: Callable[[dict], dict] | None = None,
+41-        keys_to_load: list[str] | None = None,
+--
+51-        else:
+52-            if name is None:
+53-                raise TypeError('HDF5Dataset requires either `name` or `path`')
+54:            datasets_dir = get_cache_dir(cache_dir, sub_folder='datasets')
+55-            self.h5_path = Path(datasets_dir, f'{name}.h5')
+56-
+57-        self.storage_options = storage_options or {}
+--
+68-                self._cache[key] = f[key][:]
+69-                logging.info(f"Cached '{key}' from '{self.h5_path}'")
+70-
+71:        super().__init__(lengths, offsets, frameskip, num_steps, transform)
+72-
+73-        if keys_to_merge:
+74-            for target, source in keys_to_merge.items():
+--
+108-        state['h5_file'] = None
+109-        return state
+110-
+111:    def _load_slice(self, ep_idx: int, start: int, end: int) -> dict:
+112-        self._open()
+113-        g_start, g_end = (
+114:            self.offsets[ep_idx] + start,
+115:            self.offsets[ep_idx] + end,
+116-        )
+117-        steps = {}
+118-        for col in self._keys:
+119-            src = self._cache if col in self._cache else self.h5_file
+120-            data = src[col][g_start:g_end]
+121-            if col != 'action':
+122:                data = data[:: self.frameskip]
+123-
+124-            if data.dtype == np.object_ or data.dtype.kind in ('S', 'U'):
+125-                val = data[0] if len(data) > 0 else b''
+
+codex
+I decoded every chunk in the local replay. It has 206 episodes and 25,650 RGB frames, plus state and contact labels. The recorded actions are absolute pixel targets, while LeWM’s environment expects relative control. I’ll make that mismatch explicit in the competence gate so an input mismatch cannot be mistaken for a predictor failure.
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 12 'https://api.github.com/repos/lucas-maes/le-wm/commits/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac' | venv/bin/python -I -B -c 'import json,sys; c=json.load(sys.stdin); print(c[\"html_url\"], c[\"commit\"][\"committer\"][\"date\"])'
+curl -fsSIL --max-time 12 'https://codeload.github.com/lucas-maes/le-wm/tar.gz/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac' | rg -i 'HTTP/|content-type|content-disposition'
+for name in stable-worldmodel stable-pretraining; do curl -fsSL --max-time 12 \"https://pypi.org/pypi/"'${name}/json" | venv/bin/python -I -B -c '"'import json,sys; i=json.load(sys.stdin)[\"info\"]; print(i[\"name\"],i[\"version\"],i[\"requires_python\"]); print([r for r in i[\"requires_dist\"] if any(k in r for k in (\"train\", \"format\", \"transformers\", \"env\", \"torch\", \"h5py\", \"hydra\"))])'; done
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/utils.py | rg -C 7 'def get_cache_dir'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/lucas-maes/le-wm/main/jepa.py | sed -n '20,135p'
+curl -fsSL --max-time 12 https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py | sed -n '91,132p'" in /home/paprika/jepresearch
+web search: 
+web search: https://github.com/lucas-maes/le-wm/commit/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac
+ succeeded in 2763ms:
+https://github.com/lucas-maes/le-wm/commit/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac 2026-05-22T21:32:57Z
+HTTP/2 200 
+content-disposition: attachment; filename=le-wm-8edfeb336732b5f3ce7b8b210d0ba370a09e2cac.tar.gz
+content-type: application/x-gzip
+x-content-type-options: nosniff
+stable-worldmodel 0.1.1 >=3.10
+['torch', 'torchvision', 'stable-worldmodel[env,format,train]; extra == "all"', 'pygame; extra == "env"', 'pymunk; extra == "env"', 'shapely; extra == "env"', 'ogbench; extra == "env"', 'minigrid; extra == "env"', 'gymnasium[all]; extra == "env"', 'gymnasium-robotics; extra == "env"', 'opencv-python-headless; extra == "env"', 'stable-baselines3>=2.0.0; extra == "env"', 'craftax>=1.5.0; extra == "env"', 'ale-py; extra == "env"', 'h5py; extra == "format"', 'hdf5plugin; extra == "format"', 'decord; extra == "format"', 'imageio[ffmpeg]; extra == "format"', 'transformers>=4.50.0; extra == "train"', 'stable-pretraining>=0.1.7; extra == "train"', 'hydra-core; extra == "train"', 'hydra-submitit-launcher; extra == "train"', 'wandb; extra == "train"']
+stable-pretraining 0.1.8 None
+['torch>=2.4', 'torchvision', 'torchmetrics', 'hydra-core', 'transformers', 'hydra-submitit-launcher']
+    from stable_pretraining.data.transforms import WrapTorchTransform
+
+    from stable_worldmodel.data.dataset import Dataset
+
+logger = logging.getLogger(__name__)
+
+
+def get_cache_dir(
+    override_root: Path | None = None,
+    sub_folder: str | None = None,
+) -> Path:
+    base = override_root
+    if override_root is None:
+        base = os.getenv('STABLEWM_HOME', str(DEFAULT_CACHE_DIR))
+
+    ):
+        super().__init__()
+
+        self.encoder = encoder
+        self.predictor = predictor
+        self.action_encoder = action_encoder
+        self.projector = projector or nn.Identity()
+        self.pred_proj = pred_proj or nn.Identity()
+
+    def encode(self, info):
+        """Encode observations and actions into embeddings.
+        info: dict with pixels and action keys
+        """
+
+        pixels = info['pixels'].float()
+        b = pixels.size(0)
+        pixels = rearrange(pixels, "b t ... -> (b t) ...") # flatten for encoding
+        output = self.encoder(pixels, interpolate_pos_encoding=True)
+        pixels_emb = output.last_hidden_state[:, 0]  # cls token
+        emb = self.projector(pixels_emb)
+        info["emb"] = rearrange(emb, "(b t) d -> b t d", b=b)
+
+        if "action" in info:
+            info["act_emb"] = self.action_encoder(info["action"])
+
+        return info
+
+    def predict(self, emb, act_emb):
+        """Predict next state embedding
+        emb: (B, T, D)
+        act_emb: (B, T, A_emb)
+        """
+        preds = self.predictor(emb, act_emb)
+        preds = self.pred_proj(rearrange(preds, "b t d -> (b t) d"))
+        preds = rearrange(preds, "(b t) d -> b t d", b=emb.size(0))
+        return preds
+
+    ####################
+    ## Inference only ##
+    ####################
+
+    def rollout(self, info, action_sequence, history_size: int = 3):
+        """Rollout the model given an initial info dict and action sequence.
+        pixels: (B, S, T, C, H, W)
+        action_sequence: (B, S, T, action_dim)
+         - S is the number of action plan samples
+         - T is the time horizon
+        """
+
+        assert "pixels" in info, "pixels not in info_dict"
+        H = info["pixels"].size(2)
+        B, S, T = action_sequence.shape[:3]
+        act_0, act_future = torch.split(action_sequence, [H, T - H], dim=2)
+        info["action"] = act_0
+        n_steps = T - H
+
+        # copy and encode initial info dict
+        _init = {k: v[:, 0] for k, v in info.items() if torch.is_tensor(v)}
+        _init = self.encode(_init)
+        emb = info["emb"] = _init["emb"].unsqueeze(1).expand(B, S, -1, -1)
+        _init = {k: detach_clone(v) for k, v in _init.items()}
+
+        # flatten batch and sample dimensions for rollout
+        emb = rearrange(emb, "b s ... -> (b s) ...").clone()
+        act = rearrange(act_0, "b s ... -> (b s) ...")
+        act_future = rearrange(act_future, "b s ... -> (b s) ...")
+
+        # rollout predictor autoregressively for n_steps
+        HS = history_size
+        for t in range(n_steps):
+            act_emb = self.action_encoder(act)
+            emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+            act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+            pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+            emb = torch.cat([emb, pred_emb], dim=1)  # (BS, T+1, D)
+
+            next_act = act_future[:, t : t + 1, :]  # (BS, 1, action_dim)
+            act = torch.cat([act, next_act], dim=1)  # (BS, T+1, action_dim)
+
+        # predict the last state
+        act_emb = self.action_encoder(act)  # (BS, T, A_emb)
+        emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+        act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+        pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+        emb = torch.cat([emb, pred_emb], dim=1)
+
+        # unflatten batch and sample dimensions
+        pred_rollout = rearrange(emb, "(b s) ... -> b s ...", b=B, s=S)
+        info["predicted_emb"] = pred_rollout
+
+        return info
+
+    def criterion(self, info_dict: dict):
+        """Compute the cost between predicted embeddings and goal embeddings."""
+        pred_emb = info_dict["predicted_emb"]  # (B,S, T-1, dim)
+        goal_emb = info_dict["goal_emb"]  # (B, S, T, dim)
+
+        goal_emb = goal_emb[..., -1:, :].expand_as(pred_emb)
+
+        # return last-step cost per action candidate
+        cost = F.mse_loss(
+            pred_emb[..., -1:, :],
+            goal_emb[..., -1:, :].detach(),
+            reduction="none",
+        ).sum(dim=tuple(range(2, pred_emb.ndim)))  # (B, S)
+
+        return cost
+
+    def get_cost(self, info_dict: dict, action_candidates: torch.Tensor):
+        """ Compute the cost of action candidates given an info dict with goal and initial state."""
+
+        assert "goal" in info_dict, "goal not in info_dict"
+
+        device = next(self.parameters()).device
+        for k in list(info_dict.keys()):
+            if torch.is_tensor(info_dict[k]):
+            self.block.center_of_gravity = self.block_cog
+        if self.damping is not None:
+            self.space.damping = self.damping
+        
+        # use legacy RandomState for compatibility
+        state = self.reset_to_state
+        if state is None:
+            rs = np.random.RandomState(seed=seed)
+            state = np.array([
+                rs.randint(50, 450), rs.randint(50, 450),
+                rs.randint(100, 400), rs.randint(100, 400),
+                rs.randn() * 2 * np.pi - np.pi
+                ])
+        self._set_state(state)
+
+        observation = self._get_obs()
+        return observation
+
+    def step(self, action):
+        dt = 1.0 / self.sim_hz
+        self.n_contact_points = 0
+        n_steps = self.sim_hz // self.control_hz
+        if action is not None:
+            self.latest_action = action
+            for i in range(n_steps):
+                # Step PD control.
+                # self.agent.velocity = self.k_p * (act - self.agent.position)    # P control works too.
+                acceleration = self.k_p * (action - self.agent.position) + self.k_v * (Vec2d(0, 0) - self.agent.velocity)
+                self.agent.velocity += acceleration * dt
+
+                # Step physics.
+                self.space.step(dt)
+
+        # compute reward
+        goal_body = self._get_goal_pose_body(self.goal_pose)
+        goal_geom = pymunk_to_shapely(goal_body, self.block.shapes)
+        block_geom = pymunk_to_shapely(self.block, self.block.shapes)
+
+        intersection_area = goal_geom.intersection(block_geom).area
+        goal_area = goal_geom.area
+        coverage = intersection_area / goal_area
+        reward = np.clip(coverage / self.success_threshold, 0, 1)
+

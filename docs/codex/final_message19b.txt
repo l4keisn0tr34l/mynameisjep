@@ -1,0 +1,5 @@
+Created [paper_checks.md](/home/paprika/jepresearch/docs/codex/paper_checks.md) with page and equation references, comparisons to the project measurements, and a novelty check for all three candidates.
+
+Dreamer 4’s context-noise setting remains unresolved. The printed equation makes `τ_ctx = 0.1` a 90% noise mixing coefficient, while the prose describes slight corruption. LeHami v2 finds contraction in its same-state controls and also documents growing rollout error with largely preserved spread. It reports no Push-T experiment.
+
+:codex-file-citation{path="/home/paprika/Downloads/wm/dreamerv4.pdf" purpose="source"} :codex-file-citation{path="/home/paprika/Downloads/wm/lehami2.pdf" purpose="source"}
