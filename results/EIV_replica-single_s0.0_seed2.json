@@ -1,0 +1,18 @@
+{
+  "L": 2,
+  "mode": "replica-single",
+  "sigma": 0.0,
+  "seed": 2,
+  "steps": 3000,
+  "batch_size": 128,
+  "device": "cpu",
+  "torch_threads": 1,
+  "omp_num_threads": "1",
+  "torch_version": "2.15.0+cpu",
+  "numpy_version": "2.5.4",
+  "status": "running",
+  "stage": "train",
+  "train_steps": 2250,
+  "secs": 256.0006072080014,
+  "train_loss": 0.11691438406705856
+}

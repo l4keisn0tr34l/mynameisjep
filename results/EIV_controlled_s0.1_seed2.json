@@ -1,0 +1,32 @@
+{
+  "L": 2,
+  "mode": "controlled",
+  "sigma": 0.1,
+  "seed": 2,
+  "steps": 3000,
+  "batch_size": 128,
+  "device": "cpu",
+  "torch_threads": 1,
+  "omp_num_threads": "1",
+  "torch_version": "2.15.0+cpu",
+  "numpy_version": "2.5.4",
+  "status": "complete",
+  "stage": "complete",
+  "train_steps": 3000,
+  "secs": 295.72669564899843,
+  "train_loss": 0.024708746001124382,
+  "probe_steps": 5000,
+  "probe_loss": 0.0005499864928424358,
+  "probe_real": 0.025295600295066833,
+  "tf": 0.029788192070554942,
+  "free": {
+    "1": 0.02088465355336666,
+    "4": 0.0949762761592865,
+    "8": 0.23535887897014618,
+    "16": 0.3783901333808899,
+    "32": 0.37160784006118774
+  },
+  "h8_over_probe_floor": 9.304340526603198,
+  "position_step_rms": 0.02503400295972824,
+  "latent_step_rms": 0.23202542960643768
+}

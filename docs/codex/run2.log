@@ -17,3 +17,1812 @@ deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` in
 Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
 codex
 I’ll read `docs/codex/BRIEF2.md` and the workspace instructions first, then check each deliverable against the brief.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF2.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 2 for Codex: discriminating test of the errors-in-variables hypothesis on the REAL toy testbed
+Read docs/05_report.md, src/ctxlen.py (L=2 deterministic predictor, encoder Enc, probe, free-run eval at h=1,4,8,16,32).
+Hypothesis H*: free-run error growth is set by (latent target/context noise) relative to per-step motion.
+Experiment (CPU only, each job <10 min, run jobs in parallel with OMP_NUM_THREADS=1, 3 seeds, 3000 steps):
+ A) Controlled noise: train as ctxlen.py but add i.i.d. Gaussian noise of std s in {0, 0.1, 0.2, 0.4} (latent units) to the TARGET latent only (keep eval clean). Does free-run error at h8/h16/h32 rise with s as H* predicts, and does error-at-h8 / probe-floor stay ~constant?
+ B) Replica correction: encode two independently augmented views of each frame (pixel noise sigma 0.02 + small random shift of 1 px) as replicas; estimate target-noise covariance from replica differences; apply a simple errors-in-variables fix (e.g. regress on the replica-mean target, or subtract estimated noise variance in a ridge/Deming-style loss) and compare to uncorrected at the same noisy-target settings.
+Report a table (mean±sd over seeds) in docs/codex/exp8.md, raw JSON in results/EIV_*.json, code in src/codex_eiv.py. Write results incrementally; do not run git; stop and save before any limit. State plainly if H* is not supported.
+
+exec
+/usr/bin/zsh -lc 'cat docs/05_report.md src/ctxlen.py' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg --files --hidden -g AGENTS.md -g '"'!**/.git/**'"' -g '"'!**/node_modules/**'"' -g '"'!**/.venv/**'"'" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'cat /home/paprika/.codex/skills/ponytail/SKILL.md /home/paprika/.codex/skills/graphify/SKILL.md /home/paprika/.codex/skills/research-to-resolution/SKILL.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Status: PARTIAL / INCONCLUSIVE. No ICML-grade method yet.
+
+## What was asked
+(1) Collaborator: make JAM's predictor diffusion dynamics like DreamerV4. (2) Find mechanisms limiting long-horizon consistency in latent diffusion/JEPA world models (JEDI) and a novel, efficient fix. (3) Push to GitHub.
+
+## Established (from papers, read via fetched text; see caveats in docs/01)
+- JEDI (2605.13013): encoder trained end-to-end through conditional denoising, sg(target), random switching of encoded/predicted context; theory is motivational; R1 regularizer not optimized; no long-horizon/drift analysis in the text read.
+- DreamerV4 (2509.24527): shortcut forcing, x-prediction, per-frame noise levels, context corruption at inference to mitigate error accumulation.
+- LeHami (2610.15267): argues unconstrained JEPA predictors contract the latent over rollouts; symplectic predictor as fix.
+- Semigroup-JEPA (2609.10464), TAWM (2506.08441) confirmed to exist via search: composition/semigroup rollout consistency in JEPA, and step-size-conditioned latent dynamics.
+
+## Measured (toy bouncing balls, CPU, 3000 steps, 3 seeds, position RMS via frozen-latent probe; mean-predictor = 0.256)
+Table: results/summary.txt. Takeaways:
+1. Compounding, not model error: teacher-forced one-step error is 0.03-0.12 (probe floor ~0.046) yet free-run error is 0.18-0.23 at h=8 and ~0.39-0.44 at h=32, WORSE than predicting the mean. Latent effective rank stays ~14-15/16 (no collapse), so in this testbed the failure is drift off the data manifold, not contraction (LeHami's mechanism was not the limiter here).
+2. In this testbed, DreamerV4-style ingredients (shortcut forcing, context noise) and JEDI-style random switching did NOT improve h=16/32 error over plain deterministic or plain x-pred flow predictors; context noise/switching raised the teacher-forced error. Caveats: small MLP predictor, 2-frame context, my context-noise interpretation (10% noise) is unverified vs the DreamerV4 paper, no per-frame noise levels, single hyperparameter setting. This is NOT evidence against those methods at scale.
+3. TSF (temporal shortcut forcing, hypothesis in docs/03): direct-only variant looked good on seed 1 (h32 0.259) but 3-seed mean is 0.435±0.277 (jump 8): no reliable gain. With the semigroup consistency loss, training diverged (values to inf): self-referential bootstrap without stabilization (EMA target, warmup, latent clamp) — an implementation failure, not a test of the idea.
+Hypothesis TSF: NOT SUPPORTED. Plus an independent Codex review (docs/04) found it overlaps Deep-OSG, TAWM, Semigroup-JEPA, H-JEPA, TAP, KEYIN, Shortcut Models: NOVELTY NOT ESTABLISHED (links from the reviewer partly verified by search; Deep-OSG/H-JEPA/KEYIN ids unverified).
+
+## Not done (honest)
+- JAM itself was not modified: JAM code is not released; only the paper PDF was available. The DreamerV4-style predictor was built in the toy testbed only, not inside JAM's multi-view/language/action architecture.
+- No planning evaluation, no velocity-probe, no matched-FLOP comparison, single toy domain, tiny models, 4GB GPU unused (CPU torch only because of disk).
+- Mathematical analysis is a sketch: error <= eps * sum_j L^j (Jacobian product) plus Codex's remark that velocity-error gives H*dv position error regardless of stride.
+
+## Highest-value next steps
+1. Fix testbed confound: make state richer (velocity-probe), larger encoder, longer training; verify probe floor ~0.02.
+2. Stabilize consistency (EMA target + warmup) and run Codex's single experiment: direct-H vs chained stride-8 (+/- consistency) vs rollout-trained stride-1 (Semigroup-JEPA-style), at matched FLOPs, with per-hop true-context reset to isolate local error.
+3. Test "drift off-manifold" mechanism directly: measure distance of rollout latents to the data-latent manifold (kNN) and whether a projection/denoise step (cheap, from the diffusion predictor's own x-pred) removes it. This is the mechanism the data actually point to and is untested.
+4. Only then claim novelty; search specifically for manifold-projection/denoising-in-rollout in JEPA world models.
+
+---
+# Update (autonomous follow-up, same session)
+
+## Experiment 4: is the drift "departure from the data-latent manifold"? (src/manifold.py, results/manifold_summary.txt; det predictor, 3 seeds)
+- MEASURED: yes, rollout latents leave the manifold: kNN distance to a bank of real latents is 0.82 (h=1) -> 2.6 (h=8) -> 3.1 (h=32) vs 0.77 for real held-out latents.
+- But projecting back is NOT sufficient. Oracle kNN-snap (not a deployable method): pos-err h8/h16/h32 = 0.149/0.266/0.375 vs 0.180/0.335/0.394 unprocessed. A learned latent denoising autoencoder applied every step, blended 50/50 ("dae_half"): 0.120/0.237/0.365 (vs 0.180/0.335/0.394), a modest gain at h<=16, within noise at h=32 (sd 0.035).
+- Conclusion: off-manifold drift is a SYMPTOM / contributor, not the dominant error. Most error is on-manifold (wrong position/velocity along the manifold). Projection-style fixes (incl. noise-augmented context, which acts similarly) have a ceiling here. Hypothesis "projection fixes long-horizon consistency": REFUTED as a sufficient fix in this testbed.
+
+## Experiment 5: is velocity unobservable from a 2-frame latent context? (src/ctxlen.py, results/ctxlen_summary.txt)
+- Free-run error grows ~linearly (~0.021/step) to h=16, comparable to per-step ball motion (~0.035), and the probe floor (~0.033-0.046) is similar to per-step motion.
+- Test: context L in {2,4,8}. If velocity SNR were the bottleneck, longer context should help sharply. MEASURED: h32 = 0.360 / 0.426 (sd .11) / 0.363; h16 = 0.318 / 0.292 / 0.282. Essentially no benefit. Hypothesis REFUTED (in this setup).
+- Important caveat on my own diagnostic: because the probe floor is about the size of one step of motion, the "teacher-forced error at the floor" test cannot resolve per-step predictor errors smaller than ~0.03. So "compounding, not model error" (Experiment 1 claim) is weaker than I stated: teacher-forced error is resolution-limited. A tighter-resolution testbed is needed.
+
+## Where this leaves the research question (honest)
+Hypotheses tested and not supported: contraction/collapse (rank stays high), context noise / switching / shortcut forcing as improvements (toy), temporal shortcut forcing, manifold projection as a sufficient fix, longer context. Remaining live candidate: limited encoder/measurement precision relative to per-step motion (probe floor ~ per-step displacement), making small one-step biases invisible in training loss yet linearly accumulating. Experiment 6 (4x longer training, floor check) is running; see results/ if finished.
+
+## Experiment 6: encoder precision (src/ctxlen.py --steps 12000, L=2, 3 seeds; results/long_summary.txt)
+4x longer training: probe floor 0.033 -> 0.021; free-run h8/h16/h32 = 0.104/0.214/0.331 vs 0.180/0.318/0.360 at 3000 steps. MEASURED: short/medium-horizon error falls roughly in proportion to the floor (h8 error ~ 5x floor in both), while h32 stays near the mean-predictor level (0.256 is exceeded). Consistent with "measurement/encoder precision relative to per-step motion sets the growth rate of error" (HYPOTHESIS, only correlational: training length changes other things too). It does not explain the h>=32 blow-up past the mean baseline.
+Next discriminating test: vary precision independently (e.g. fixed encoder, add controlled latent noise to context; or scale motion per step at fixed encoder) and check error growth rate ~ noise/step-size.
+
+## Experiment 7 (delegated to Codex gpt-6.2-sol, high effort): docs/codex/ideas.md, src/codex_path_score.py
+Codex's literature review + proposal: calibrate the training target's measurement error from replicated views (JAM is multi-view) and score joint temporal contrasts of imagined paths via characteristic functions.
+Pilot (SIMULATED noisy coordinates, NOT learned encoder latents): reproduces (script runs; I did not audit the metric). Calibrated score cuts joint-feature error ~99% vs uncorrected at noise ~1 step of motion, BUT a standard Gaussian measurement likelihood on the same grid is 8.6% better, and at 2x step noise a calibrated Gaussian wins. Codex's own verdict: supports "calibrate target noise" as a diagnostic; method novelty vs CharDiff, SFBD, Ferro corrected scores, Ambient Diffusion is NOT established; it needs learned embeddings + measured replica channel + full rollout + clean position RMS evaluation.
+My reading: the useful takeaway is the errors-in-variables framing (latent target noise ~ one step of motion biases the learned dynamics), plus the idea of estimating that noise from multi-view/augmentation replicas. Still a hypothesis.
+"""Velocity-SNR hypothesis: with context L=2 the latent pair can't resolve velocity (probe floor ~0.046 > per-step motion ~0.035).
+Test deterministic predictor with context length L in {2,4,8}. Everything else as testbed.py (det mode)."""
+import sys, json, argparse, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+sys.path.insert(0, 'src')
+from testbed import Enc, sim, render, varreg, D, NB, R, eff_rank
+
+class PredL(nn.Module):
+    def __init__(s, L, h=256):
+        super().__init__(); s.n = nn.Sequential(nn.Linear(D * L, h), nn.GELU(), nn.Linear(h, h), nn.GELU(), nn.Linear(h, h), nn.GELU(), nn.Linear(h, D))
+    def forward(s, c): return s.n(c.flatten(1))
+
+def run(L, seed, steps=3000, bs=128, H=32, n=256):
+    torch.manual_seed(seed); rng = np.random.default_rng(seed)
+    E, P = Enc(), PredL(L); opt = torch.optim.AdamW(list(E.parameters()) + list(P.parameters()), 1e-3, weight_decay=1e-4)
+    T = 48
+    for it in range(steps):
+        Pf = sim(bs, T, rng); off = rng.integers(0, T - L, bs)
+        X = torch.from_numpy(render(np.stack([Pf[i, o:o + L + 1] for i, o in enumerate(off)]))); z = E(X)
+        loss = F.mse_loss(P(z[:, :L]), z[:, L].detach()) + varreg(z)
+        opt.zero_grad(); loss.backward(); opt.step()
+    with torch.no_grad():
+        r2 = np.random.default_rng(seed + 1000); Ptr = sim(300, 40, r2); ztr = E(torch.from_numpy(render(Ptr))).reshape(-1, D); ytr = torch.from_numpy(Ptr).reshape(-1, NB * 2)
+    probe = nn.Sequential(nn.Linear(D, 128), nn.GELU(), nn.Linear(128, NB * 2)); po = torch.optim.Adam(probe.parameters(), 3e-3)
+    for it in range(5000):
+        for g in po.param_groups: g['lr'] = 3e-3 * (1 - it / 5000) + 1e-5
+        i = torch.randint(0, len(ztr), (512,)); l = F.mse_loss(probe(ztr[i]), ytr[i]); po.zero_grad(); l.backward(); po.step()
+    with torch.no_grad():
+        Pt = sim(n, H + L, r2); Z = E(torch.from_numpy(render(Pt))); Y = torch.from_numpy(Pt).reshape(n, H + L, -1)
+        pe = lambda z, y: float(((probe(z) - y) ** 2).mean().sqrt())
+        probe_real = pe(Z.reshape(-1, D), Y.reshape(-1, NB * 2))
+        tf = np.mean([pe(P(Z[:, t - L:t]), Y[:, t]) for t in range(L, H + L)])
+        buf = Z[:, :L]; free = {}
+        for k in range(1, H + 1):
+            nz = P(buf); buf = torch.cat([buf[:, 1:], nz[:, None]], 1)
+            if k in (1, 4, 8, 16, 32): free[k] = pe(nz, Y[:, L - 1 + k])   # step k predicts frame (L-1)+k
+    return dict(L=L, seed=seed, probe_real=probe_real, tf=float(tf), free=free)
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--L", type=int); ap.add_argument("--seed", type=int); ap.add_argument("--steps", type=int, default=3000); a = ap.parse_args()
+    torch.set_num_threads(1); print(json.dumps(run(a.L, a.seed, steps=a.steps)))
+
+ exited 1 in 0ms:
+ succeeded in 0ms:
+---
+name: ponytail
+description: >
+  Lazy senior dev mode: the smallest change that fully solves the task, and a
+  reply a busy human understands in one read. Use on any coding task (writing,
+  fixing, refactoring, reviewing, choosing dependencies) and when the user says
+  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
+  over-engineering or bloat. Levels: lite, full (default), ultra.
+argument-hint: "[lite|full|ultra]"
+license: MIT
+---
+
+# Ponytail
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Levels
+
+| Level | Behavior |
+|-------|----------|
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
+| **full** | The rules above. Default. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+---
+name: graphify
+description: "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a graphify query first. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools."
+---
+
+# /graphify
+
+Turn any folder of files into a navigable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language GRAPH_REPORT.md.
+
+## Usage
+
+```
+/graphify                                             # full pipeline on current directory (HTML viz; add --obsidian for a vault)
+/graphify <path>                                      # full pipeline on specific path
+/graphify https://github.com/<owner>/<repo>           # clone repo then run full pipeline on it
+/graphify https://github.com/<owner>/<repo> --branch <branch>  # clone a specific branch
+/graphify <url1> <url2> ...                           # clone multiple repos, build each, merge into one cross-repo graph
+/graphify <path> --mode deep                          # thorough extraction, richer INFERRED edges
+/graphify <path> --update                             # incremental - re-extract only new/changed files
+/graphify <path> --directed                            # build directed graph (preserves edge direction: source→target)
+/graphify <path> --whisper-model medium                # use a larger Whisper model for better transcription accuracy
+/graphify <path> --cluster-only                       # rerun clustering on existing graph
+/graphify <path> --no-viz                             # skip visualization, just report + JSON
+/graphify <path> --html                               # (HTML is generated by default - this flag is a no-op)
+/graphify <path> --svg                                # also export graph.svg (embeds in Notion, GitHub)
+/graphify <path> --graphml                            # export graph.graphml (Gephi, yEd)
+/graphify <path> --neo4j                              # generate graphify-out/cypher.txt for Neo4j
+/graphify <path> --neo4j-push bolt://localhost:7687   # push directly to Neo4j
+/graphify <path> --falkordb                           # generate graphify-out/cypher.txt for FalkorDB
+/graphify <path> --falkordb-push falkordb://localhost:6379   # push directly to FalkorDB
+/graphify <path> --mcp                                # start MCP stdio server for agent access
+/graphify <path> --watch                              # watch folder, auto-rebuild on code changes (no LLM needed)
+/graphify <path> --wiki                               # build agent-crawlable wiki (index.md + one article per community)
+/graphify <path> --obsidian --obsidian-dir ~/vaults/my-project  # write vault to custom path (e.g. existing vault)
+/graphify add <url>                                   # fetch URL, save to ./raw, update graph
+/graphify add <url> --author "Name"                   # tag who wrote it
+/graphify add <url> --contributor "Name"              # tag who added it to the corpus
+/graphify query "<question>"                          # BFS traversal - broad context
+/graphify query "<question>" --dfs                    # DFS - trace a specific path
+/graphify query "<question>" --budget 1500            # cap answer at N tokens
+/graphify path "AuthModule" "Database"                # shortest path between two concepts
+/graphify explain "SwinTransformer"                   # plain-language explanation of a node
+```
+
+## What graphify is for
+
+Drop any folder of code, docs, papers, images, or video into graphify and get a queryable knowledge graph. Persistent across sessions, honest audit trail (EXTRACTED/INFERRED/AMBIGUOUS), community detection surfaces cross-document connections you wouldn't think to ask about.
+
+## What You Must Do When Invoked
+
+If the user invoked `/graphify --help` or `/graphify -h` (with no other arguments), print the contents of the `## Usage` section above verbatim and stop. Do not run any commands, do not detect files, do not default the path to `.`. Just print the Usage block and return.
+
+**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). If it exists AND the user's request is a natural-language question about the codebase (e.g. "How does X work?", "What calls Y?", "Trace the data flow through Z") and NOT an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction): **skip Steps 1–5 entirely and jump straight to `## For /graphify query`.** Run `graphify query "<question>"` immediately. Do not run detect. Do not check corpus size. Do not ask the user to narrow. The graph is already built — use it.
+
+If no path was given, use `.` (current directory). Do not ask the user for a path.
+
+If the path argument starts with `https://github.com/` or `http://github.com/`, treat it as a GitHub URL - run Step 0 before anything else, then continue with the resolved local path.
+
+Follow these steps in order. Do not skip steps.
+
+### Step 0 - GitHub repos and multi-path merge (only if a URL or several paths)
+
+Only when the path is one or more `https://github.com/...` URLs, or several local subfolders to merge. See `references/github-and-merge.md` for the clone, cross-repo merge, and monorepo flow, then continue with the resolved local path. A plain local path skips this step.
+
+### Step 1 - Ensure graphify is installed
+
+```bash
+# Detect the correct Python interpreter (handles uv tool, pipx, venv, system installs)
+PYTHON=""
+GRAPHIFY_BIN=$(which graphify 2>/dev/null)
+# 1. uv tool installs — most reliable on modern Mac/Linux
+if [ -z "$PYTHON" ] && command -v uv >/dev/null 2>&1; then
+    _UV_PY=$(uv tool run --from graphifyy python -c "import sys; print(sys.executable)" 2>/dev/null)
+    if [ -n "$_UV_PY" ]; then PYTHON="$_UV_PY"; fi
+fi
+# 2. Read shebang from graphify binary (pipx and direct pip installs)
+if [ -z "$PYTHON" ] && [ -n "$GRAPHIFY_BIN" ]; then
+    _SHEBANG=$(head -1 "$GRAPHIFY_BIN" | tr -d '#!')
+    case "$_SHEBANG" in
+        *[!a-zA-Z0-9/_.@-]*) ;;
+        *) "$_SHEBANG" -c "import graphify" 2>/dev/null && PYTHON="$_SHEBANG" ;;
+    esac
+fi
+# 3. Fall back to python3
+if [ -z "$PYTHON" ]; then PYTHON="python3"; fi
+if ! "$PYTHON" -c "import graphify" 2>/dev/null; then
+    if command -v uv >/dev/null 2>&1; then
+        uv tool install --upgrade graphifyy -q 2>&1 | tail -3
+        _UV_PY=$(uv tool run --from graphifyy python -c "import sys; print(sys.executable)" 2>/dev/null)
+        if [ -n "$_UV_PY" ]; then PYTHON="$_UV_PY"; fi
+    else
+        "$PYTHON" -m pip install graphifyy -q 2>/dev/null \
+          || "$PYTHON" -m pip install graphifyy -q --break-system-packages 2>&1 | tail -3
+    fi
+fi
+# Write interpreter path for all subsequent steps (persists across invocations)
+mkdir -p graphify-out
+"$PYTHON" -c "import sys; open('graphify-out/.graphify_python', 'w', encoding='utf-8').write(sys.executable)"
+# Save scan root so `graphify update` (no args) knows where to look next time.
+# The scan path is passed through a quoted heredoc, never substituted into the
+# command line itself: a bare `cd <path>` (or an unquoted heredoc, which
+# still expands $()/backticks in its body) would let a malicious path execute
+# as shell code the moment this line runs.
+"$PYTHON" -c "import os, sys; out_path = os.path.abspath('graphify-out/.graphify_root'); os.chdir(sys.stdin.readline().rstrip('\n')); open(out_path, 'w', encoding='utf-8').write(os.getcwd())" <<'GRAPHIFY_ROOT_EOF'
+INPUT_PATH
+GRAPHIFY_ROOT_EOF
+```
+
+If the import succeeds, print nothing and move straight to Step 2.
+
+**In every subsequent bash block, replace `python3` with `$(cat graphify-out/.graphify_python)` to use the correct interpreter.**
+
+### Step 2 - Detect files
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.detect import detect
+from pathlib import Path
+from graphify.paths import out_path
+from graphify.watch import _read_build_excludes, _read_build_gitignore
+result = detect(Path('INPUT_PATH'), extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
+# Write the sidecar from Python, not a shell redirect, so the same block renders
+# on PowerShell hosts without console-encoding drift (#2528).
+Path('graphify-out/.graphify_detect.json').write_text(json.dumps(result, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Detected {result[\"total_files\"]} files')
+"
+```
+
+Replace INPUT_PATH with the actual path the user provided. Do NOT cat or print the JSON - read it silently and present a clean summary instead:
+
+```
+Corpus: X files · ~Y words
+  code:     N files (.py .ts .go ...)
+  docs:     N files (.md .txt ...)
+  papers:   N files (.pdf ...)
+  images:   N files
+  video:    N files (.mp4 .mp3 ...)
+```
+
+Omit any category with 0 files from the summary.
+
+Then act on it:
+- If `total_files` is 0: stop with "No supported files found in [path]."
+- If `skipped_sensitive` is non-empty: report the count and list the skipped file names, so a wrongly-flagged source or doc is visible and can be renamed or moved (#2106).
+- If `total_words` > 2,000,000 OR `total_files` > 500: show the warning. Then compute the top 5 first-level subdirectories by file count:
+  - Read `scan_root` from the detect JSON (always an absolute path to the resolved INPUT_PATH).
+  - Concatenate all file lists across all types (`code`, `document`, `paper`, `image`, `video`).
+  - Filter out any path that starts with `scan_root + "/graphify-out/"` to exclude converted sidecars.
+  - For each file, strip the `scan_root` prefix and take the first path component. Files directly in `scan_root` with no subdirectory count as `(root)`.
+  - If all files are in `(root)` with no subdirectories, do not ask to narrow — no subfolders exist. Instead suggest `--no-cluster` to skip the expensive clustering step and proceed.
+  - Otherwise rank by count, show the top 5 with file counts, then ask which subfolder to run on. Wait for the user's answer before proceeding.
+- Otherwise: proceed directly to Step 2.5 if video files were detected, or Step 3 if not.
+
+### Step 2.5 - Video and audio (only if video files detected)
+
+Skip this step entirely if `detect` returned zero `video` files. When the corpus has video or audio, see `references/transcribe.md` to transcribe them to text first, then treat the transcripts as doc files in Step 3.
+
+### Step 3 - Extract entities and relationships
+
+**Before starting:** note whether `--mode deep` was given. You must pass `DEEP_MODE=true` to every subagent in Step B2 if it was. Track this from the original invocation - do not lose it.
+
+This step has two parts: **structural extraction** (deterministic, free) and **semantic extraction** (LLM, costs tokens).
+
+> **graphify needs no API key. Never ask the user for one, and never block on one.** Code is extracted structurally (AST) with no LLM and no key at all — a code-only corpus (the common `/graphify .` on a repo) skips semantic extraction entirely, so it needs nothing here: go straight to Part A and skip Part B. Semantic extraction (only for docs, papers, and images) uses Gemini **only if** `GEMINI_API_KEY`/`GOOGLE_API_KEY` is already set; otherwise the host agent itself is the LLM. graphify does **not** read `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or any other provider key. If you catch yourself about to prompt for, wait on, or stop because of a missing API key, that is a misread of this skill — proceed without one.
+
+**Before semantic extraction:** check whether `GEMINI_API_KEY` or `GOOGLE_API_KEY` is set. If neither is set, print this one-liner to the user:
+> Tip: set `GEMINI_API_KEY` or `GOOGLE_API_KEY` to use Gemini for semantic extraction (`pip install 'graphifyy[gemini]'`).
+
+Print it once, then continue — do not wait for the user to supply a key. If `GEMINI_API_KEY` or `GOOGLE_API_KEY` IS set, use `graphify.llm.extract_corpus_parallel(files, backend="gemini")` for semantic extraction instead of dispatching subagents. The default Gemini model is `gemini-3-flash-preview`; set `GRAPHIFY_GEMINI_MODEL` or pass `--model` in headless CLI flows to override it.
+
+> **No other API keys are read.** When `GEMINI_API_KEY`/`GOOGLE_API_KEY` are unset, semantic extraction falls to the host agent itself — the running session is the LLM. On a host that dispatches subagents (e.g. Claude Code), dispatch them as written in Part B. On a host that runs the CLI directly in a terminal and cannot dispatch subagents, do not stall: a code-only corpus has no semantic work, so write the empty semantic file (Part B "Fast path") and continue to Part C; for a corpus with docs/papers/images, either set a Gemini key or extract those inline yourself, but in no case prompt for `ANTHROPIC_API_KEY` — that prompt is a misread of this skill.
+
+**Run Part A (AST) and Part B (semantic) in parallel. Dispatch all semantic subagents AND start AST extraction in the same message. Both can run simultaneously since they operate on different file types. Merge results in Part C as before.**
+
+Note: Parallelizing AST + semantic saves 5-15s on large corpora. AST is deterministic and fast; start it while subagents are processing docs/papers.
+
+#### Part A - Structural extraction for code files
+
+For any code files detected, run AST extraction in parallel with Part B subagents:
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.extract import collect_files, extract
+from pathlib import Path
+import json
+
+code_files = []
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+for f in detect.get('files', {}).get('code', []):
+    code_files.extend(collect_files(Path(f)) if Path(f).is_dir() else [Path(f)])
+
+if code_files:
+    # root= anchors node ids and source_file on the scan root; cache_root only says
+    # where graphify-out/cache lives. Pass both: without root= the anchor falls back
+    # to cache_root, so pointing the cache elsewhere would rename every node (#3727).
+    result = extract(code_files, cache_root=Path('INPUT_PATH'), root=Path('INPUT_PATH'))
+    Path('graphify-out/.graphify_ast.json').write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+    print(f'AST: {len(result[\"nodes\"])} nodes, {len(result[\"edges\"])} edges')
+else:
+    Path('graphify-out/.graphify_ast.json').write_text(json.dumps({'nodes':[],'edges':[],'input_tokens':0,'output_tokens':0}, ensure_ascii=False), encoding=\"utf-8\")
+    print('No code files - skipping AST extraction')
+"
+```
+
+#### Part B - Semantic extraction (parallel subagents)
+
+**Fast path:** If detection found zero docs, papers, and images (code-only corpus), skip Part B entirely and go straight to Part C. AST handles code - there is nothing for semantic subagents to do. **First write an empty semantic file** so Part C's merge has its input (it reads `.graphify_semantic.json` unconditionally; without this a code-only run hits `FileNotFoundError`):
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+Path('graphify-out/.graphify_semantic.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[],'input_tokens':0,'output_tokens':0}), encoding='utf-8')
+"
+```
+
+**MANDATORY: You MUST use the Agent tool here. Reading files yourself one-by-one is forbidden - it is 5-10x slower. If you do not use the Agent tool you are doing this wrong.**
+
+Before dispatching subagents, print a timing estimate:
+- Load `total_words` and file counts from `graphify-out/.graphify_detect.json`
+- Estimate agents needed: `ceil(uncached_non_code_files / 22)` (chunk size is 20-25)
+- Estimate time: ~45s per agent batch (they run in parallel, so total ≈ 45s × ceil(agents/parallel_limit))
+- Print: "Semantic extraction: ~N files → X agents, estimated ~Ys"
+
+**Step B0 - Check extraction cache first**
+
+Before dispatching any subagents, check which files already have cached extraction results:
+
+SPEC_PATH below is the **absolute** path of the `references/extraction-spec.md` that ships beside this SKILL.md — the same file Step B2 loads and hands to every subagent. It is the extraction prompt, so cache entries are attributed to it: when a graphify upgrade changes the prompt, entries produced by the old one are re-extracted instead of replayed, and unchanged prompts keep their entries (#1939). Substitute the real path in both Step B0 and Step B3 — pass the same one to each, and do not drop the argument.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.cache import check_semantic_cache
+from pathlib import Path
+
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+# Only content files go to semantic extraction. Code is already covered structurally
+# by the AST pass (Part A); flattening every category here makes subagents re-read
+# every source file (#1392). Video is transcribed to a document in Step 2.5 first.
+all_files = [f for cat in ('document', 'paper', 'image') for f in detect['files'].get(cat, [])]
+
+cached_nodes, cached_edges, cached_hyperedges, uncached = check_semantic_cache(all_files, root='INPUT_PATH', prompt_file='SPEC_PATH')
+
+# Always (re)write the cache file: write hits, else DELETE any leftover from a prior
+# run so Part C never merges a stale .graphify_cached.json (#1392).
+if cached_nodes or cached_edges or cached_hyperedges:
+    Path('graphify-out/.graphify_cached.json').write_text(json.dumps({'nodes': cached_nodes, 'edges': cached_edges, 'hyperedges': cached_hyperedges}, ensure_ascii=False), encoding=\"utf-8\")
+else:
+    Path('graphify-out/.graphify_cached.json').unlink(missing_ok=True)
+Path('graphify-out/.graphify_uncached.txt').write_text('\n'.join(uncached), encoding=\"utf-8\")
+# Nothing has been dispatched yet, so any chunk file on disk is a leftover from an
+# interrupted run, and Step B3 merges every .graphify_chunk_*.json it finds.
+for stale in Path('graphify-out').glob('.graphify_chunk_*.json'):
+    stale.unlink()
+print(f'Cache: {len(all_files)-len(uncached)} files hit, {len(uncached)} files need extraction')
+"
+```
+
+Only dispatch subagents for files listed in `graphify-out/.graphify_uncached.txt`. If all files are cached, skip Steps B1 and B2 but still run Step B3's commands: its merge is the only Part B step that writes `graphify-out/.graphify_semantic.json`, and Part C reads that file unconditionally. Do not write an empty `.graphify_semantic.json` instead, because that drops every cached node.
+
+**Step B1 - Split into chunks**
+
+Load files from `graphify-out/.graphify_uncached.txt`. Split into chunks of 20-25 files each. Each image gets its own chunk (vision needs separate context). When splitting, group files from the same directory together so related artifacts land in the same chunk and cross-file relationships are more likely to be extracted.
+
+**Step B2 - Dispatch ALL subagents in a single message (Codex)**
+
+> **Codex platform:** Uses `spawn_agent` + `wait_agent` + `close_agent` instead of the Agent tool.
+> Requires `multi_agent = true` under `[features]` in `~/.codex/config.toml`.
+> If `spawn_agent` is unavailable, tell the user to add that config and restart Codex.
+
+Call `spawn_agent` once per chunk — ALL in the same response so they run in parallel. Build the message by wrapping the extraction prompt in task-delegation framing:
+
+```
+spawn_agent(agent_type="worker", message="Your task is to perform the following. Follow the instructions below exactly.\n\n<agent-instructions>\n[extraction prompt, with FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS, DEEP_MODE substituted]\n</agent-instructions>\n\nExecute this now. Output ONLY the structured JSON response.")
+```
+
+After all agents are dispatched, collect results sequentially in memory:
+```
+result = wait_agent(handle); close_agent(handle)   # repeat per handle
+```
+
+Collect each result in memory and associate it with the chunk number used for dispatch. Validate that every result is a JSON object with list-valued `nodes` and `edges`; `hyperedges` may be omitted or a list. Empty lists are valid extraction results.
+
+If any subagent fails, returns no result or invalid JSON, or a result cannot be persisted and read back from its expected chunk file, print the affected chunk numbers and stop before Step B3. Do not merge partial results, save cache, or continue to Part C; leave the existing graph and semantic cache untouched.
+
+Only after every result validates, write each result to its matching `graphify-out/.graphify_chunk_NN.json` file, using JSON serialization and the trusted chunk number. Preserve its `nodes`, `edges`, `hyperedges`, `input_tokens`, and `output_tokens` values. Verify that every expected chunk file exists and parses as JSON before continuing. Do not aggregate results or write `graphify-out/.graphify_semantic_new.json` in B2 — shared Step B3 performs the merge and cache update.
+
+Subagent prompt template:
+
+See `references/extraction-spec.md` for the compact subagent prompt (rules, node-ID format, confidence rubric, hyperedge and vision rules, JSON schema). Load it only here, only when at least one chunk holds a doc, paper, or image; a pure-code corpus has skipped Part B and never reads it. Pass each agent that prompt verbatim with FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS, and DEEP_MODE substituted, and have it return the JSON inline.
+
+**Step B3 - Collect, cache, and merge**
+
+Wait for all subagents. For each result:
+- Check that `graphify-out/.graphify_chunk_NN.json` exists on disk — this is the success signal
+- If the file exists and contains valid JSON with `nodes` and `edges`, include it and save to cache
+- If the file is missing, the subagent was likely dispatched as read-only (Explore type) — print a warning: "chunk N missing from disk — subagent may have been read-only. Re-run with general-purpose agent." Do not silently skip.
+- If a subagent failed or returned invalid JSON, print a warning and skip that chunk - do not abort
+
+If more than half the chunks failed or are missing, stop and tell the user to re-run and ensure `subagent_type="general-purpose"` is used.
+
+Merge all chunk files into `.graphify_semantic_new.json`. **After each Agent call completes, read the real token counts from the Agent tool result's `usage` field and write them back into the chunk JSON before merging** — the chunk JSON itself always has placeholder zeros. Then run:
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json, glob
+from pathlib import Path
+
+chunks = sorted(glob.glob('graphify-out/.graphify_chunk_*.json'))
+all_nodes, all_edges, all_hyperedges = [], [], []
+total_in, total_out = 0, 0
+for c in chunks:
+    d = json.loads(Path(c).read_text(encoding=\"utf-8\"))
+    all_nodes += d.get('nodes', [])
+    all_edges += d.get('edges', [])
+    all_hyperedges += d.get('hyperedges', [])
+    total_in += d.get('input_tokens', 0)
+    total_out += d.get('output_tokens', 0)
+Path('graphify-out/.graphify_semantic_new.json').write_text(json.dumps({
+    'nodes': all_nodes, 'edges': all_edges, 'hyperedges': all_hyperedges,
+    'input_tokens': total_in, 'output_tokens': total_out,
+}, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Merged {len(chunks)} chunks: {total_in:,} in / {total_out:,} out tokens')
+"
+```
+
+Save new results to cache. Pass the same SPEC_PATH as Step B0 — it stamps each entry with the prompt that produced it, and a write under a different prompt than the read lands where the next run won't look (#1939):
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.cache import save_semantic_cache
+from pathlib import Path
+
+new = json.loads(Path('graphify-out/.graphify_semantic_new.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_semantic_new.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+uncached = [line for line in Path('graphify-out/.graphify_uncached.txt').read_text(encoding=\"utf-8\").splitlines() if line]
+saved = save_semantic_cache(new.get('nodes', []), new.get('edges', []), new.get('hyperedges', []), root='INPUT_PATH', allowed_source_files=uncached, prompt_file='SPEC_PATH')
+print(f'Cached {saved} files')
+"
+```
+
+Merge cached + new results into `graphify-out/.graphify_semantic.json`:
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+
+cached = json.loads(Path('graphify-out/.graphify_cached.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_cached.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+new = json.loads(Path('graphify-out/.graphify_semantic_new.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_semantic_new.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+
+all_nodes = cached['nodes'] + new.get('nodes', [])
+all_edges = cached['edges'] + new.get('edges', [])
+all_hyperedges = cached.get('hyperedges', []) + new.get('hyperedges', [])
+seen = set()
+deduped = []
+for n in all_nodes:
+    if n['id'] not in seen:
+        seen.add(n['id'])
+        deduped.append(n)
+
+merged = {
+    'nodes': deduped,
+    'edges': all_edges,
+    'hyperedges': all_hyperedges,
+    'input_tokens': new.get('input_tokens', 0),
+    'output_tokens': new.get('output_tokens', 0),
+}
+Path('graphify-out/.graphify_semantic.json').write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Extraction complete - {len(deduped)} nodes, {len(all_edges)} edges ({len(cached[\"nodes\"])} from cache, {len(new.get(\"nodes\",[]))} new)')
+"
+```
+Clean up temp files: `rm -f graphify-out/.graphify_cached.json graphify-out/.graphify_uncached.txt graphify-out/.graphify_semantic_new.json`
+
+#### Part C - Merge AST + semantic into final extraction
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from pathlib import Path
+
+ast = json.loads(Path('graphify-out/.graphify_ast.json').read_text(encoding=\"utf-8\"))
+sem = json.loads(Path('graphify-out/.graphify_semantic.json').read_text(encoding=\"utf-8\"))
+
+# Stamp tier provenance on the semantic side. build._is_ast_tier reads
+# _origin when present and otherwise guesses from the SHAPE of
+# source_location ('L<line>' means AST). A subagent that writes 'L12' for a
+# doc section therefore made that node read as AST, and the next
+# `graphify update` deleted it along with the re-extracted code file it
+# seemed to belong to (#2843). extract() stamps its own items 'ast'; the
+# semantic side must say so explicitly.
+for n in sem['nodes']:
+    n.setdefault('_origin', 'semantic')
+for e in sem['edges']:
+    e.setdefault('_origin', 'semantic')
+
+# Merge: AST nodes first, semantic nodes deduplicated by id
+seen = {n['id'] for n in ast['nodes']}
+merged_nodes = list(ast['nodes'])
+for n in sem['nodes']:
+    if n['id'] not in seen:
+        merged_nodes.append(n)
+        seen.add(n['id'])
+
+merged_edges = ast['edges'] + sem['edges']
+merged_hyperedges = sem.get('hyperedges', [])
+merged = {
+    'nodes': merged_nodes,
+    'edges': merged_edges,
+    'hyperedges': merged_hyperedges,
+    'input_tokens': sem.get('input_tokens', 0),
+    'output_tokens': sem.get('output_tokens', 0),
+}
+Path('graphify-out/.graphify_extract.json').write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+total = len(merged_nodes)
+edges = len(merged_edges)
+print(f'Merged: {total} nodes, {edges} edges ({len(ast[\"nodes\"])} AST + {len(sem[\"nodes\"])} semantic)')
+"
+```
+
+### Step 4 - Build graph, cluster, analyze, generate outputs
+
+**Before starting:** the code blocks below pass `directed=IS_DIRECTED` to `build_from_json()`. Replace `IS_DIRECTED` with `True` if `--directed` was given (builds a `DiGraph` preserving edge direction source→target), otherwise `False` (the default undirected `Graph`). Substitute it the same way you substitute `INPUT_PATH` — do not leave the literal `IS_DIRECTED` in the code.
+
+```bash
+mkdir -p graphify-out
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.build import build_from_json
+from graphify.cluster import cluster, score_all
+from graphify.analyze import god_nodes, surprising_connections, suggest_questions
+from graphify.report import generate
+from graphify.export import to_json
+from pathlib import Path
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+detection  = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+
+# root= mirrors the --update runbook (#1361): relativize source_file to the same
+# base so the full build and incremental --update never drift apart on re-extract.
+G = build_from_json(extraction, root='INPUT_PATH', directed=IS_DIRECTED)
+# Guard BEFORE any write: an empty extraction must not clobber a good graph.json /
+# GRAPH_REPORT.md / analysis sidecar. Check immediately after build (#1392).
+if G.number_of_nodes() == 0:
+    print('ERROR: Graph is empty - extraction produced no nodes.')
+    print('Possible causes: all files were skipped, binary-only corpus, or extraction failed.')
+    raise SystemExit(1)
+communities = cluster(G)
+cohesion = score_all(G, communities)
+tokens = {'input': extraction.get('input_tokens', 0), 'output': extraction.get('output_tokens', 0)}
+gods = god_nodes(G)
+surprises = surprising_connections(G, communities)
+labels = {cid: 'Community ' + str(cid) for cid in communities}
+# Placeholder questions - regenerated with real labels in Step 5
+questions = suggest_questions(G, communities, labels)
+
+# Export FIRST and honor the #479 shrink-guard: to_json returns False (writing
+# nothing) when the new graph is smaller than the existing graph.json. Only write
+# GRAPH_REPORT.md + the analysis sidecar when the graph was actually written, so
+# they never describe a graph that graph.json doesn't contain (#1392).
+wrote = to_json(G, communities, 'graphify-out/graph.json')
+if not wrote:
+    print('ERROR: refused to shrink graphify-out/graph.json (existing graph has more nodes; #479).')
+    print('If this shrink is intentional (you deleted files), re-run a full build with --force.')
+    raise SystemExit(1)
+report = generate(G, communities, cohesion, labels, gods, surprises, detection, tokens, 'INPUT_PATH', suggested_questions=questions)
+Path('graphify-out/GRAPH_REPORT.md').write_text(report, encoding=\"utf-8\")
+analysis = {
+    'communities': {str(k): v for k, v in communities.items()},
+    'cohesion': {str(k): v for k, v in cohesion.items()},
+    'gods': gods,
+    'surprises': surprises,
+    'questions': questions,
+}
+Path('graphify-out/.graphify_analysis.json').write_text(json.dumps(analysis, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Graph: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges, {len(communities)} communities')
+"
+```
+
+If this step prints `ERROR: Graph is empty`, stop and tell the user what happened - do not proceed to labeling or visualization.
+
+Replace INPUT_PATH with the actual path.
+
+### Step 4.5 - Graph health check (read-only integrity gate)
+
+A non-destructive diagnostic on the extraction, before labeling. It surfaces edge collapse, dangling/missing endpoints, and self-loops — the silent-corruption modes of incremental updates and AST/LLM id mismatches. Read-only; never aborts.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+from graphify.diagnostics import diagnose_extraction, format_diagnostic_report
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+summary = diagnose_extraction(extraction, directed=IS_DIRECTED, root='INPUT_PATH')
+print(format_diagnostic_report(summary))
+flags = [f'{summary[k]} {label}' for k, label in (
+    ('dangling_endpoint_edges', 'dangling-endpoint edges'),
+    ('missing_endpoint_edges', 'missing-endpoint edges'),
+    ('self_loop_edges', 'self-loop edges'),
+    ('directed_same_endpoint_collapsed_edges', 'collapsed (directed) edges'),
+    ('undirected_same_endpoint_collapsed_edges', 'collapsed (undirected) edges'),
+) if summary.get(k, 0)]
+print('GRAPH HEALTH WARNING: ' + '; '.join(flags) + ' - graph may be incomplete/corrupt.' if flags else 'Graph health: OK (no dangling/missing/collapsed edges).')
+"
+```
+
+Substitute `IS_DIRECTED` and `INPUT_PATH` as in Step 4. If a `GRAPH HEALTH WARNING` prints, surface it in the final summary (do not abort — the graph is still usable, but the integrity issue must be visible, per the Honesty Rules).
+
+### Step 5 - Label communities
+
+Read `graphify-out/.graphify_analysis.json`. For each community key, look at its node labels and write a 2-5 word plain-language name (e.g. "Attention Mechanism", "Training Pipeline", "Data Loading").
+
+Then regenerate the report and save the labels for the visualizer:
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.build import build_from_json
+from graphify.cluster import score_all
+from graphify.analyze import god_nodes, surprising_connections, suggest_questions
+from graphify.report import generate
+from graphify.export import to_json
+from pathlib import Path
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+detection  = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+analysis   = json.loads(Path('graphify-out/.graphify_analysis.json').read_text(encoding=\"utf-8\"))
+
+# root= as in Step 4 / the --update runbook (#1361) — same base for node-key parity.
+G = build_from_json(extraction, root='INPUT_PATH', directed=IS_DIRECTED)
+communities = {int(k): v for k, v in analysis['communities'].items()}
+cohesion = {int(k): v for k, v in analysis['cohesion'].items()}
+tokens = {'input': extraction.get('input_tokens', 0), 'output': extraction.get('output_tokens', 0)}
+
+# LABELS - replace these with the names you chose above
+labels = LABELS_DICT
+
+# Regenerate questions with real community labels (labels affect question phrasing)
+questions = suggest_questions(G, communities, labels)
+
+report = generate(G, communities, cohesion, labels, analysis['gods'], analysis['surprises'], detection, tokens, 'INPUT_PATH', suggested_questions=questions)
+Path('graphify-out/GRAPH_REPORT.md').write_text(report, encoding=\"utf-8\")
+Path('graphify-out/.graphify_labels.json').write_text(json.dumps({str(k): v for k, v in labels.items()}, ensure_ascii=False), encoding=\"utf-8\")
+# Re-export so graph.json nodes carry the curated community_name (#2490).
+# Same extraction as Step 4, so the #479 shrink-guard passes on node count;
+# if it still refuses, surface the guard message - do not force past it.
+wrote = to_json(G, communities, 'graphify-out/graph.json', community_labels=labels)
+if not wrote:
+    print('ERROR: refused to shrink graphify-out/graph.json (existing graph has more nodes; #479).')
+    print('If this shrink is intentional (you deleted files), re-run a full build with --force.')
+print('Report updated with community labels')
+"
+```
+
+Replace `LABELS_DICT` with the actual dict you constructed (e.g. `{0: "Attention Mechanism", 1: "Training Pipeline"}`).
+Replace INPUT_PATH with the actual path.
+
+### Step 6 - Generate Obsidian vault (opt-in) + HTML
+
+**Generate HTML always** (unless `--no-viz`). **Obsidian vault only if `--obsidian` was explicitly given** — skip it otherwise, it generates one file per node.
+
+If `--obsidian` was given:
+
+- If `--obsidian-dir <path>` was also given, pass it via `--dir`. Otherwise defaults to `graphify-out/obsidian`.
+
+```bash
+graphify export obsidian
+# or with custom dir: graphify export obsidian --dir ~/vaults/my-project
+```
+
+Generate the HTML graph (always, unless `--no-viz`):
+
+```bash
+graphify export html  # auto-aggregates to community view if graph > 5000 nodes
+# or: graphify export html --no-viz
+```
+
+### Steps 6b-8 - Wiki, Neo4j, FalkorDB, SVG, GraphML, MCP, benchmark (only on their flags)
+
+These run only when their flag is present (`--wiki`, `--neo4j`/`--neo4j-push`, `--falkordb`/`--falkordb-push`, `--svg`, `--graphml`, `--mcp`) or, for the token-reduction benchmark, when `total_words` exceeds 5,000. A default run with no export flags skips all of them. See `references/exports.md` for each one. Run any `--wiki` export before Step 9 cleanup so `.graphify_labels.json` is still available.
+
+---
+
+### Step 9 - Save manifest, update cost tracker, clean up, and report
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+from datetime import datetime, timezone
+from graphify.detect import save_manifest
+
+# Save manifest for --update
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+extract = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+# In --update mode, 'all_files' carries the full corpus; 'files' is the changed
+# subset. Full-rebuild mode populates only 'files', so the fallback handles that.
+# root= relativizes the manifest keys to the scan root (same base as the build),
+# so the on-disk manifest is portable across clones/machines and a later --update
+# matches cached files instead of missing every one (#1417).
+#
+# Only stamp semantic files (docs/papers/images) that ACTUALLY produced output:
+# a detected file whose chunk failed or was omitted must stay unstamped so the
+# next --update re-queues it, otherwise it is marked done and its content is lost
+# forever (#2015). This mirrors the library extract path exactly
+# (cli._stamped_manifest_files + clear_semantic + scan_corpus); do not stamp the
+# raw corpus. Code files are always stamped (AST is deterministic); only semantic
+# types are gated on output.
+from graphify.cli import _stamped_manifest_files
+_corpus = detect.get('all_files') or detect['files']
+_manifest_files = _stamped_manifest_files(_corpus, extract, Path('INPUT_PATH'))
+# Files dispatched this run (the changed subset) but NOT stamped above still carry
+# a stale semantic_hash from a prior run; clear it so detect_incremental re-queues
+# them instead of reading them as unchanged (#1948).
+_sem_types = ('document', 'paper', 'image')
+_dispatched = {f for t, fl in detect['files'].items() if t in _sem_types for f in fl}
+_stamped = {f for fl in _manifest_files.values() for f in fl}
+_cleared = _dispatched - _stamped
+# scan_corpus = the RAW full corpus (not the stamp-filtered subset) so in-root
+# files newly excluded since last run are dropped rather than masquerading as
+# deletions; untouched files' prior rows are still preserved (#1908).
+_scan = {f for fl in _corpus.values() for f in fl}
+save_manifest(_manifest_files, root='INPUT_PATH', scan_corpus=_scan, clear_semantic=_cleared or None)
+
+# Update cumulative cost tracker
+input_tok = extract.get('input_tokens', 0)
+output_tok = extract.get('output_tokens', 0)
+
+cost_path = Path('graphify-out/cost.json')
+if cost_path.exists():
+    cost = json.loads(cost_path.read_text(encoding=\"utf-8\"))
+else:
+    cost = {'runs': [], 'total_input_tokens': 0, 'total_output_tokens': 0}
+
+cost['runs'].append({
+    'date': datetime.now(timezone.utc).isoformat(),
+    'input_tokens': input_tok,
+    'output_tokens': output_tok,
+    'files': detect.get('total_files', 0),
+})
+cost['total_input_tokens'] += input_tok
+cost['total_output_tokens'] += output_tok
+cost_path.write_text(json.dumps(cost, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+
+print(f'This run: {input_tok:,} input tokens, {output_tok:,} output tokens')
+print(f'All time: {cost[\"total_input_tokens\"]:,} input, {cost[\"total_output_tokens\"]:,} output ({len(cost[\"runs\"])} runs)')
+"
+rm -f graphify-out/.graphify_detect.json graphify-out/.graphify_extract.json graphify-out/.graphify_ast.json graphify-out/.graphify_semantic.json graphify-out/.graphify_analysis.json
+find graphify-out -maxdepth 1 -name '.graphify_chunk_*.json' -delete 2>/dev/null
+rm -f graphify-out/.needs_update 2>/dev/null || true
+```
+
+Replace INPUT_PATH with the actual path (same value used in Steps 4-5) so the manifest is relativized to the scan root.
+
+Tell the user (omit the obsidian line unless --obsidian was given):
+```
+Graph complete. Outputs in PATH_TO_DIR/graphify-out/
+
+  graph.html            - interactive graph, open in browser
+  GRAPH_REPORT.md       - audit report
+  graph.json            - raw graph data
+  obsidian/             - Obsidian vault (only if --obsidian was given)
+```
+
+If graphify saved you time, consider supporting it: https://github.com/sponsors/safishamsi
+
+Replace PATH_TO_DIR with the actual absolute path of the directory that was processed.
+
+If PATH_TO_DIR is inside a git repository, add one line to the report: `graphify-out/` was written into the working tree, so unless the repository already ignores it, it will show in `git status`; the user can add `graphify-out/` to `.gitignore`, or commit only the outputs their team should share (see https://docs.graphify.com/guides/team-workflows).
+
+Then paste these sections from GRAPH_REPORT.md directly into the chat:
+- God Nodes
+- Surprising Connections
+- Suggested Questions
+
+Do NOT paste the full report - just those three sections. Keep it concise.
+
+Then immediately offer to explore. Pick the single most interesting suggested question from the report - the one that crosses the most community boundaries or has the most surprising bridge node - and ask:
+
+> "The most interesting question this graph can answer: **[question]**. Want me to trace it?"
+
+If the user says yes, run `/graphify query "[question]"` on the graph and walk them through the answer using the graph structure - which nodes connect, which community boundaries get crossed, what the path reveals. Keep going as long as they want to explore. Each answer should end with a natural follow-up ("this connects to X - want to go deeper?") so the session feels like navigation, not a one-shot report.
+
+The graph is the map. Your job after the pipeline is to be the guide.
+
+---
+
+## Interpreter guard for subcommands
+
+Before running any subcommand below (`--update`, `--cluster-only`, `query`, `path`, `explain`, `add`), check that `.graphify_python` exists. If it's missing (e.g. user deleted `graphify-out/`), re-resolve the interpreter first:
+
+```bash
+if [ ! -f graphify-out/.graphify_python ]; then
+    GRAPHIFY_BIN=$(which graphify 2>/dev/null)
+    if [ -n "$GRAPHIFY_BIN" ]; then
+        PYTHON=$(head -1 "$GRAPHIFY_BIN" | tr -d '#!')
+        case "$PYTHON" in *[!a-zA-Z0-9/_.@-]*) PYTHON="python3" ;; esac
+    else
+        PYTHON="python3"
+    fi
+    mkdir -p graphify-out
+    "$PYTHON" -c "import sys; open('graphify-out/.graphify_python', 'w', encoding='utf-8').write(sys.executable)"
+fi
+```
+
+## For --update and --cluster-only
+
+Both are non-default subcommands. `--update` re-extracts only new or changed files; `--cluster-only` reruns clustering on the existing graph. See `references/update.md` for both flows.
+
+---
+
+## For /graphify query
+
+When `graphify-out/graph.json` already exists and the user asks a question about the corpus, answer from the graph rather than rebuilding it:
+
+```bash
+graphify query "<question>"
+```
+
+Before traversal, expand the question against the graph's own vocabulary so a wording mismatch does not collapse the answer to noise. If the `graphify query` CLI is unavailable, fall back to an inline NetworkX traversal of `graphify-out/graph.json`. Answer using only what the graph output contains, and quote `source_location` when citing a specific fact. For that vocab-expansion step, the BFS/DFS traversal modes, the `--budget` cap, the NetworkX fallback, `save-result` feedback, and the `/graphify path` and `/graphify explain` flows, see `references/query.md`.
+
+---
+
+## For /graphify add and --watch
+
+Neither is part of the default build. When the user runs `/graphify add <url>` to fetch a URL into the corpus, or passes `--watch` to auto-rebuild on file changes, see `references/add-watch.md`.
+
+---
+
+## For the commit hook and native CLAUDE.md integration
+
+When the user asks to install the post-commit auto-rebuild hook or wire graphify into a project's CLAUDE.md, see `references/hooks.md`.
+
+---
+
+## Honesty Rules
+
+- Never invent an edge. If unsure, use AMBIGUOUS.
+- Never skip the corpus check warning.
+- Always show token cost in the report.
+- Never hide cohesion scores behind symbols - show the raw number.
+- Never run HTML viz on a graph with more than 5,000 nodes without warning the user.
+---
+name: research-to-resolution
+description: Carry a difficult research or engineering objective from problem modeling through competing hypotheses, reproducible experiments, implementation, and independent acceptance. Use for sustained investigations, uncertain architecture decisions, and resuming a recorded research project.
+---
+
+# Research to resolution
+
+The coordinator owns the deliverable. Work in the user's project. Keep the package read-only during research. In the commands below, SKILL denotes this skill directory. Use Python 3. Read [the ledger guide](references/ledger.md) for contract, record and evidence formats and [the orchestration guide](references/orchestration.md) for executable admission, budget and commitment gates.
+
+1. **Start or resume.** Look for `.research/state.sqlite3`. On resume run `ledger.py resume` and `flow.py status` using the installed scripts with `--project PATH` before the command. Check saved evidence against current code, data and environment. Reconcile interrupted workers and their outputs before retrying. On a new job preserve the request verbatim, enumerate mandatory requirements with independent acceptance methods, classify inferred requirements, and state constraints and exclusions. Initialize the ledger and configure the flow before exploration. Preserve the sealed contract. A material change requires the user's authorization and a linked successor contract with the original and change authorization retained.
+2. **Model the problem.** Record the mechanism, state, information, symmetries, constraints, unknowns, ideal behavior, final scale and failures of existing approaches. Derive requirements before naming architectures. Preserve a falsifiable model. Predefine evaluation independent of implementation. See [discovery methods](references/discovery.md).
+3. **Select depth and budget.** Standard uses a bounded comparison and a direct acceptance check. Deep uses independent alternatives, counterexamples and discriminating experiments over multiple productive cycles. Frontier adds cross-domain transfer, forward/backward dependency analysis, scoped prior art, synthesis and sustained falsification. Select by uncertainty and cost of error. Inspect available compute and storage and honor explicit limits. Use [adaptive allocation](references/allocation.md) before dispatch and on phase changes.
+4. **Run a discovery cycle.** Read verified foundations and the exact next action. Choose the uncertainty most likely to change an important decision. Admit only a requirement-linked branch with a cheap discriminating test and a stop rule. Create its dynamic brief, critique it, and reserve budget. Where useful, delegate genuinely independent briefs using installed `rtr_*` roles. For consequential choices, run a [perspective-based independent wave](references/independent-discovery.md). Send only the start packet to each fresh investigator and freeze proposals before exchange. If the current interface lacks a role selector, supply its [role file](custom-agents/) in the brief. When delegation is unavailable, execute the same packet sequentially, record that fact, and use a fresh external check for verification. Exchange findings after separate proposals are frozen. Register results, including failures, then settle usage. Record validated outputs, invalidate unsupported dependencies and update the frontier before the next cycle.
+5. **Commit and implement.** Use the flow gate before expensive implementation. Use [mechanism profiles and verified comparisons](references/mechanisms.md) for the strongest alternative. Record uncertainty, lineage and exceptions explicitly. Test vulnerable assumptions and document target-scale feasibility. If evidence is insufficient, run a bounded prototype. On commitment follow [engineering and acceptance](references/engineering.md) and build the complete system through its real entry point. Record every defect when discovered, including those that surface during another fix. Reopen a decision only with material evidence.
+6. **Verify and stop honestly.** Independently exercise the original acceptance procedures. Resolve defects and replay regression checks. Run ledger validation, review the evidence and the flow status, record the exact next action and finish with success, partial, blocked or inconclusive. Use the report to communicate findings, evidence, outstanding obstacles and highest-value next direction. Continue recoverable work within budget. A saved project can resume in another session. Active execution requires a running Codex session.
+
+Use only available, authorized tools, targets, resources and procedures. Every derived brief inherits the session's safety and permission boundaries. Do not delegate disallowed activity. For invocation examples and installation checks see [the guide](references/invoke.md).
+
+codex
+I’m using the ponytail skill to keep the new runner close to `ctxlen.py`. I’ll use the same seeds and clean evaluation protocol across conditions so the comparisons are paired.
+exec
+/usr/bin/zsh -lc 'cat src/testbed.py results/ctxlen_summary.txt' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'ls -la; ls -la docs/codex; ls -ld results graphify-out .research /home/paprika/AGENTS.md /home/AGENTS.md /AGENTS.md; ls /tmp' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "nproc; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max; python -c 'import torch, numpy; print(torch.__version__, numpy.__version__)'; command -v python3; command -v timeout" in /home/paprika/jepresearch
+ succeeded in 0ms:
+"""Toy testbed: bouncing balls -> encoder -> latent predictor (det / diffusion / shortcut).
+One codebase, flags select the baseline. See docs/00_request_and_plan.md.
+Deviations from the cited papers are listed in docs/01_testbed_notes.md.
+"""
+import argparse, json, math, time
+import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+
+R = 24      # image size
+NB = 2      # balls
+D = 16      # latent dim
+KMAX = 8    # shortcut max 1/d
+dev = "cpu"
+
+
+def sim(n, T, rng):
+    pos = rng.uniform(0.15, 0.85, (n, NB, 2))
+    ang = rng.uniform(0, 2 * np.pi, (n, NB))
+    sp = rng.uniform(0.02, 0.05, (n, NB))
+    vel = np.stack([np.cos(ang), np.sin(ang)], -1) * sp[..., None]
+    P = np.zeros((n, T, NB, 2), np.float32)
+    for t in range(T):
+        P[:, t] = pos
+        pos = pos + vel
+        for ax in range(2):
+            lo, hi = pos[..., ax] < 0.05, pos[..., ax] > 0.95
+            vel[..., ax] = np.where(lo | hi, -vel[..., ax], vel[..., ax])
+            pos[..., ax] = np.clip(pos[..., ax], 0.05, 0.95)
+    return P
+
+
+def render(P):
+    g = (np.arange(R) + 0.5) / R
+    gx, gy = np.meshgrid(g, g, indexing="xy")
+    x = P[..., 0][..., None, None]; y = P[..., 1][..., None, None]
+    img = np.exp(-((gx - x) ** 2 + (gy - y) ** 2) / (2 * 0.06 ** 2))
+    return img.astype(np.float32)  # (n,T,NB,R,R)
+
+
+class Enc(nn.Module):
+    def __init__(s):
+        super().__init__()
+        s.c = nn.Sequential(nn.Conv2d(NB, 16, 3, 2, 1), nn.GELU(), nn.Conv2d(16, 32, 3, 2, 1), nn.GELU(),
+                            nn.Flatten(), nn.Linear(32 * (R // 4) ** 2, 128), nn.GELU(), nn.Linear(128, D))
+
+    def forward(s, x):  # (...,NB,R,R)
+        sh = x.shape[:-3]
+        return s.c(x.reshape(-1, NB, R, R)).reshape(*sh, D)
+
+
+def temb(t, n=16):
+    f = torch.exp(torch.linspace(0, math.log(100), n // 2))
+    a = t[..., None] * f * 2 * math.pi
+    return torch.cat([a.sin(), a.cos()], -1)
+
+
+class Pred(nn.Module):
+    """x-predicting denoiser of next latent given 2 context latents; det mode ignores z_tau."""
+    def __init__(s, h=256):
+        super().__init__()
+        s.n = nn.Sequential(nn.Linear(D + 2 * D + 32, h), nn.GELU(), nn.Linear(h, h), nn.GELU(),
+                            nn.Linear(h, h), nn.GELU(), nn.Linear(h, D))
+
+    def forward(s, zt, tau, d, c):
+        return s.n(torch.cat([zt, c, temb(tau), temb(d)], -1))
+
+
+def sample(P, c, mode, K=4):
+    """c: (B,2D) context. returns next latent. tau=1 clean, 0 noise."""
+    B = c.shape[0]
+    if mode == "det":
+        z = torch.zeros(B, D)
+        return P(z, torch.zeros(B), torch.ones(B), c)
+    z = torch.randn(B, D)
+    d = 1.0 / K
+    for i in range(K):
+        tau = torch.full((B,), i * d)
+        xh = P(z, tau, torch.full((B,), d if mode == "short" else 0.0), c)
+        v = (xh - z) / (1 - tau[:, None]).clamp_min(1e-3)
+        z = z + v * d
+    return z
+
+
+def noisy(z, a):  # a: noise fraction (B,1)
+    return (1 - a) * z + a * torch.randn_like(z)
+
+
+def varreg(z):
+    z = z.reshape(-1, D)
+    std = (z.var(0) + 1e-4).sqrt()
+    v = F.relu(1 - std).mean()
+    zc = z - z.mean(0)
+    cov = (zc.T @ zc) / (z.shape[0] - 1)
+    off = (cov ** 2).sum() - (torch.diag(cov) ** 2).sum()
+    return v + 0.05 * off / D
+
+
+def train(mode, cn_max, switch, steps, seed, bs=128):
+    torch.manual_seed(seed); rng = np.random.default_rng(seed)
+    E, P = Enc(), Pred()
+    opt = torch.optim.AdamW(list(E.parameters()) + list(P.parameters()), 1e-3, weight_decay=1e-4)
+    for it in range(steps):
+        Pfull = sim(bs, 40, rng); off = rng.integers(0, 37, bs)
+        X = torch.from_numpy(render(np.stack([Pfull[i, o:o + 4] for i, o in enumerate(off)])))  # (B,4,NB,R,R)
+        z = E(X)  # (B,4,D)
+        tgt = z[:, 3].detach()
+        z2 = z[:, 2]
+        if switch > 0:
+            with torch.no_grad():
+                zp = sample(P, torch.cat([z[:, 0], z[:, 1]], -1).detach(), mode)
+            m = (torch.rand(bs, 1) < switch).float()
+            z2 = m * zp + (1 - m) * z2
+        c1, c2 = z[:, 1], z2
+        if cn_max > 0:
+            a = torch.rand(bs, 1) * cn_max
+            c1, c2 = noisy(c1, a), noisy(c2, a)
+        c = torch.cat([c1, c2], -1)
+        if mode == "det":
+            loss = F.mse_loss(P(torch.zeros(bs, D), torch.zeros(bs), torch.ones(bs), c), tgt)
+        else:
+            lv = int(math.log2(KMAX))
+            k = torch.randint(0, lv + 1, (bs,)) if mode == "short" else torch.full((bs,), lv)
+            d = 2.0 ** (-k.float())
+            dmin = (k == lv)
+            ngrid = (1 / d).long()
+            tau = (torch.rand(bs) * ngrid).floor() / ngrid
+            z0 = torch.randn(bs, D)
+            zt = (1 - tau[:, None]) * z0 + tau[:, None] * tgt
+            xh = P(zt, tau, d if mode == "short" else torch.zeros(bs), c)
+            w = (0.9 * tau + 0.1)[:, None]
+            l_small = ((xh - tgt) ** 2)
+            if mode == "short" and (~dmin).any():
+                with torch.no_grad():
+                    h = d / 2
+                    x1 = P(zt, tau, h, c); b1 = (x1 - zt) / (1 - tau[:, None])
+                    z_ = zt + b1 * h[:, None]; t2 = tau + h
+                    x2 = P(z_, t2, h, c); b2 = (x2 - z_) / (1 - t2[:, None])
+                    bt = (b1 + b2) / 2
+                vh = (xh - zt) / (1 - tau[:, None])
+                l_big = ((1 - tau[:, None]) ** 2) * (vh - bt) ** 2
+                l = torch.where(dmin[:, None], l_small, l_big)
+            else:
+                l = l_small
+            loss = (w * l).mean()
+        loss = loss + 1.0 * varreg(z)
+        opt.zero_grad(); loss.backward(); opt.step()
+    return E, P
+
+
+def eff_rank(Z):
+    s = torch.linalg.svdvals(Z - Z.mean(0))
+    p = s / s.sum()
+    return float(torch.exp(-(p * (p + 1e-12).log()).sum()))
+
+
+@torch.no_grad()
+def evaluate(E, P, mode, cn_eval, seed=123, n=256, H=32, nsamp=2):
+    rng = np.random.default_rng(seed)
+    Ptr = sim(300, 40, rng); Xtr = torch.from_numpy(render(Ptr))
+    ztr = E(Xtr).reshape(-1, D); ytr = torch.from_numpy(Ptr).reshape(-1, NB * 2)
+    probe = nn.Sequential(nn.Linear(D, 128), nn.GELU(), nn.Linear(128, NB * 2))
+    po = torch.optim.Adam(probe.parameters(), 3e-3)
+    with torch.enable_grad():
+        for it_ in range(5000):
+            for g in po.param_groups: g['lr'] = 3e-3 * (1 - it_ / 5000) + 1e-5
+            i = torch.randint(0, len(ztr), (512,))
+            l = F.mse_loss(probe(ztr[i]), ytr[i]); po.zero_grad(); l.backward(); po.step()
+    Pt = sim(n, H + 2, rng); X = torch.from_numpy(render(Pt)); Z = E(X)  # (n,H+2,D)
+    Y = torch.from_numpy(Pt).reshape(n, H + 2, -1)
+    perr = lambda z, y: float(((probe(z) - y) ** 2).mean().sqrt())
+    probe_real = perr(Z.reshape(-1, D), Y.reshape(-1, NB * 2))
+    # teacher-forced one-step
+    tf = []
+    for t in range(1, H + 1):
+        c = torch.cat([Z[:, t - 1], Z[:, t]], -1)
+        if cn_eval > 0: c = noisy(c, torch.full((n, 1), cn_eval))
+        tf.append(perr(sample(P, c, mode), Y[:, t + 1]))
+    # free-running
+    errs = {h: [] for h in (1, 2, 4, 8, 16, 32)}; rk = {}; sd = {}
+    for _ in range(nsamp):
+        a, b = Z[:, 0], Z[:, 1]; traj = []
+        for k in range(1, H + 1):
+            c = torch.cat([a, b], -1)
+            if cn_eval > 0: c = noisy(c, torch.full((n, 1), cn_eval))
+            nz = sample(P, c, mode); traj.append(nz); a, b = b, nz
+            if k in errs: errs[k].append(perr(nz, Y[:, k + 1]))
+        T = torch.stack(traj, 1)
+        for k in (1, 8, 32): rk.setdefault(k, []).append(eff_rank(T[:, k - 1])); sd.setdefault(k, []).append(float(T[:, k - 1].std(0).mean()))
+    base = float(((Y - Y.mean((0, 1))) ** 2).mean().sqrt())
+    return dict(probe_real=probe_real, mean_baseline=base, tf_mean=float(np.mean(tf)),
+                free={h: float(np.mean(v)) for h, v in errs.items()},
+                eff_rank={k: float(np.mean(v)) for k, v in rk.items()}, real_rank=eff_rank(Z[:, 1]),
+                lat_std={k: float(np.mean(v)) for k, v in sd.items()}, real_std=float(Z[:, 1].std(0).mean()))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", default="det"); ap.add_argument("--cn", type=float, default=0.0)
+    ap.add_argument("--cn_eval", type=float, default=0.0); ap.add_argument("--switch", type=float, default=0.0)
+    ap.add_argument("--steps", type=int, default=3000); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--name", default="run")
+    a = ap.parse_args(); torch.set_num_threads(4); t0 = time.time()
+    E, P = train(a.mode, a.cn, a.switch, a.steps, a.seed)
+    r = evaluate(E, P, a.mode, a.cn_eval); r.update(vars(a)); r["secs"] = time.time() - t0
+    print(json.dumps(r))
+Context-length test (det predictor, 3 seeds, position RMS; mean-pred baseline 0.256)
+L=2: probe_real 0.033 tf 0.036 | h1 0.028±0.014  h4 0.079±0.021  h8 0.180±0.028  h16 0.318±0.007  h32 0.360±0.015
+L=4: probe_real 0.032 tf 0.034 | h1 0.028±0.012  h4 0.069±0.010  h8 0.160±0.016  h16 0.292±0.005  h32 0.426±0.114
+L=8: probe_real 0.040 tf 0.044 | h1 0.040±0.014  h4 0.079±0.012  h8 0.174±0.024  h16 0.282±0.013  h32 0.363±0.016
+
+ succeeded in 4ms:
+16
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+cat: /sys/fs/cgroup/memory.max: No such file or directory
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'torch'
+/usr/bin/python3
+/usr/bin/timeout
+
+ succeeded in 0ms:
+total 13328
+drwxrwxr-x  8 paprika paprika     4096 Dec  6 22:15 .
+drwxr-xr-x 85 paprika paprika     4096 Dec  6 22:15 ..
+drwxrwxr-x  3 paprika paprika     4096 Dec  6 21:45 docs
+drwxrwxr-x  8 paprika paprika     4096 Dec  6 22:15 .git
+-rw-rw-r--  1 paprika paprika       89 Dec  6 19:57 .gitignore
+-rw-rw-r--  1 paprika paprika 13603576 Dec  6 19:53 JAM.pdf
+-rw-rw-r--  1 paprika paprika     1584 Dec  6 22:15 README.md
+drwxrwxr-x  2 paprika paprika     4096 Dec  6 21:39 results
+drwxrwxr-x  2 paprika paprika     4096 Dec  6 20:12 results_v0_flawed
+drwxrwxr-x  3 paprika paprika     4096 Dec  6 21:51 src
+drwxrwxr-x  6 paprika paprika     4096 Dec  6 20:00 venv
+total 128
+drwxrwxr-x 2 paprika paprika  4096 Dec  6 22:15 .
+drwxrwxr-x 3 paprika paprika  4096 Dec  6 21:45 ..
+-rw-rw-r-- 1 paprika paprika  1360 Dec  6 22:15 BRIEF2.md
+-rw-rw-r-- 1 paprika paprika  1830 Dec  6 21:45 BRIEF.md
+-rw-rw-r-- 1 paprika paprika     0 Dec  6 22:15 final_message2.txt
+-rw-rw-r-- 1 paprika paprika   818 Dec  6 21:55 final_message.txt
+-rw-rw-r-- 1 paprika paprika 21561 Dec  6 21:55 ideas.md
+-rw-rw-r-- 1 paprika paprika 77060 Dec  6 22:15 run2.log
+-rw-rw-r-- 1 paprika paprika  5790 Dec  6 21:55 run.log
+ls: cannot access 'graphify-out': No such file or directory
+ls: cannot access '.research': No such file or directory
+ls: cannot access '/home/paprika/AGENTS.md': No such file or directory
+ls: cannot access '/home/AGENTS.md': No such file or directory
+ls: cannot access '/AGENTS.md': No such file or directory
+drwxrwxr-x 2 paprika paprika 4096 Dec  6 21:39 results
+claude-1000
+codex-bwrap-synthetic-mount-targets-1000
+codex-daemon-1000
+jiti
+node-compile-cache
+snap-private-tmp
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-bluetooth.service-C1bm1B
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-colord.service-4s2nwr
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-fwupd.service-madbEP
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-ModemManager.service-obaHbq
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-polkit.service-y3AKPr
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-power-profiles-daemon.service-EVs7bG
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-switcheroo-control.service-fHllKD
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-logind.service-ZLaYeg
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-oomd.service-Z8jYCl
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-resolved.service-8Eh5IA
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-timesyncd.service-fxoJCg
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-upower.service-OTE073
+torchinductor_paprika
+
+exec
+/usr/bin/zsh -lc 'tail -35 docs/codex/run2.log' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg --files results -g '*ctx*' -g 'EIV*'; rg --files src; head -25 README.md; venv/bin/python -c 'import torch, numpy; print(torch.__version__, numpy.__version__)'; uptime; cat /proc/self/cgroup" in /home/paprika/jepresearch
+ succeeded in 0ms:
+-rw-rw-r-- 1 paprika paprika     0 Dec  6 22:15 final_message2.txt
+-rw-rw-r-- 1 paprika paprika   818 Dec  6 21:55 final_message.txt
+-rw-rw-r-- 1 paprika paprika 21561 Dec  6 21:55 ideas.md
+-rw-rw-r-- 1 paprika paprika 77060 Dec  6 22:15 run2.log
+-rw-rw-r-- 1 paprika paprika  5790 Dec  6 21:55 run.log
+ls: cannot access 'graphify-out': No such file or directory
+ls: cannot access '.research': No such file or directory
+ls: cannot access '/home/paprika/AGENTS.md': No such file or directory
+ls: cannot access '/home/AGENTS.md': No such file or directory
+ls: cannot access '/AGENTS.md': No such file or directory
+drwxrwxr-x 2 paprika paprika 4096 Dec  6 21:39 results
+claude-1000
+codex-bwrap-synthetic-mount-targets-1000
+codex-daemon-1000
+jiti
+node-compile-cache
+snap-private-tmp
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-bluetooth.service-C1bm1B
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-colord.service-4s2nwr
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-fwupd.service-madbEP
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-ModemManager.service-obaHbq
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-polkit.service-y3AKPr
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-power-profiles-daemon.service-EVs7bG
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-switcheroo-control.service-fHllKD
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-logind.service-ZLaYeg
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-oomd.service-Z8jYCl
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-resolved.service-8Eh5IA
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-timesyncd.service-fxoJCg
+systemd-private-be8b06c924ce4d22b6ed696206ec4c91-upower.service-OTE073
+torchinductor_paprika
+
+exec
+/usr/bin/zsh -lc 'tail -35 docs/codex/run2.log' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg --files results -g '*ctx*' -g 'EIV*'; rg --files src; head -25 README.md; venv/bin/python -c 'import torch, numpy; print(torch.__version__, numpy.__version__)'; uptime; cat /proc/self/cgroup" in /home/paprika/jepresearch
+
+ succeeded in 1269ms:
+results/ctxlen_summary.txt
+src/tsf.py
+src/codex_path_score.py
+src/manifold.py
+src/testbed.py
+src/run_grid.sh
+src/run_tsf.sh
+src/agg.py
+src/ctxlen.py
+src/summarize.py
+src/agg_man.py
+# Long-horizon consistency in latent (diffusion) world models: research log
+Status: PARTIAL. No positive method yet; a set of falsified hypotheses and one live lead. Details: docs/05_report.md.
+
+## One-paragraph state
+In a toy bouncing-ball latent world model (JEPA-style encoder + predictor; deterministic, flow x-pred, DreamerV4-style shortcut variants), free-run error grows ~linearly with horizon and exceeds the mean-predictor level by 32 steps, with no latent collapse. Context noise, JEDI-style switching, shortcut forcing, temporal shortcut forcing, manifold projection and longer context did NOT fix it. Error at short/medium horizons tracks encoder precision relative to per-step motion (correlational). Live lead: errors-in-variables view of noisy latent targets, calibrated from replicated views (JAM is multi-view). Not yet validated on learned encoders; novelty unestablished.
+
+## Map
+- docs/00 plan & problem model; 01 testbed deviations; 03 frozen TSF proposal; 04 Codex review; 05 full report (all experiments, caveats)
+- docs/codex/ : Codex literature + proposal (ideas.md), briefs, outputs
+- src/testbed.py (baselines), tsf.py, manifold.py, ctxlen.py, codex_path_score.py; results/ raw JSON + summaries
+- Repro: python3 -m venv venv; venv/bin/pip install torch numpy (CPU); venv/bin/python src/ctxlen.py --L 2 --seed 1 --steps 3000
+
+## Caveats
+Tiny CPU models, one toy domain, 3 seeds, probe floor ~ per-step motion limits diagnostics. JAM was not modified (code unreleased). Several paper details came from fetched summaries and are flagged unverified in docs/01.
+2.15.0+cpu 2.5.4
+ 22:15:59 up  2:25,  1 user,  load average: 0.26, 0.19, 0.52
+0::/user.slice/user-1000.slice/session-2.scope
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_eiv.py
+exec
+/usr/bin/zsh -lc "ls -l src/codex_eiv.py; ls /sys/fs/cgroup; lscpu -e=CPU,CORE,ONLINE; free -h; rg -n 'ctxlen.py|ctxlen|L2_s' docs src -g '"'!*.log'"' -g '"'!codex_eiv.py'"' " in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 venv/bin/python src/codex_eiv.py --mode replica-mean --sigma 0.4 --seed 1 --steps 1 --output-dir /tmp/jep-eiv-smoke' in /home/paprika/jepresearch
+ succeeded in 0ms:
+-rw-rw-r-- 1 paprika paprika 7880 Dec  6 22:17 src/codex_eiv.py
+cgroup.controllers
+cgroup.max.depth
+cgroup.max.descendants
+cgroup.pressure
+cgroup.procs
+cgroup.stat
+cgroup.subtree_control
+cgroup.threads
+cpu.pressure
+cpuset.cpus.effective
+cpuset.cpus.isolated
+cpuset.mems.effective
+cpu.stat
+cpu.stat.local
+dev-hugepages.mount
+dev-mqueue.mount
+init.scope
+io.cost.model
+io.cost.qos
+io.pressure
+io.prio.class
+io.stat
+memory.numa_stat
+memory.pressure
+memory.reclaim
+memory.stat
+memory.zswap.writeback
+misc.capacity
+misc.current
+proc-sys-fs-binfmt_misc.mount
+sys-fs-fuse-connections.mount
+sys-kernel-config.mount
+sys-kernel-debug.mount
+sys-kernel-tracing.mount
+system.slice
+user.slice
+CPU CORE ONLINE
+  0    0    yes
+  1    0    yes
+  2    1    yes
+  3    1    yes
+  4    2    yes
+  5    2    yes
+  6    3    yes
+  7    3    yes
+  8    4    yes
+  9    4    yes
+ 10    5    yes
+ 11    5    yes
+ 12    6    yes
+ 13    6    yes
+ 14    7    yes
+ 15    7    yes
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       2.0Gi       7.3Gi        15Mi       6.4Gi        13Gi
+Swap:          487Mi          0B       487Mi
+docs/05_report.md:38:## Experiment 5: is velocity unobservable from a 2-frame latent context? (src/ctxlen.py, results/ctxlen_summary.txt)
+docs/05_report.md:46:## Experiment 6: encoder precision (src/ctxlen.py --steps 12000, L=2, 3 seeds; results/long_summary.txt)
+docs/codex/BRIEF.md:2:Read docs/05_report.md and results/*summary*.txt first. Context: toy latent world-model testbed (src/testbed.py, src/ctxlen.py, src/manifold.py).
+docs/codex/ideas.md:5:**Measured in this repository.** The position probe RMS fell from 0.033 to 0.021 with longer encoder/predictor training, while open-loop h8 RMS fell from 0.180 to 0.104 and h32 RMS moved from 0.360 to 0.331. The training change also affected the predictor, so this is correlational. The quoted speed of roughly 0.035 is a Euclidean displacement per ball, whereas probe RMS is per coordinate. Compare errors and displacement in matched units and estimate temporal error correlations before interpreting a ratio. Effective rank stayed high and manifold projection brought latents closer to the reference bank, yet substantial position error persisted. The probe is a diagnostic upper bound on attainable decoding error for that fitted probe, and may include probe bias, representation loss, and correlated errors. Treating it as independent sensor noise remains unverified. [Report](../05_report.md), [context summary](../../results/ctxlen_summary.txt), [long-training summary](../../results/long_summary.txt), [manifold summary](../../results/manifold_summary.txt).
+docs/codex/BRIEF2.md:2:Read docs/05_report.md, src/ctxlen.py (L=2 deterministic predictor, encoder Enc, probe, free-run eval at h=1,4,8,16,32).
+docs/codex/BRIEF2.md:5: A) Controlled noise: train as ctxlen.py but add i.i.d. Gaussian noise of std s in {0, 0.1, 0.2, 0.4} (latent units) to the TARGET latent only (keep eval clean). Does free-run error at h8/h16/h32 rise with s as H* predicts, and does error-at-h8 / probe-floor stay ~constant?
+
+exec
+/usr/bin/zsh -lc 'ls results | head -70; cat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max' in /home/paprika/jepresearch
+ succeeded in 7116ms:
+ succeeded in 0ms:
+A_det_cn_s1.json
+A_det_cn_s2.json
+A_det_cn_s3.json
+A_det_s1.json
+A_det_s2.json
+A_det_s3.json
+A_det_sw_s1.json
+A_det_sw_s2.json
+A_det_sw_s3.json
+B_diff_plain_s1.json
+B_diff_plain_s2.json
+B_diff_plain_s3.json
+B_diff_sw_s1.json
+B_diff_sw_s2.json
+B_diff_sw_s3.json
+C_diff_cn_s1.json
+C_diff_cn_s2.json
+C_diff_cn_s3.json
+C_short_cn_s1.json
+C_short_cn_s2.json
+C_short_cn_s3.json
+C_short_plain_s1.json
+C_short_plain_s2.json
+C_short_plain_s3.json
+CTX_L2_s1.err
+CTX_L2_s1.json
+CTX_L2_s2.err
+CTX_L2_s2.json
+CTX_L2_s3.err
+CTX_L2_s3.json
+CTX_L4_s1.err
+CTX_L4_s1.json
+CTX_L4_s2.err
+CTX_L4_s2.json
+CTX_L4_s3.err
+CTX_L4_s3.json
+CTX_L8_s1.err
+CTX_L8_s1.json
+CTX_L8_s2.err
+CTX_L8_s2.json
+CTX_L8_s3.err
+CTX_L8_s3.json
+ctxlen_summary.txt
+grid.log
+LONG_L2_s1.err
+LONG_L2_s1.json
+LONG_L2_s2.err
+LONG_L2_s2.json
+LONG_L2_s3.err
+LONG_L2_s3.json
+long_summary.txt
+MAN_det_s1.err
+MAN_det_s1.json
+MAN_det_s2.err
+MAN_det_s2.json
+MAN_det_s3.err
+MAN_det_s3.json
+manifold_summary.txt
+summary.txt
+TSF_cons0.0_s1.json
+TSF_cons0.0_s2.json
+TSF_cons0.0_s3.json
+TSF_cons1.0_s1.json
+TSF_cons1.0_s2.json
+TSF_cons1.0_s3.json
+tsf.log
+max 100000
+max 100000
+
+exec
+/usr/bin/zsh -lc "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 venv/bin/python -u - <<'PY'
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from subprocess import run
+from tempfile import mkdtemp
+
+logs = Path(mkdtemp(prefix=\"jep-eiv-\"))
+print(\"Logs:\", logs)
+jobs = [(m, s, seed) for s in (0.0, 0.1, 0.2, 0.4) for seed in (1, 2, 3) for m in (\"controlled\", \"replica-single\", \"replica-mean\")]
+jobs.sort(key=lambda job: job[0] "'!= "controlled")
+
+def execute(job):
+    mode, sigma, seed = job
+    dest = logs / f"{mode}_{sigma}_{seed}.log"
+    cmd = ["timeout", "585s", "venv/bin/python", "src/codex_eiv.py", "--mode", mode,
+           "--sigma", str(sigma), "--seed", str(seed), "--steps", "3000"]
+    with dest.open("w") as log:
+        status = run(cmd, stdout=log, stderr=log).returncode
+    print(f"{mode} s={sigma} seed={seed} exit={status}", flush=True)
+    return status
+
+with ThreadPoolExecutor(max_workers=8) as pool:
+    statuses = list(pool.map(execute, jobs))
+raise SystemExit(any(statuses))
+PY' in /home/paprika/jepresearch
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+exec
+/usr/bin/zsh -lc "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=src venv/bin/python - <<'PY'
+from pathlib import Path
+import json
+import torch
+import codex_eiv as eiv
+
+torch.set_num_threads(1)
+eiv.PIXEL_SIGMA = 0.0
+frames = torch.ones(128, eiv.NB, eiv.R, eiv.R)
+a = eiv.augment(frames, torch.Generator().manual_seed(42))
+counts = set(a[:, 0].sum(dim=(1, 2)).tolist())
+assert counts == {eiv.R**2, (eiv.R-1)**2, eiv.R*(eiv.R-1)}, counts
+assert torch.equal(a[:, 0], a[:, 1])
+rng = torch.Generator().manual_seed(18)
+left = 0.4 * torch.randn((50000, eiv.D), generator=rng)
+right = 0.4 * torch.randn((50000, eiv.D), generator=rng)
+cov = eiv.replica_covariance(left - right)
+torch.testing.assert_close(cov, 0.4**2 * torch.eye(eiv.D), rtol=0, atol=0.006)
+result = json.loads(Path('/tmp/jep-eiv-smoke/EIV_replica-mean_s0.4_seed1.json').read_text())
+assert result['status'] == 'complete'
+assert set(result['free']) == {'1', '4', '8', '16', '32'}
+print('Shift, covariance and end-to-end replica smoke checks passed.')
+PY" in /home/paprika/jepresearch
+ succeeded in 9159ms:
+Shift, covariance and end-to-end replica smoke checks passed.
+
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+import glob, json
+for path in sorted(glob.glob('results/EIV_*.json')):
+    r = json.load(open(path))
+    print(r['mode'], r['sigma'], r['seed'], r['stage'], r['train_steps'], round(r['secs'], 1))
+PY" in /home/paprika/jepresearch
+ succeeded in 16ms:
+controlled 0.0 1 train 500 47.4
+controlled 0.0 2 train 500 50.5
+controlled 0.0 3 train 500 47.2
+controlled 0.1 1 train 500 49.9
+controlled 0.1 2 train 500 47.0
+controlled 0.1 3 train 500 49.1
+controlled 0.2 1 train 500 47.6
+controlled 0.2 2 train 500 47.2
+
+codex
+The 36 jobs are queued with eight running in parallel, and the first jobs are saving progress to JSON. The smoke test passed for the replica path, including the one-pixel shifts and covariance calculation.
+exec
+/usr/bin/zsh -lc "cat > /tmp/jep-eiv-qutdk5gx/summarize.py <<'PY'
+import json
+import math
+import statistics
+import sys
+from pathlib import Path
+
+doses = (0., 0.1, 0.2, 0.4)
+seeds = (1, 2, 3)
+modes = (\"controlled\", \"replica-single\", \"replica-mean\")
+horizons = (\"1\", \"4\", \"8\", \"16\", \"32\")
+raw = {}
+for mode in modes:
+    for dose in doses:
+        for seed in seeds:
+            path = Path(f\"results/EIV_{mode}_s{dose:.1f}_seed{seed}.json\")
+            if not path.exists():
+                continue
+            record = json.loads(path.read_text())
+            if record[\"status\"] "'!= "complete":
+                continue
+            assert (record["mode"], record["sigma"], record["seed"]) == (mode, dose, seed)
+            assert record["steps"] == record["train_steps"] == 3000
+            assert record["probe_steps"] == 5000
+            assert record["L"] == 2 and record["batch_size"] == 128
+            assert record["device"] == "cpu"
+            assert record["torch_threads"] == 1 and record["omp_num_threads"] == "1"
+            assert 0 < record["secs"] < 600 and record["stage"] == "complete"
+            assert set(record["free"]) == set(horizons)
+            assert all(0 < value < 1 for value in record["free"].values())
+            assert math.isclose(record["h8_over_probe_floor"], record["free"]["8"] / record["probe_real"])
+            if mode != "controlled":
+                rep = record["replicas"]
+                assert rep["frames"] == 8704
+                for key in ("augmentation_covariance", "noisy_target_covariance"):
+                    cov = rep[key]
+                    assert len(cov) == 16 and all(len(row) == 16 for row in cov)
+                    assert all(cov[i][i] > 0 for i in range(16))
+                    assert all(math.isclose(cov[i][j], cov[j][i], abs_tol=1e-8)
+                               for i in range(16) for j in range(16))
+                assert math.isclose(rep["replica_mean_sd"], rep["single_target_sd"] / math.sqrt(2), rel_tol=1e-6)
+                expected_variance = rep["augmentation_sd"]**2 + dose**2
+                assert math.isclose(rep["single_target_sd"]**2, expected_variance, rel_tol=0.05)
+            raw[mode, dose, seed] = record
+
+def stats(values, places=3, sign=False):
+    return (f"{statistics.mean(values):{ '"'+' if sign else ''}.{places}f}\"
+            f\" ± {statistics.stdev(values):.{places}f}\")
+
+def complete(mode, dose):
+    return all((mode, dose, seed) in raw for seed in seeds)
+
+def group(mode, dose):
+    return [raw[mode, dose, seed] for seed in seeds]
+
+def row(record):
+    return [record[\"probe_real\"], record[\"tf\"], *(record[\"free\"][h] for h in horizons)]
+
+print(f\"{len(raw)}/36 complete\")
+for mode in modes:
+    times = [r[\"secs\"] for key, r in raw.items() if key[0] == mode]
+    if times:
+        print(f\"{mode} durations {min(times):.1f}–{max(times):.1f} s\")
+print(\"\\nA\")
+print(\"| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |\")
+print(\"|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\")
+for dose in doses:
+    if complete(\"controlled\", dose):
+        runs = group(\"controlled\", dose)
+        cols = [stats(c) for c in zip(*(row(r) for r in runs))]
+        cols.append(stats([r[\"h8_over_probe_floor\"] for r in runs], 2))
+        cols.append(stats([dose / r[\"latent_step_rms\"] for r in runs], 2))
+        print(\"| \" + \" | \".join([f\"{dose:.1f}\", *cols]) + \" |\")
+for dose in doses[1:]:
+    if complete(\"controlled\", 0.) and complete(\"controlled\", dose):
+        base = group(\"controlled\", 0.)
+        runs = group(\"controlled\", dose)
+        print(f\"A paired {dose:.1f} − 0.0\", *(stats([r[\"free\"][h] - b[\"free\"][h] for r, b in zip(runs, base)], sign=True)
+                                                for h in (\"8\", \"16\", \"32\")))
+if complete(\"controlled\", 0.):
+    for r in group(\"controlled\", 0.):
+        historical = json.loads(Path(f'results/CTX_L2_s{r[\"seed\"]}.json').read_text())
+        largest_delta = max(abs(r[f] - historical[f]) for f in (\"probe_real\", \"tf\"))
+        largest_delta = max(largest_delta, *(abs(r[\"free\"][h] - historical[\"free\"][h]) for h in horizons))
+        print(f\"A seed {r['seed']} historical max absolute delta {largest_delta:.9f}\")
+print(\"\\nB\")
+print(\"| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |\")
+print(\"|---:|---|---:|---:|---:|---:|---:|---:|---:|\")
+for dose in doses:
+    for mode in modes[1:]:
+        if complete(mode, dose):
+            cols = [stats(c) for c in zip(*(row(r) for r in group(mode, dose)))]
+            print(\"| \" + \" | \".join([f\"{dose:.1f}\", mode.removeprefix(\"replica-\"), *cols]) + \" |\")
+print(\"\\nB paired deltas\")
+print(\"| Latent SD s | Δh8 | Δh16 | Δh32 |\")
+print(\"|---:|---:|---:|---:|\")
+for dose in doses:
+    if all(complete(mode, dose) for mode in modes[1:]):
+        pairs = list(zip(group(\"replica-mean\", dose), group(\"replica-single\", dose)))
+        cols = [stats([r[\"free\"][h] - b[\"free\"][h] for r, b in pairs], sign=True) for h in (\"8\", \"16\", \"32\")]
+        print(\"| \" + \" | \".join([f\"{dose:.1f}\", *cols]) + \" |\")
+print(\"\\nB calibration\")
+print(\"| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |\")
+print(\"|---:|---|---:|---:|---:|---:|---:|\")
+keys = (\"augmentation_sd\", \"single_target_sd\", \"replica_mean_sd\", \"single_target_rms_to_clean\", \"replica_mean_rms_to_clean\")
+for dose in doses:
+    for mode in modes[1:]:
+        if complete(mode, dose):
+            cols = [stats([r[\"replicas\"][key] for r in group(mode, dose)]) for key in keys]
+            print(\"| \" + \" | \".join([f\"{dose:.1f}\", mode.removeprefix(\"replica-\"), *cols]) + \" |\")
+if raw:
+    print(\"Position step RMS span:\", *(f\"{fn(r['position_step_rms'] for r in raw.values()):.5f}\" for fn in (min, max)))
+    print(\"Latent step RMS span:\", *(f\"{fn(r['latent_step_rms'] for r in raw.values()):.5f}\" for fn in (min, max)))
+for seed in seeds:
+    if all((\"controlled\", dose, seed) in raw for dose in doses):
+        print(\"A free-run by dose seed\", seed,
+              [[round(raw[\"controlled\", dose, seed][\"free\"][h], 5) for dose in doses] for h in (\"8\", \"16\", \"32\")])
+if \"--complete\" in sys.argv:
+    assert len(raw) == 36
+    assert len(list(Path(\"results\").glob(\"EIV_*.json\"))) == 36
+PY
+venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py" in /home/paprika/jepresearch
+ succeeded in 81ms:
+0/36 complete
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+
+exec
+/usr/bin/zsh -lc "date -Is
+venv/bin/python - <<'PY'
+import glob, json
+for path in sorted(glob.glob('results/EIV_*.json')):
+    r = json.load(open(path))
+    print(r['mode'], r['sigma'], r['seed'], r['stage'], r['train_steps'], round(r['secs'], 1))
+PY
+ps -C python -o pid,etime,time,pcpu,psr,args --sort=-pcpu | head -16
+cat /sys/fs/cgroup/user.slice/cpu.max" in /home/paprika/jepresearch
+ succeeded in 82ms:
+2026-12-06T22:19:40+05:30
+controlled 0.0 1 train 1000 95.2
+controlled 0.0 2 train 1000 99.2
+controlled 0.0 3 train 1250 117.0
+controlled 0.1 1 train 1000 97.9
+controlled 0.1 2 train 1250 116.8
+controlled 0.1 3 train 1250 119.4
+controlled 0.2 1 train 1250 117.2
+controlled 0.2 2 train 1250 118.7
+    PID     ELAPSED     TIME %CPU PSR COMMAND
+  78982       02:01 00:02:01  100   4 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.0 --seed 2 --steps 3000
+  78992       02:01 00:02:01  100   3 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.1 --seed 2 --steps 3000
+  78997       02:01 00:02:01  100  12 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.2 --seed 1 --steps 3000
+  78981       02:01 00:02:01  100  11 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.0 --seed 1 --steps 3000
+  78990       02:01 00:02:01  100   1 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.1 --seed 1 --steps 3000
+  78993       02:01 00:02:01  100  15 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.1 --seed 3 --steps 3000
+  78996       02:01 00:02:01  100   7 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.2 --seed 2 --steps 3000
+  78987       02:01 00:02:01 99.9   8 venv/bin/python src/codex_eiv.py --mode controlled --sigma 0.0 --seed 3 --steps 3000
+  78973       02:01 00:00:00  0.0  14 venv/bin/python -u -
+max 100000
+
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+for f in sorted(Path('results').glob('EIV_*.json')):
+    r=json.loads(f.read_text())
+    print(r['mode'], r['sigma'], r['seed'], r['stage'], r['train_steps'], round(r['secs']))
+PY" in /home/paprika/jepresearch
+ succeeded in 34ms:
+controlled 0.0 1 train 1500 145
+controlled 0.0 2 train 1500 149
+controlled 0.0 3 train 1500 142
+controlled 0.1 1 train 1500 146
+controlled 0.1 2 train 1500 140
+controlled 0.1 3 train 1500 144
+controlled 0.2 1 train 1500 142
+controlled 0.2 2 train 1500 143
+
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+from collections import defaultdict
+import json
+from pathlib import Path
+groups = defaultdict(list)
+for p in Path('results').glob('EIV_*.json'):
+    r = json.loads(p.read_text())
+    groups[r[\"mode\"], r[\"stage\"]].append((r[\"train_steps\"], r[\"secs\"]))
+for group, values in sorted(groups.items()):
+    print(*group, len(values), \"steps\", min(v[0] for v in values), max(v[0] for v in values),
+          \"seconds\", round(min(v[1] for v in values)), round(max(v[1] for v in values)))
+PY" in /home/paprika/jepresearch
+ succeeded in 39ms:
+controlled train 8 steps 2250 2250 seconds 212 224
+
+exec
+/usr/bin/zsh -lc 'venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py' in /home/paprika/jepresearch
+ succeeded in 102ms:
+8/36 complete
+controlled durations 295.7–303.3 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.23011 0.28242
+
+codex
+All three clean controls reproduced the historical `ctxlen.py` metrics exactly. At latent SD 0.1, mean rollout RMSE rose at h8, h16, and h32, while the clean probe floor stayed nearly flat. The higher doses and replica comparisons are still running.
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+from collections import defaultdict
+import json
+from pathlib import Path
+groups = defaultdict(list)
+for p in Path('results').glob('EIV_*.json'):
+    r = json.loads(p.read_text())
+    groups[r[\"mode\"], r[\"stage\"]].append((r[\"train_steps\"], r[\"secs\"]))
+for group, values in sorted(groups.items()):
+    print(*group, len(values), \"steps\", min(v[0] for v in values), max(v[0] for v in values),
+          \"seconds\", round(min(v[1] for v in values)), round(max(v[1] for v in values)))
+PY" in /home/paprika/jepresearch
+ succeeded in 23ms:
+controlled complete 8 steps 3000 3000 seconds 296 303
+controlled train 4 steps 1000 1000 seconds 87 97
+replica-mean train 2 steps 750 750 seconds 84 85
+replica-single train 2 steps 750 750 seconds 82 86
+
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+from collections import defaultdict
+import json
+from pathlib import Path
+groups = defaultdict(list)
+for p in Path('results').glob('EIV_*.json'):
+    r = json.loads(p.read_text())
+    groups[r[\"mode\"], r[\"stage\"]].append((r[\"train_steps\"], r[\"secs\"]))
+for group, values in sorted(groups.items()):
+    print(*group, len(values), \"steps\", min(v[0] for v in values), max(v[0] for v in values),
+          \"seconds\", round(min(v[1] for v in values)), round(max(v[1] for v in values)))
+PY" in /home/paprika/jepresearch
+ succeeded in 40ms:
+controlled complete 8 steps 3000 3000 seconds 296 303
+controlled train 4 steps 1750 2000 seconds 166 176
+replica-mean train 2 steps 1500 1500 seconds 171 176
+replica-single train 2 steps 1500 1500 seconds 166 170
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+exec
+/usr/bin/zsh -lc 'venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py' in /home/paprika/jepresearch
+ succeeded in 53ms:
+8/36 complete
+controlled durations 295.7–303.3 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.23011 0.28242
+

@@ -8,3 +8,4 @@ __pycache__/
 data/
 ckpt/
 .research/state.sqlite3-*
+venv_gpu/
