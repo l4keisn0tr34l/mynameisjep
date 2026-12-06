@@ -1,0 +1,9 @@
+# Brief for Codex (research + literature)
+Read docs/05_report.md and results/*summary*.txt first. Context: toy latent world-model testbed (src/testbed.py, src/ctxlen.py, src/manifold.py).
+Goal: ICML-grade novel, mathematically justified, empirically testable method for long-horizon consistency of latent diffusion / JEPA world models (JEDI arXiv 2605.13013, JAM, DreamerV4).
+Established so far (measured, toy): no latent collapse; error grows ~linearly with horizon; manifold projection and longer context do NOT fix it; error scales with encoder probe floor (precision) relative to per-step motion; DreamerV4-style context noise/shortcut did not help in the toy.
+TASKS (use web search; cite arXiv ids you actually opened; label unverified claims):
+1. Literature: what is known about error growth when latent/measurement precision is comparable to per-step motion; stochastic/chaotic forecasting theory (ensemble, data assimilation, Kalman/particle filtering in latent space, EnKF-style correction), latent-state estimation vs prediction in JEPA world models. Closest prior art to each idea below.
+2. Propose up to 3 genuinely novel mechanisms (not incremental to noise-augmented context / shortcut / Semigroup-JEPA / TAWM / manifold projection) with a short derivation (error recursion / bound) and a predicted signature that would falsify each.
+3. For the best one, design the cheapest discriminating experiment runnable on CPU with src/testbed.py conventions, and write the code to src/codex_<name>.py WITHOUT running anything longer than ~10 min.
+OUTPUT RULES: write findings incrementally to docs/codex/ideas.md (append after each task; do not wait until the end). Do not run git; the coordinator commits. Do not delete or edit existing files except under docs/codex/ and new src/codex_*.py. Stop and save before any limit.
