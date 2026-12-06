@@ -1,0 +1,5 @@
+**Brief 5 verdict: inconclusive.** At K=64 and h24, the speed deficit was **12.84%** for balls that never touched a simulator wall and **9.48%** for balls that did. The teacher-forced deficit immediately after a clip was **0.21%**.
+
+At step 23, self-generated contexts had a **0.045 percentage-point smaller** one-step deficit across all matched pairs. In the no-contact interior subset, the deficit was **0.033 points larger** after adjusting for incoming speed, with mixed signs across seeds. The matching tolerances were 0.001 for speed and 0.005 for wall distance, and 56% of step-23 contexts matched. [Full report](/home/paprika/jepresearch/docs/codex/gate5.md)
+
+Reused seed 1, rebuilt only the missing seeds 2 and 3, and saved all three checkpoints under `ckpt/`. [Analysis script](/home/paprika/jepresearch/src/codex_gate5.py)

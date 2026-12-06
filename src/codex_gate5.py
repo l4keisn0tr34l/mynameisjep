@@ -3,12 +3,14 @@
 import argparse
 import json
 from pathlib import Path
-import shutil
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 import torch
 
-from codex_stoch import Flow, HIGH, LOW, NB, TRAIN_FRAMES, oracle_moments, oracle_trace, sample, sim, train, windows
+from codex_stoch import (
+    Flow, HIGH, LOW, NB, TRAIN_FRAMES, oracle_moments, oracle_trace, sample, sim, train, windows,
+)
 from codex_stoch_rollout import CASES, MEMBERS
 
 
@@ -24,19 +26,31 @@ def load_checkpoint(path):
     return torch.load(path, map_location="cpu", weights_only=True)
 
 
+def save_checkpoint(path, write):
+    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        temp = Path(file.name)
+        try:
+            write(file)
+            file.close()
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def prepare(seed):
     CHECKPOINTS.mkdir(exist_ok=True)
     seed_one = checkpoint(1)
     if not seed_one.exists():
         source = load_checkpoint(VALIDATED)
         assert source["gate1"]["seed"] == 1 and source["gate1"]["passed"]
-        shutil.copyfile(VALIDATED, seed_one)
+        save_checkpoint(seed_one, lambda file: file.write(VALIDATED.read_bytes()))
     path = checkpoint(seed)
     if path.exists():
         return
     updates = load_checkpoint(seed_one)["steps"]
     model = train(seed, updates)
-    torch.save(dict(model=model.state_dict(), seed=seed, steps=updates), path)
+    saved = dict(model=model.state_dict(), seed=seed, steps=updates)
+    save_checkpoint(path, lambda file: torch.save(saved, file))
     print(f"Saved {path} after {updates} updates", flush=True)
 
 
@@ -63,6 +77,8 @@ def emit(stage, seed, **results):
 
 
 def draws(model, contexts, noise, steps):
+    if len(contexts) == 0:
+        return torch.empty_like(noise)
     return torch.cat([sample(model, c, z, steps)
                       for c, z in zip(contexts.split(2048), noise.split(2048))])
 
@@ -121,16 +137,24 @@ def exposure(model, seed, k, context, free_speed, noise, free_hit, true_context,
         teacher_context = true_context[matched]
         delta = draws(model, teacher_context, noise[queries], 64)
         teacher = ((teacher_context[:, 1] + delta) - teacher_context[:, 1]).norm(dim=-1)[:, ball]
+        previous = free_previous[queries, ball]
+        teacher_previous = true_previous[matched, ball]
         pairs.append((free_speed[queries, ball], teacher, expected[matched, ball],
-                      (free_previous[queries, ball] - true_previous[matched, ball]).abs(),
+                      previous, teacher_previous,
                       (free_wall[queries, ball] - true_wall[matched, ball]).abs(),
                       no_hit_interior[queries, ball]))
-    free, teacher, reference, speed_gap, wall_gap, interior = map(torch.cat, zip(*pairs))
+    free, teacher, reference, previous, teacher_previous, wall_gap, interior = map(torch.cat, zip(*pairs))
+    speed_gap = previous - teacher_previous
+    normalized_gap = (teacher[interior] / teacher_previous[interior]
+                      - free[interior] / previous[interior])
     cohorts = {"all": (torch.ones_like(interior), free_speed.numel()),
                "no_hit_interior": (interior, int(no_hit_interior.sum()))}
     emit("exposure", seed, k=k, groups={name: dict(
         **speed_stats(free, reference, mask), teacher_sum=teacher[mask].double().sum().item(),
-        speed_gap_sum=speed_gap[mask].double().sum().item(), wall_gap_sum=wall_gap[mask].double().sum().item(),
+        speed_gap_sum=speed_gap[mask].abs().double().sum().item(),
+        signed_speed_gap_sum=speed_gap[mask].double().sum().item(),
+        wall_gap_sum=wall_gap[mask].double().sum().item(),
+        normalized_gap_sum=normalized_gap.double().sum().item() if name == "no_hit_interior" else 0.0,
         eligible=eligible) for name, (mask, eligible) in cohorts.items()})
 
 
