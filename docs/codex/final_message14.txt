@@ -1,0 +1,6 @@
+Completed Brief 14 using the saved checkpoints for all 24 inference configurations. No training was run.
+
+- **Clamp ordering gate failed for both checkpoint families.** The clamp reduced K=64 drift on every checkpoint, but K=64 fell below K=3 only on seed 3.
+- **Oracle projection passed the CRPS gate in all eight comparisons.** It reduced h24 decoded-position CRPS by **13.2–32.3%** versus the clamp. The as-is arm still had the lowest CRPS in every comparison, so the evidence for pursuing learned projection applies to the clamp comparison.
+
+[Full report](/home/paprika/jepresearch/docs/codex/gate14.md) · [Inference script](/home/paprika/jepresearch/src/codex_gate14.py)
