@@ -1,0 +1,12 @@
+**Brief 13b’s energy-score fine-tune failed the preregistered gate.** ES met the h1 latent CRPS requirement in all four comparisons, while h24 latent drift increased in every comparison. The drift requirement was a reduction of at least 50% versus FL.
+
+| Seed | K | FL h24 drift | ES h24 drift | ES-self h24 drift | ES h1 CRPS change vs. FL |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 3 | 3.086× | 3.401× | 3.383× | −6.1% |
+| 2 | 64 | 8.065× | 17.479× | 37.457× | +0.4% |
+| 3 | 3 | 3.285× | 3.746× | 3.713× | −7.8% |
+| 3 | 64 | 10.377× | 13.767× | 18.448× | +0.7% |
+
+ES-self was descriptive and had the highest h24 drift at K=64 for both seeds. Both frozen-encoder probe gates passed, reproducing coordinate RMSEs of 0.001962 and 0.002303.
+
+Ran one setting with 3,000 updates per arm and unit weight per energy-score term. Saved all six checkpoints. The report includes every requested metric and documents the wall-grid rounding difference found during the Brief 13a replay. [Report](/home/paprika/jepresearch/docs/codex/gate13b.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate13b.py)

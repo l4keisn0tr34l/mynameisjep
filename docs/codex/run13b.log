@@ -1,0 +1,110 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24cd6-0b6f-7700-8977-dc7e31023e2f
+--------
+user
+Follow docs/codex/BRIEF13b.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF13b.md` and check the workspace instructions before proceeding.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The brief calls for a controlled comparison on the saved seed 2 and 3 checkpoints. I’m using the research-to-resolution, graphify, and ponytail skills to trace the existing experiment, implement the three arms, and verify the preregistered result.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The protocol is recorded before evaluation. The score, nearest-neighbor calculation, and sampler gradients passed their checks. I’ll now run the three matched fine-tunes on each seed.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Seed 2’s three fine-tunes are complete. Its saved probe reproduced the original held-out RMSE of 0.001962, and all three checkpoints contain the same encoder tensors as the baseline. Seed 3 is still running.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Both probe gates passed and reproduced the original RMSEs. The first completed comparison, seed 2 at K=3, already misses the drift criterion. ES lowered h1 CRPS from 0.03372 to 0.03166, while its h24 drift ratio rose from 3.086× to 3.401×. The remaining comparisons are running.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+All four comparisons are complete. ES passed the h1 CRPS requirement in every case, but h24 drift increased in every case. The baseline replay also exposed a wall-grid rounding difference. I’ll document it alongside the strict wall counts.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+**Brief 13b’s energy-score fine-tune failed the preregistered gate.** ES met the h1 latent CRPS requirement in all four comparisons, while h24 latent drift increased in every comparison. The drift requirement was a reduction of at least 50% versus FL.
+
+| Seed | K | FL h24 drift | ES h24 drift | ES-self h24 drift | ES h1 CRPS change vs. FL |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 3 | 3.086× | 3.401× | 3.383× | −6.1% |
+| 2 | 64 | 8.065× | 17.479× | 37.457× | +0.4% |
+| 3 | 3 | 3.285× | 3.746× | 3.713× | −7.8% |
+| 3 | 64 | 10.377× | 13.767× | 18.448× | +0.7% |
+
+ES-self was descriptive and had the highest h24 drift at K=64 for both seeds. Both frozen-encoder probe gates passed, reproducing coordinate RMSEs of 0.001962 and 0.002303.
+
+Ran one setting with 3,000 updates per arm and unit weight per energy-score term. Saved all six checkpoints. The report includes every requested metric and documents the wall-grid rounding difference found during the Brief 13a replay. [Report](/home/paprika/jepresearch/docs/codex/gate13b.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate13b.py)
+tokens used
+73,730
+**Brief 13b’s energy-score fine-tune failed the preregistered gate.** ES met the h1 latent CRPS requirement in all four comparisons, while h24 latent drift increased in every comparison. The drift requirement was a reduction of at least 50% versus FL.
+
+| Seed | K | FL h24 drift | ES h24 drift | ES-self h24 drift | ES h1 CRPS change vs. FL |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 3 | 3.086× | 3.401× | 3.383× | −6.1% |
+| 2 | 64 | 8.065× | 17.479× | 37.457× | +0.4% |
+| 3 | 3 | 3.285× | 3.746× | 3.713× | −7.8% |
+| 3 | 64 | 10.377× | 13.767× | 18.448× | +0.7% |
+
+ES-self was descriptive and had the highest h24 drift at K=64 for both seeds. Both frozen-encoder probe gates passed, reproducing coordinate RMSEs of 0.001962 and 0.002303.
+
+Ran one setting with 3,000 updates per arm and unit weight per energy-score term. Saved all six checkpoints. The report includes every requested metric and documents the wall-grid rounding difference found during the Brief 13a replay. [Report](/home/paprika/jepresearch/docs/codex/gate13b.md) · [Experiment code](/home/paprika/jepresearch/src/codex_gate13b.py)
