@@ -1,19 +1,22 @@
 # Long-horizon consistency in latent (diffusion) world models: research log
-Status: PARTIAL. No positive method yet; a set of falsified hypotheses and one live lead. Details: docs/05_report.md.
 
-## One-paragraph state
-In a toy bouncing-ball latent world model (JEPA-style encoder + predictor; deterministic, flow x-pred, DreamerV4-style shortcut variants), free-run error grows ~linearly with horizon and exceeds the mean-predictor level by 32 steps, with no latent collapse. Context noise, JEDI-style switching, shortcut forcing, temporal shortcut forcing, manifold projection and longer context did NOT fix it. Error at short/medium horizons tracks encoder precision relative to per-step motion (correlational). Live lead: errors-in-variables view of noisy latent targets, calibrated from replicated views (JAM is multi-view). Not yet validated on learned encoders; novelty unestablished.
+**Status: PARTIAL. One mechanism result with real support; no new method yet.** Full numbers and caveats: `docs/05_report.md`. Everything here is on small CPU toy testbeds (exact-position latents or small learned encoders), 3 seeds, one toy domain. Transfer to learned latents / real data is untested. Most experiment write-ups were produced by Codex and are not independently re-run by me; the claims below are labelled accordingly.
 
-## Key findings so far (see docs/05_report.md for numbers and caveats)
-- Oracle test (exact positions, no encoder): a deterministic predictor still loses track; error follows the H^1.5 law of neutrally stable inertial dynamics (independent one-step velocity errors integrated twice; one fitted sigma matches h4/h8/h16). Wall bounces about double error at short horizons.
-- Isotropic context noise HURTS (it erases velocity, which lives in small frame differences); residual parameterizations, manifold projection, longer context, speed-invariant projection did not help. Stride-8 chained prediction gave a modest 16-26% gain (prior-art overlap).
-- Stochastic-future testbed with gated plan: docs/06_stochastic_gates.md (diffusion arm of the first run was invalid and is discarded).
+## Claims with evidence (strongest first)
+1. **Few-step diffusion rollouts leak into off-support, near-stopped states** (stochastic bouncing balls, exact-position latent, flow x-prediction; Codex briefs 5-6, `docs/codex/gate5.md`, `gate6.md`). At K=64, one-step statistics pass validation (mean speed within 0.2% of the simulator), yet h24 mean speed is ~10% low. 22.2% of rollout step-speeds fall below 0.02 vs 1.7% in the simulator (training speeds live in [0.02, 0.05]); the excess tail carries 68% of the deficit. Not wall clipping (deficit is as large in balls that never touch a wall) and not a one-step exposure bias on matched contexts (that test had a matching hole and is void; the tail analysis supersedes it).
+2. **Step count matters a lot at JEDI's setting.** With Euler K=3 (JEDI's step count; verified in its PDF) on the same checkpoints, h24 speed deficit is 32.9% (CRPS 0.193); K=64 gives 10.1% (CRPS 0.133). Caveat: our models are flow-matching x-prediction, not JEDI's EDM-preconditioned denoiser. DIAMOND-style churn improved CRPS 17.9% but worsened speed deficit by 7.5pp.
+3. **Solver vs network split at small K** (`gate3.md`): with an exact posterior-mean denoiser, Euler's one-step speed deficit is 5.0/3.2/0.56% at K=1/2/4, matching measured networks at K=1,2; at K=4-16 the trained network adds ~0.7pp. Few-step mean shrinkage itself has prior art.
+4. **Deterministic oracle (exact positions): error follows the H^1.5 law** of neutrally stable inertial dynamics (independent one-step velocity errors integrated twice; one fitted sigma matches h4/h8/h16). Isotropic context noise HURTS (erases velocity, which lives in small frame differences). Residual parameterizations, manifold projection, longer context and speed-invariant projection did not help; stride-8 chained prediction gave a modest 16-26% gain (prior-art overlap).
+5. **Falsified in the first (learned-encoder) toy:** latent collapse, context noise / JEDI switching / shortcut forcing as improvements, temporal shortcut forcing as stated, target-noise as a growth law.
+
+## In flight / next
+- Brief 7 (`docs/codex/BRIEF7.md`): does a 2-state Markov chain built from measured ONE-step rates predict the h8/h16/h24 slow-tail mass (success = within ~20% at h24)? Pre-registered; decides between mode interpolation at kick branch points and other causes.
+- Then comparators only (no new method claimed): JEDI-style random switching and short self-rollout training, scored on tail fraction, speed and CRPS at h24 for K=3 and K=64.
 
 ## Map
-- docs/00 plan & problem model; 01 testbed deviations; 03 frozen TSF proposal; 04 Codex review; 05 full report (all experiments, caveats)
-- docs/codex/ : Codex literature + proposal (ideas.md), briefs, outputs
-- src/testbed.py (baselines), tsf.py, manifold.py, ctxlen.py, codex_path_score.py; results/ raw JSON + summaries
-- Repro: python3 -m venv venv; venv/bin/pip install torch numpy (CPU); venv/bin/python src/ctxlen.py --L 2 --seed 1 --steps 3000
+- `docs/00_*` plan; `01` testbed notes (JEDI hyperparameters verified against the PDF); `03/04` frozen TSF proposal and its Codex novelty review; `05` full report; `06` gated stochastic plan; `docs/codex/` Codex briefs and write-ups.
+- `src/` testbeds and experiments; `results/` raw JSON and summaries; `ckpt/` checkpoints (gitignored).
+- Repro: `python3 -m venv venv && venv/bin/pip install torch numpy` (CPU). Example: `venv/bin/python src/oracle.py --seed 1 --steps 6000`.
 
-## Caveats
-Tiny CPU models, one toy domain, 3 seeds, probe floor ~ per-step motion limits diagnostics. JAM was not modified (code unreleased). Several paper details came from fetched summaries and are flagged unverified in docs/01.
+## Honest limits
+Tiny models, exact-position latents for the main mechanism result, one toy domain, 3 seeds, probe/diagnostic resolution issues in the learned-encoder toy, JAM never modified (code unreleased), several paper details originally taken from fetched summaries (flagged in `docs/01`). Novelty is NOT established for any method; the measured mechanism chain is the contribution so far.
