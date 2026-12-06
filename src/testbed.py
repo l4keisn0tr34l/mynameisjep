@@ -99,7 +99,8 @@ def train(mode, cn_max, switch, steps, seed, bs=128):
     E, P = Enc(), Pred()
     opt = torch.optim.AdamW(list(E.parameters()) + list(P.parameters()), 1e-3, weight_decay=1e-4)
     for it in range(steps):
-        X = torch.from_numpy(render(sim(bs, 4, rng)))  # (B,4,NB,R,R)
+        Pfull = sim(bs, 40, rng); off = rng.integers(0, 37, bs)
+        X = torch.from_numpy(render(np.stack([Pfull[i, o:o + 4] for i, o in enumerate(off)])))  # (B,4,NB,R,R)
         z = E(X)  # (B,4,D)
         tgt = z[:, 3].detach()
         z2 = z[:, 2]
@@ -154,13 +155,14 @@ def eff_rank(Z):
 @torch.no_grad()
 def evaluate(E, P, mode, cn_eval, seed=123, n=256, H=32, nsamp=2):
     rng = np.random.default_rng(seed)
-    Ptr = sim(2000, 2, rng); Xtr = torch.from_numpy(render(Ptr))
+    Ptr = sim(300, 40, rng); Xtr = torch.from_numpy(render(Ptr))
     ztr = E(Xtr).reshape(-1, D); ytr = torch.from_numpy(Ptr).reshape(-1, NB * 2)
     probe = nn.Sequential(nn.Linear(D, 128), nn.GELU(), nn.Linear(128, NB * 2))
     po = torch.optim.Adam(probe.parameters(), 3e-3)
     with torch.enable_grad():
-        for _ in range(1500):
-            i = torch.randint(0, len(ztr), (256,))
+        for it_ in range(5000):
+            for g in po.param_groups: g['lr'] = 3e-3 * (1 - it_ / 5000) + 1e-5
+            i = torch.randint(0, len(ztr), (512,))
             l = F.mse_loss(probe(ztr[i]), ytr[i]); po.zero_grad(); l.backward(); po.step()
     Pt = sim(n, H + 2, rng); X = torch.from_numpy(render(Pt)); Z = E(X)  # (n,H+2,D)
     Y = torch.from_numpy(Pt).reshape(n, H + 2, -1)

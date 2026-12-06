@@ -15,3 +15,8 @@ error reaches the mean-predictor level (~0.26) by horizon 8. So differences amon
 no CIs, undertrained encoder/probe. Notably "free1" < "probe_real" for some runs, i.e. predicted latents can be *easier to probe* than
 real ones -> the probe is itself a confound. Next: stronger training/probe, multi-seed, then re-compare.
 No effect of DreamerV4-style tricks was demonstrated; in this run shortcut/ctx-noise variants were worse at h=32, which may well be artifact.
+
+## SUPERSEDED (testbed bug found)
+Seed-0 numbers above came from a flawed testbed: training and probe data covered only the first 2-4 steps of each trajectory
+(balls never reached walls), so long rollouts were out-of-distribution. Fixed to random windows from 40-step trajectories
+(probe floor 0.046 vs 0.11-0.21 before). Old outputs kept in results_v0_flawed/ for audit only. Re-running 3 seeds.
