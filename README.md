@@ -16,6 +16,10 @@
 - The energy-score fine-tune FAILED on learned latents (drift rose in 4/4 comparisons even though one-step latent CRPS improved 6-8%): better one-step calibration did not give better rollout consistency (one hyperparameter setting).
 - The missing-clamp caveat is RESOLVED: with JEDI's tanh clamp trained inside the loop (Brief 15, 4 seeds, all pass the probe gate) h24 drift at K=3 is still 2.5-3.6x the real-latent reference (pre-registered >=2x met on every seed); the clamp lowers K=64 drift but worsens decoded position CRPS by 9-26%; post-hoc inference-only clamping (Brief 14) hurts and is not a faithful test.
 
+- Brief 16 (skill + geometry; I did not re-run, but all 16 prior CRPS values reproduced): learned-latent rollouts have NO skill vs climatology at h15/h24 (latent skill -4% to -14% at h15 for all variants), so earlier learned-latent CRPS deltas are not quality differences. The one-step predicted displacement already has 1.9-10.8x the true normal-to-tangent fraction on TRUE contexts: a one-step off-manifold defect, compounded by self-feeding (normal fraction ~70% by step 24).
+- My replication: Brief 15's V1 seed-2 K=3 h24 drift ratio reproduced exactly (3.4725) on the GPU.
+- JEDI-fidelity audit of our learned-latent code (docs/01): no encoder LR 0.3x, context L=2 not 4, flow-matching MLP not EDM UNet; so S3's probe-gate failure is not evidence about JEDI itself.
+
 ## In flight / next
 - Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
 - Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).

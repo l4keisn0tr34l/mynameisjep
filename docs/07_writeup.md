@@ -14,5 +14,7 @@ F5. Partial remedy (own run): fine-tune with energy score through the K-step sam
 ## 3. Negative / limiting results
 Learned latents: slow-tail signature 1.7x vs 5x (1 seed) NOT transferred; probe-free kNN drift TRANSFERS (3.1x/3.3x on unseen seeds, pre-registered >=2x). Energy-score fine-tune (frozen encoder) FAILED to reduce drift on learned latents (4/4 comparisons worse) despite 6-8% better one-step latent CRPS. The drift persists (2.5-3.6x at K=3, h24, 4/4 seeds) when JEDI's tanh clamp is trained in the loop (Brief 15); post-hoc clamping hurts; the clamp worsens decoded position CRPS by 9-26%. Falsified earlier: latent collapse (rank stays high), noise-augmented context, shortcut forcing, TSF as stated, manifold projection as sufficient, longer context, speed-invariant projection, target-noise growth law. Pre-registered Markov prediction of the tail from one-step rates missed (10% vs 22%).
 
+Skill check (Brief 16): all learned-latent variants are below climatology at h15 (latent skill -4 to -14%) and h24 (decoded CRPS 0.166-0.239 vs climatology ~0.16); one-step predicted displacements already carry 1.9-10.8x the reference normal-to-tangent fraction on true contexts (one-step off-manifold defect).
+
 ## 4. What would make this a paper
 (i) the leak on learned latents at scale (real video / JEPA encoders), (ii) a support-prior-free fix (learn the support) meeting the gate at both K, (iii) novelty vs Tyche (2605.06916), Self-Forcing/DMD, energy-score training, JEDI switching. None done.

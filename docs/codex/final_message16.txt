@@ -1,0 +1,7 @@
+Completed all 12 inference-only runs for Brief 16. [Report](/home/paprika/jepresearch/docs/codex/gate16.md) · [Evaluation script](/home/paprika/jepresearch/src/codex_gate16.py)
+
+- **At h15, every checkpoint scored below latent climatology at both sampler budgets.** At K=3, mean latent skill was −6.4% for V0, −13.6% for V1, −4.1% for FL, and −5.4% for ES.
+- **The geometry met the preregistered one-step defect criterion in all 64 comparisons.** Teacher-forced normal fractions were 1.87–10.81× the true-transition reference. Self-fed fractions rose at every measured step and reached 69.9–73.0% at step 24. The preregistered feedback criterion was unmet.
+- **At h24, every decoded forecast scored worse than its matched climatology.** Exact-position CRPS was 0.1604–0.1635 for climatology and 0.1175–0.1225 for the perfect-model ensemble. All 16 published V0/V1 h24 CRPS values reproduced to six decimals.
+
+`src/codex_gate13a.py` was absent from the checkout, so the script reused the corresponding helpers in `src/codex_gate13b.py`.
