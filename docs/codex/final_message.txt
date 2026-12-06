@@ -1,0 +1,5 @@
+I saved the literature review, derivation, and results in [ideas.md](/home/paprika/jepresearch/docs/codex/ideas.md) and implemented the CPU experiment in [codex_path_score.py](/home/paprika/jepresearch/src/codex_path_score.py).
+
+When measurement noise was about one step of motion, the proposed score reduced error on joint forecast features by about **99%** versus the uncorrected fit across three seeds. A standard measurement-likelihood fit on the same grid achieved **8.6% lower mean error** than the proposed score. All 12 prespecified cases replayed with identical metrics in 2.5 seconds.
+
+The pilot supports calibrating the target measurement error. It used simulated noisy coordinates in place of learned encoder outputs, so improved JEPA rollout consistency and a method-level novelty claim remain unverified.
