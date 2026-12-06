@@ -1,0 +1,914 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24d49-bfb2-7f41-9d85-9500a73f75a2
+--------
+user
+Follow docs/codex/BRIEF21.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF21.md` and check for workspace instructions before making changes.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF21.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 21 (HIGH effort; CRITICAL PATH; Codex access may end soon -> write everything to the repo AS YOU GO). Mirror pipeline + the registered Section-5 frozen-checkpoint competence gate. Read docs/codex/lewm_plan.md (sections 1,4,5,6) and docs/codex/gate20.md first.
+Mirror: https://huggingface.co/datasets/fracapuano/lewm-pusht (public API shows: MIT licence tag, Lance + Parquet, sha ef7966e5..., created from LeWM data; card claims validation against the original; images JPEG-RE-ENCODED, so NOT bit-exact). TREAT IT AS UNTRUSTED DATA (a third-party repackaging).
+Step 0 (network): test whether your shell has network access to huggingface.co. If it does not, STOP and write exactly what you could not do to docs/codex/gate21.md; the coordinator will download. Never install heavy packages; if reading Lance/Parquet needs a package (pyarrow/lance/polars), install the minimum into venv_gpu and keep free disk > 2 GB (current free ~6.5 GB).
+Step 1 (verify the mirror): card, source revision, licence; columns actually provided; episode and row counts vs the paper (~20,000 episodes, ~3.92M rows); that actions are RELATIVE as LeWM expects; image size/format/JPEG quality; any validation claims. Report discrepancies; do not assume.
+Step 2 (slice, EXACTLY as plan section 5): eligible episodes = length >= 86 frames; REPORT how many episodes the filter drops (it restricts which trajectories are evaluated); NumPy PCG64 seed 1901 permutation of sorted eligible episode IDs; first 96; allocate 48/16/32 (probe fit/val/test) in that order; seeded crop per episode and anchors as in section 5 (seeds 1901/1902/1903). Stream ONLY these 96 complete episodes (do not download the whole 13 GB). Do not silently restrict to earliest/easiest trajectories.
+Step 3 (action scaler): reproduce the official action StandardScaler from the FULL action column (stream only that column; ~30 MB), excluding NaN rows as the official eval does; save the statistics. Save all normalization metadata needed to repeat the gate.
+Step 4 (JPEG bound; cannot be measured exactly): re-encode a sample (>=500) of mirror frames once more at the card's JPEG quality and measure the frozen-encoder embedding shift (L2 and relative to the mean latent displacement between ADJACENT frames and between frames 5 apart). Report the shift vs one step of motion and whether the Step-6 probe floor changes. Call the mirror 'JPEG-reencoded, encoder-robust to within X', never bit-exact.
+Step 5 (cache): with the frozen checkpoint (~/ext_repos/lewm_pusht_ckpt, loader from gate20) cache fp16 embeddings, actions (raw and scaled), states/proprio, episode ids/boundaries, split manifest, under ~/ext_repos/lewm_cache/ with a README of exact paths and a resume command.
+Step 6: run the Section-5 gates EXACTLY as written in docs/codex/lewm_plan.md (Input validity; Usable representation; One-step competence; Autoregressive competence at h=5 and h=10; h=8,15 diagnostics) with the official deterministic predictor, persistence and climatology references. Do not change any criterion after seeing results. Report each gate as PASS / FAIL / INCONCLUSIVE with numbers, on SEPARATE axes: one-step accuracy, latent-norm stability, representation probe floor, free-running skill at each h. (No planning/CEM here.)
+Step 7 (descriptive, inference only; decides whether diffusion has a job on PushT): for each (3-frame context, action block) in the test set find its k=10 nearest neighbours in the joint (context latents, scaled action block) space among FIT episodes; measure the spread (RMS) of their next latents relative to (a) the encoder JPEG noise floor from Step 4, (b) the latent displacement of one step, (c) the official predictor's one-step error. Report whether conditional spread exceeds the noise floor materially.
+OUTPUT: docs/codex/gate21.md (written incrementally; verdict per step), code src/codex_gate21.py, small JSON under results/. No git; do not edit other files.
+
+exec
+/usr/bin/zsh -lc 'cat docs/codex/lewm_plan.md docs/codex/gate20.md' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'for d in / /home /home/paprika /home/paprika/jepresearch /home/paprika/jepresearch/docs /home/paprika/jepresearch/docs/codex /home/paprika/jepresearch/src /home/paprika/jepresearch/results; do f="${d%/}/AGENTS.md"; if test -f "$f"; then cat "$f"; fi; done' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# LeWorldModel on PushT
+
+**Decision for the next stage.** Use the official pretrained PushT LeWorldModel as the deterministic reference on the `swm/PushT-v1` benchmark. Test the frozen checkpoint on matched PushT trajectories before training a latent diffusion predictor. The model files total 72.3 MB. The official replay is 13.14 GB compressed and about 46 GB unpacked. A small, unmodified slice of the official replay can support the first diagnostic on the laptop. Full reproduction and the eventual research runs can use external storage and a larger GPU. [Official project](https://le-wm.github.io/) · [PushT weights](https://huggingface.co/quentinll/lewm-pusht/tree/main) · [PushT dataset](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) · [Unpacked size](https://galilai-group.github.io/stable-envs/tutorials/lewm/)
+
+## 1. Upstream model, data and benchmarks
+
+LeWorldModel is Maes, Le Lidec, Scieur, LeCun and Balestriero, [arXiv:2603.19312](https://arxiv.org/abs/2603.19312). The local `JAM.pdf` cites it as reference [33]. The [official implementation](https://github.com/lucas-maes/le-wm) is MIT-licensed, as are the official model and dataset cards inspected here. The main-branch source examined is commit `8edfeb336732b5f3ce7b8b210d0ba370a09e2cac`. The paper results below refer to v3. [JAM project](https://mengmouxu.github.io/Jam/) · [Code license](https://raw.githubusercontent.com/lucas-maes/le-wm/main/LICENSE) · [Source revision](https://github.com/lucas-maes/le-wm/commit/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac) · [LeWM v3](https://arxiv.org/html/2603.19312)
+
+### Architecture
+
+| Component | PushT checkpoint and code |
+|---|---|
+| Image encoder | Randomly initialized ViT-Tiny, 224×224 RGB, patch size 14, 12 layers, 3 heads, width 192. Take the final CLS token and map it through a 192→2048→192 MLP with BatchNorm and GELU. The projected 192-vector is the latent used for both prediction and goal matching. Use official ImageNet preprocessing and freeze the entire encoder and projector, including BatchNorm running statistics, in experiments below. |
+| Next-latent predictor | Causal transformer with a learned position embedding, three latent observations in its context, six layers, width 192, 16 attention heads of dimension 64, MLP width 2048 and dropout 0.1. The output goes through a separate 192→2048→192 BatchNorm/GELU MLP. In open loop only the newest prediction is fed back and the context slides. |
+| Action conditioning | Each raw action is a two-vector. Five **successive** raw actions form one ordered 10-vector per model step. Standardize the two action channels with upstream statistics before grouping. The action encoder uses a kernel-1 Conv1d and a SiLU MLP to produce a 192-vector. AdaLN-Zero uses that vector to modulate and gate the attention and MLP residuals in each predictor block. No privileged state enters the model. |
+| Objective | One-step teacher-forced latent MSE plus `λ × SIGReg`. SIGReg tests batch slices of encoded latents along 1,024 sampled unit directions against a standard normal using an Epps–Pulley characteristic-function statistic. The released training config uses 17 integration knots and `λ=0.09`. The paper describes `λ=0.1` as its general setting. Training updates the encoder and predictor together, including gradients through the target latents. No EMA, stop-gradient or image reconstruction loss. The image decoder in the paper is a separate visualization probe. |
+
+The paper describes roughly 15M parameters. The table uses the released PushT config for exact dimensions. Appendix D gives Two-Room a one-frame context, while its hosted config advertises `num_frames=3`. Cube and Reacher also advertise three. Record the actual inputs and loaded config for each release. PushT agrees across the paper and config. [Paper §3 and Appendix D](https://arxiv.org/html/2603.19312) · [PushT checkpoint config](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/config.json) · [Two-Room config](https://huggingface.co/quentinll/lewm-tworooms/blob/main/config.json) · [Cube config](https://huggingface.co/quentinll/lewm-cube/blob/main/config.json) · [Reacher config](https://huggingface.co/quentinll/lewm-reacher/blob/main/config.json) · [Model modules](https://raw.githubusercontent.com/lucas-maes/le-wm/main/module.py) · [Training config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/lewm.yaml)
+
+### Released assets
+
+| Environment | Official checkpoint (`weights.pt` + `config.json`) | Official dataset archive | Dataset scale in paper, Appendix E |
+|---|---|---|---|
+| PushT | [quentinll/lewm-pusht](https://huggingface.co/quentinll/lewm-pusht/tree/main), 72.3 MB | [`pusht_expert_train.h5.zst`](https://huggingface.co/datasets/quentinll/lewm-pusht/tree/main), 13.14 GB | DINO-WM expert set, 20,000 episodes, mean 196 steps (about 3.92M raw rows) |
+| Two-Room | [quentinll/lewm-tworooms](https://huggingface.co/quentinll/lewm-tworooms/tree/main), 72.3 MB | [`tworoom.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-tworooms/tree/main), 3.43 GB | Noisy door-then-goal heuristic, 10,000 episodes, mean 92 steps |
+| OGBench-Cube | [quentinll/lewm-cube](https://huggingface.co/quentinll/lewm-cube/tree/main), 72.3 MB | [`cube_single_expert.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-cube/tree/main), 46.18 GB | Single cube, heuristic collection, 10,000 × 200 steps |
+| Reacher | [quentinll/lewm-reacher](https://huggingface.co/quentinll/lewm-reacher/tree/main), 72.3 MB | [`reacher.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-reacher/tree/main), 23.75 GB | DeepMind Control, SAC collection, 10,000 × 200 steps |
+
+Compressed sizes come from the official Hub listings and tree metadata. Unpacked sizes for Two-Room, Cube and Reacher are **unverified**. The code also lists a legacy Drive bundle for benchmark baselines, but its current availability is **unverified**. [Official collection](https://huggingface.co/collections/quentinll/lewm) · [Release asset notes](https://github.com/lucas-maes/le-wm) · [Dataset descriptions](https://arxiv.org/html/2603.19312)
+
+### Loading, training and running the official baseline
+
+1. Use the pinned [source tarball](https://codeload.github.com/lucas-maes/le-wm/tar.gz/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac) in a separate environment. The upstream quickstart uses Python 3.10, `stable-worldmodel[train,env]`, and `stable-pretraining`. The inspected wheels of `stable-worldmodel==0.1.1` and `stable-pretraining==0.1.8` contain the needed loader, solver, LeWM classes and ViT factory. Try those versions with `stable-worldmodel[train,env,format]` for the full HDF5 run. Verify the Lance dependencies separately if using Lance. Reuse a matched CUDA Torch/torchvision installation if available. Pin `transformers==4.57.6` initially because a maintainer reports strict key compatibility with the released ViT weights and a key-name change in Transformers 5. Record all resolved versions before measuring. The exact installed combination is **unverified at runtime**. [Upstream quickstart](https://github.com/lucas-maes/le-wm) · [Stable World-Model wheel](https://pypi.org/project/stable-worldmodel/0.1.1/) · [Stable Pretraining wheel](https://pypi.org/project/stable-pretraining/) · [Dataset dependencies](https://galilai-group.github.io/stable-worldmodel/) · [Checkpoint compatibility issue](https://github.com/lucas-maes/le-wm/issues/95)
+2. Put the downloaded pair under `$STABLEWM_HOME/checkpoints/pusht/lewm/`. The inspected `eval.py` calls `swm.wm.utils.load_pretrained`, which builds from `config.json` and loads the state dict. Strictly load on CPU first. If the namespaced classes in the Hub config are missing in the chosen library, retain all kwargs and use the upstream issue's local target substitutions: `jepa.JEPA`, `module.ARPredictor`, `module.Embedder`, and `module.MLP` for both projectors. Record any substitution and check same-input parity if both implementations load. The older README's `_object.ckpt` conversion applies to the older loader. Check output shape `(B,T,192)`, finite latents, and one-step alignment before moving the model to GPU. Image conversion must scale bytes to `[0,1]` exactly once, then apply the pinned transform. [Checkpoint loader](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/wm/utils.py) · [Upstream eval](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py) · [Upstream compatibility recipe](https://github.com/lucas-maes/le-wm/issues/95)
+3. For full-data evaluation decompress the PushT **single-file** archive with `zstd -d pusht_expert_train.h5.zst -o pusht_expert_train.h5`. Use `tar --zstd -xf` for the other environments' tar archives. With the inspected HDF5 loader, place the PushT HDF5 under `$STABLEWM_HOME/datasets/` and run from the LeWM source root: `python eval.py --config-name=pusht.yaml policy=pusht/lewm`. The evaluator replays dataset start/goal pairs, uses the HDF5 action distribution to fit a `StandardScaler` after excluding NaN rows, and renders the simulator. Its `eval.num_eval` also sets `world.num_envs`. A 1–2 case smoke test can override `eval.num_eval=2`. Set `output.filename` distinctly and disable video in a memory/disk profiling harness. For the full comparison keep the exact 50-pair list fixed even if executing it in batches. [HDF5 loader](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/formats/hdf5.py) · [Upstream eval](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py) · [PushT eval config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/eval/pusht.yaml)
+4. The training entry point is `python train.py data=pusht`. At the inspected revision the YAML names `pusht_expert_train.lance`, while the download and evaluator use HDF5. Either pass `data.dataset.name=/absolute/path/pusht_expert_train.h5` via the format-dispatching loader or convert with `swm.data.convert(src, dest, dest_format='lance')` on external storage, then verify the first sample and action grouping. HDF5-override equivalence to the release training path is **unverified**. Code defaults include batch 128, BF16, AdamW `5e-5`, weight decay `1e-3`, a warmup/cosine schedule, a random 90/10 dataset split and up to 100 epochs. The paper reports 10 epochs on all four tasks. Set `trainer.max_epochs=10` explicitly for a paper-scale comparison, keep W&B off with `wandb.enabled=false` if desired, and record deviations. The training and evaluator derive their own action normalization. Retain the evaluator's `StandardScaler` contract for the released checkpoint. For new matched predictor comparisons, derive any new normalization from the fitting episodes and then freeze it. The new experiments below split at the episode level to protect against overlapping-window leakage. [Training entry point](https://raw.githubusercontent.com/lucas-maes/le-wm/main/train.py) · [PushT data config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/data/pusht.yaml) · [Training defaults](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/lewm.yaml) · [Normalization code](https://raw.githubusercontent.com/lucas-maes/le-wm/main/utils.py) · [Format conversion](https://galilai-group.github.io/stable-worldmodel/quick_start/)
+
+### Planning protocol and reported horizons
+
+At each replan, CEM samples 300 candidate action sequences, rolls them forward in the frozen model, scores terminal squared distance to the goal-image latent, and refits from the 30 lowest-cost candidates. PushT uses 30 iterations and initial variance 1. The paper uses 10 iterations on the other tasks. In the default PushT config, `horizon=5`, `receding_horizon=5`, and `action_block=5`, so MPC plans 25 raw controls and executes all 25 before replanning. A fresh observation resets rollout error at each replan. Standard eval uses 50 pairs at goal offset `d=25` and an execution budget of 50 raw controls. The simulator uses physical state to set the start/goal and score success. PushT success is reached when the combined Euclidean error of the four agent/block position coordinates is under 20 simulator pixels **and** the wrapped block angle error is under 20°. Report fraction of episodes succeeding within budget, elapsed time, and any change in task distribution or planner budget. [Paper §3.2 and Apps. D/F](https://arxiv.org/html/2603.19312) · [CEM config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/eval/solver/cem.yaml) · [Success implementation](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py)
+
+| Source and setting | Goal offset in raw steps | Execution budget | PushT success |
+|---|---:|---:|---|
+| LeWM v3 Fig. 6, standard | 25 | 50 | LeWM 96%, PLDM 78%, pixel DINO-WM 74%, DINO-WM+proprio 92%, random 2% |
+| Caselli et al., flat LeWM, best reported setting | 25 / 50 / 75 | 50 / 100 / 150 | 94.0 ± 2.0% / 52.7 ± 5.0% / 18.0 ± 2.0% |
+| Caselli et al., flat LeWM, longer open-loop planning inside MPC | 50 (`H=10`) / 75 (`H=10`) / 75 (`H=15`) | 100 / 150 / 150 | 22.0 ± 8.0% / 10.7 ± 1.2% / 3.3 ± 2.3% |
+| Caselli et al., best constrained hierarchical variants reported at each distance | 50 / 75 | 100 / 150 | 64.0% staged / 32.7% online |
+
+The long-distance study uses 50 pairs per seed over three seeds. Its best flat PushT settings use a five-latent-step planning horizon, including at `d=75`. `d` measures distance to the goal in the source demonstration. It differs from the planner's lookahead and from the uninterrupted forecast horizon below. The original paper's other standard LeWM results are Two-Room 87%, Reacher 86% and Cube 74%. Fast-LeWM separately reports lower open-loop latent error through 50 raw steps (10 model steps) and 96% PushT success under its standard setting. That supports testing a direct multi-step control later if the autoregressive rollout degrades. The original paper's roughly one-second planning result and Fast-LeWM's 33.7 seconds for its own 4090 LeWM CEM timing are setup-specific. Profile the exact local evaluator for budgeting. [LeWM Fig. 6 and Fig. 3](https://arxiv.org/pdf/2603.19312) · [Caselli et al., arXiv:2607.12547, §3 and Table 3](https://arxiv.org/html/2607.12547) · [Fast-LeWM, arXiv:2606.26217, Tables 1–2 and Fig. 3](https://arxiv.org/html/2606.26217)
+
+## 2. Local Diffusion Policy replay
+
+**Measured locally.** Read `data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr` with `venv/bin/python -I -B`. The virtualenv has NumPy and lacks `zarr`, so a read-only Python script parsed the Zarr v2 `.zarray` metadata and decoded every stored chunk with system `libblosc.so.1` into one bounded buffer per chunk. It checked decoded byte lengths, finite values, increasing episode ends and agreement between every array's first axis and the final episode end. The files total 31,010,783 bytes (31.0 MB, 29.6 MiB). Everything below refers to the actual unpacked replay.
+
+| Zarr array | Shape | dtype | Chunks | Meaning or observed range |
+|---|---|---|---|---|
+| `data/img` | `(25650, 96, 96, 3)` | `float32` | `(161, 96, 96, 3)` | Channels-last RGB, observed 65–255 on a 0–255 scale |
+| `data/state` | `(25650, 5)` | `float32` | `(161, 5)` | Agent `(x,y)`, T-block `(x,y,θ)` in simulator coordinates and radians |
+| `data/action` | `(25650, 2)` | `float32` | `(161, 2)` | Absolute target `(x,y)` in the original 512-coordinate control space, observed 12–511 |
+| `data/keypoint` | `(25650, 9, 2)` | `float32` | `(161, 9, 2)` | Nine 2D keypoints |
+| `data/n_contacts` | `(25650, 1)` | `float32` | `(161, 1)` | Observed 0–2, positive on 11,895 frames |
+| `meta/episode_ends` | `(206,)` | `int64` | `(208,)` | Exclusive cumulative ends, last end 25,650 |
+
+There are 206 episodes. Lengths are 49–246 raw frames, median 122, mean 124.51. Image data compresses heavily. Decoded RGB alone is 2.837 GB as stored float32, or 0.709 GB after converting to uint8. Casting or streaming individual chunks avoids holding every image in memory. There are no recorded velocity columns, rewards or full simulator snapshots among these arrays. The original Diffusion Policy loader also divides its stored images by 255. [Diffusion Policy project](https://diffusion-policy.cs.columbia.edu/) · [Image dataset loader](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/dataset/pusht_image_dataset.py) · [Original environment](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py)
+
+- **Image experiments are feasible.** Use the existing 96×96 pixels or downsample to 64×64 for a small encoder trained from scratch. With the official encoder, resize the existing 96×96 images to 224×224 using the pinned preprocessing and treat results as a transfer test. Upsampling cannot recover the original 224×224 detail. The dataset is suitable for probes, implementation checks and a small in-domain model on Diffusion Policy PushT. It has roughly 1% as many episodes and 0.65% as many raw frames as the LeWM training set, so it cannot establish a paper-scale reproduction.
+- **State experiments are feasible.** Train state dynamics on five coordinates with circular angle handling and short histories or backward differences for velocity. The contact label and keypoints support stratification and probes. Do not use labels from the forecast interval as predictor inputs. A simulator initialized only from these five logged coordinates omits velocities, solver history and other latent physics state. Match observation/action indexing and compare replayed versus recorded trajectories before interpreting a simulator reference.
+- **The releases differ in rendering, state, action and success definitions.** The official processed set has 224×224 image inputs in its reference workflow, relative two-axis controls, a seven-value state with agent velocity, and separate `proprio` and episode/step columns. The original Diffusion Policy environment uses absolute targets and scores block overlap with a fixed goal. The `swm` code uses a relative command with target `agent_position + 100 × action` and evaluates both agent and block against an episode-specific goal. Do not pass absolute targets straight to the checkpoint or standardize them as if they were relative commands. Reconstructing relative actions from recorded future positions can encode feedback through the very trajectory being predicted. Keep raw-Zarr dynamics comparisons in the native absolute-action interface, or collect actions directly in `swm/PushT-v1`. Use the raw replay independently for representation transfer probes. [LeWM data adapter](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/data/pusht.yaml) · [Official dataset rendering tutorial](https://galilai-group.github.io/stable-envs/tutorials/lewm/) · [Stable World-Model PushT](https://galilai-group.github.io/stable-worldmodel/envs/pusht/) · [Original control and overlap implementation](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py)
+
+## 3. Feasibility and compute choices
+
+The workspace showed **6.9 GiB free disk** and an RTX 3050 Laptop GPU with **4,096 MiB total VRAM and 3,272 MiB free** at inspection. `venv_gpu` already contains CUDA Torch and occupies about 5.4 GiB. Use a matched Torch/torchvision pair and budget the following disk amounts **in addition** to an existing usable Torch installation. A parallel CUDA installation can consume most of the current disk by itself. Archive sizes use decimal GB. VRAM and local disk estimates use GiB. Runtime and peak memory below are **planning estimates, unmeasured on this laptop**. GPU-hours are for one run on one GPU, excluding transfers and CPU preparation unless noted.
+
+| Workload | Incremental disk | Peak VRAM estimate | GPU-hours estimate | Feasibility on 4 GiB GPU / ~7 GiB disk |
+|---|---:|---:|---:|---|
+| Checkpoint load, 224px batch inference and local replay probes | 0.3–1.5 GiB with dependencies and streamed frames | 1–2.5 GiB with inference mode and 4–16 images per batch | 0.05–0.4 for up to 25,650 frames, plus CPU probes | Likely. CPU strict-load and batch-1 inference also work as an initial path subject to dependency compatibility. |
+| First matched diagnostic on the official 96-episode slice | Up to ~2.5 GiB with slice, weights, latent cache and existing Torch | 1–2.5 GiB with image minibatches | 0.03–0.25 | Likely. Store latents once and reuse them for all controls. |
+| Official CEM/MPC at standard budget, 50 evaluable cases | ~46 GB unpacked replay, 13.14 GB extra if keeping archive, plus runtime and video outputs | ~1.5–3.5 GiB with small environment batches and candidate chunking if needed. Default 50-environment peak is unmeasured. | 0.3–3 local with data mounted externally, depending on measured CEM and rendering speed | Checkpoint fits. Stock data path needs external storage. Preserve all 300 candidates and 30 rounds for a paper comparison. Shrinking the budget creates a smoke test. |
+| Fine-tune only a deterministic predictor on cached frozen latents, or train a small latent denoiser | 0.3–2 GiB on the slice or raw dataset. Full official FP16 latent cache alone is ~1.51 GB, before indices, actions and scratch. | 1.5–3 GiB at batch 16–64, potentially less for a smaller matched predictor | 0.05–0.5 per head for 1,000–5,000 updates on a slice. Official-scale cached-latent fit ~0.5–6 per head after encoding, subject to epochs and width. | Likely for slice plus one head at a time. No encoder gradients. Keep the action encoder frozen in the primary head-to-head comparison. |
+| Full pixel training on Diffusion Policy PushT, small 64–96px encoder and modest predictor | 0.2–1.5 GiB including local data, streamed frames and checkpoints | 1.5–3 GiB at batch 8–32, subject to architecture | 0.3–3 per seed for a 10-epoch pilot | Plausible on this machine. Useful as an explicitly smaller experiment on the established task. A state-only pilot is cheaper, about 0.02–0.3 GPU-hours or CPU, <0.2 GiB outputs. |
+| Full official LeWM joint training on PushT, paper-scale data | Plan for **65–75 GB** with HDF5 plus archive and working room. Use **100–150 GB** if materializing Lance alongside HDF5 and retaining intermediates. Lance footprint **unverified**. | Start with **24 GiB**, or **48 GiB** for activation and throughput headroom near the released 128×4 frame batch. Actual peak **unverified**. | **3–12 GPU-hours** for 10 epochs on a fast single 24–48 GiB GPU with adequate I/O. A hypothetical working laptop microbatch is roughly **20–100+ GPU-hours** and needs external storage. | Default workload does not fit this disk and is unlikely to fit the GPU near the released batch. A microbatch changes BatchNorm and the SIGReg sample distribution. Gradient accumulation alone does not restore either per-batch statistic. |
+
+Sizing assumptions: ~12,288 frames maximum for the slice, ~20–120 frames/s for checkpoint encoding, and ~0.1–0.35 s/step for the short predictor-fit estimate before validation. The full cache is `3.92M × 192 × 2 bytes`. Four stride-five observations span 20 raw controls in the upstream loader, leaving roughly 3.2M training clips per epoch with the reported average trajectory length and a 90% fitting fraction. The ten-epoch budget assumes roughly 0.75–3k windows/s on the larger GPU and 0.09–0.45k/s in the laptop scenario. The paper describes a single GPU and a few hours. These are explicit throughput scenarios rather than measured rates. At 50 cases and two replans per full-length case, 10–100 s per replan gives about 0.3–2.8 GPU-hours before rendering overhead. Time at least 10 steady-state batches or replans, record `max_memory_allocated` and `max_memory_reserved`, and substitute measured rates before committing a run. Cache one encoder pass per image. In CEM, precompute context/goal embeddings and evaluate candidate chunks with the same sampled actions, then rank all costs together. [Paper compute claim](https://arxiv.org/abs/2603.19312) · [Dataset clip indexing and action reshape](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/dataset.py) · [Published runtime comparison](https://arxiv.org/html/2606.26217)
+
+This machine is suitable for a frozen-checkpoint diagnostic and small predictor comparisons. Full official reproduction, multiple independent seeds and a simulator-backed diffusion/plan comparison have their own storage and GPU budgets. The hardware choice should follow the desired claim and statistical power.
+
+## 4. Decomposition protocol
+
+**Shared inputs and outputs.** Freeze one official encoder and its projector in eval mode. Cache those same 192-dimensional latents for all predictors, along with actions, episode IDs, original steps and evaluation-only physical labels. Use one chronological action block per five raw steps with exactly three history observations. The forecast made from frame `t` uses the outgoing commands `a[t:t+5]` and targets `z[t+5]`. Keep episode-level fitting, validation and test splits fixed across systems. Select hyperparameters on validation only. Evaluate open loop with the identical held-out context, recorded action sequence and starts at horizons `h={1,2,5,8,10,15}` model steps (`{5,10,25,40,50,75}` raw steps). Mark insufficient episode support and compare baselines on the same eligible starts. Add free-space, contact and moving-block strata. Report aggregate performance and episode counts for each stratum, plus circular angle error so wrap-around cannot dominate scores.
+
+### A. Representation and observation limits
+
+1. Fit a ridge probe and a small MLP to agent XY, block XY and `(sin θ, cos θ)` on **observed** latents. Probe agent velocity where logged, and fit a separate short-history probe for backward physical displacement and velocity. Measure absolute pose RMSE and wrapped angular error. On adjacent observed encodings measure future-versus-previous decoded displacement error against the measured displacement, with contact and moving-block windows reported independently. Compare to zero displacement, and report probe RMSE divided by the actual RMS five-step motion. A latent can encode coarse pose and still obscure the per-step motion dynamics need.
+2. Apply this same frozen probe to three streams: true future encodings, predicted encodings, and if available rendered physics-oracle snapshots. The true-encoding error is the observed-latent probe floor for that evaluator. Report it beside forecast error, along with the paired excess loss and uncertainty. Use raw labels as the physically observed reference. An independent state predictor or simple RGB-template diagnostic can test whether useful motion remains recoverable when a probe fails. Try both probe capacities before attributing failure to the representation. Unresolved occlusion, rendering aliasing or hidden velocities limit what any pixel-only head can recover. The paper's MLP correlations on PushT are .998, .999 and .990 for agent position, block position and block angle, respectively. Those are static probes, so they do not establish the motion floor. [LeWM Table 1](https://arxiv.org/html/2603.19312)
+
+### B. Deterministic prediction and autoregressive compounding
+
+1. Evaluate the frozen official LeWM predictor and, for the subsequent controlled study, fit a deterministic next-latent MSE head. For every held-out future step evaluate **teacher forcing** on its true last three latent observations and aligned actions. Then evaluate **free running** after the same true seed context using the same actions. Compare these at identical target times and starts. At step 1 their predictions must agree to numerical tolerance. Teacher forcing at a later step is an access-to-true-history control. Field failure with strong teacher forcing and good motion probes implicates compounding, while a failure already at step 1 points to one-step dynamics, action mismatch or missing state. A deterministic multi-step or direct-prefix head with a matched training budget is a later control for the autoregressive factorization. [Fast-LeWM open-loop comparison](https://arxiv.org/html/2606.26217)
+2. Include last-observation persistence, empirical horizon-specific climatology from independent fitting episodes, and an action-ablated predictor. Climatology draws endpoint latents or physical states from unrelated windows with the same lead time. For trajectory scores draw whole reference trajectories so time correlations remain intact. Use a fixed phase/starting-state-matched climatology as a stronger secondary baseline, fit using only training episodes. Give forecast skills against persistence and climatology separately using `1 − loss_model / loss_reference`. Use per-dimension latent MSE for point forecasts and physical errors decoded with the fixed probe. For a causal action check, branch the simulator from the same state under two precommitted action sequences and score the model's paired response. Action shuffling by itself can push inputs out of distribution, so report it as a secondary check.
+3. Score physically perfect forecasts using the realized held-out trajectory for logged actions and a validated, same-version simulator branch for proposed actions. The former supplies `E(real future frame)` and exact recorded physical targets. For counterfactual actions use deterministic replay from a saved full snapshot or reconstruct from seed and the complete action prefix, then validate same-action agreement before calling it an oracle. Matching five or seven logged positions/velocities alone does not validate a perfect model. In planning, compare simulator rollouts scored with the **same latent goal cost** to the learned rollout, then compare simulator rollouts scored with the **physical goal metric**. Use identical candidate sequences for ranking and separately compare MPC under equal search budgets. If the expert segment and physics planner cannot reach the goal under the selected budget, planning failure is inconclusive for latent dynamics.
+
+### C. Distribution learning and numerical sampling
+
+1. Keep the same cached latents, action encoder, contexts, train/validation/test episodes, target next-latent interface, comparable head capacity, training updates and seeds. Compare a deterministic MSE next-latent head with conditional diffusion over the next latent (or residual from the last latent). Both heads roll out autoregressively at first. Keep the published checkpoint as a third reference, since it was trained jointly with the encoder. Train the diffusion head with true context first and keep its weights fixed across samplers. Pre-register the noise schedule, parameterization and solver before runs. Use three training seeds for the eventual comparison.
+2. Use `M=16` members, the same keyed noise by case, member and model step, and identical held-out action paths. Sweep **denoiser function evaluations per transition** `K={1,2,4,8,16,32,64}`. Keep `M`, model horizon, and CEM sample/elite counts distinct from `K`. Use a nested grid over the same end times. Run teacher-forced single-step and whole free-running rollouts at every `K`. For a practical solver reference, compare `K=128` and `K=256` with fixed weights and matching noise. Accept a converged numerical reference only if their score changes by <1% of the corresponding climatology loss and their median paired terminal deviation is <1% of the RMS true one-step latent displacement. Otherwise report unresolved convergence. For a stochastic integrator use coupled Brownian increments with coarse increments equal to the sum of fine increments, or compare distributions with an explicit sampling-error analysis. A high-`K` solve tests integration of the *learned* score, not correctness of the score itself.
+3. Run an exact check on the same states' latent dimensions and conditioning interface with a separately specified Gaussian residual law `X₀|c ~ N(μ(c), Σ)`. For a variance-preserving noising law `Xτ=ατ X₀+στ ε`, the exact score is `−(ατ²Σ+στ²I)⁻¹(x−ατ μ)`. Start at the analytically correct terminal Gaussian and compare the production sampler against exact-law draws and moments at the endpoint. For a coupled deterministic probability-flow path use the symmetric covariance square-root maps for each time in this Gaussian case. In a deterministic replay sanity check, a known clean future latent also supplies the exact forward-noising or denoising target. These checks isolate schedule, time indexing and integrator error. The true conditional PushT visual latent law is **unknown**. No exact PushT latent sampler is asserted.
+4. Report ensemble-mean MSE, decoded state errors, ensemble spread and calibration, one-step/terminal energy score and a trajectory energy score on the whole predicted sequence. Use `ES = mean_m ||x_m−y|| − [2M(M−1)]⁻¹ Σ_{m≠n} ||x_m−x_n||`, including all pairs. A deterministic point forecast has ES equal to mean Euclidean distance to its target. Report skill versus fixed climatology and persistence, plus paired episode-bootstrap intervals. Avoid best-of-ensemble scoring as the primary metric. For closed-loop stochastic planning fix the same terminal objective, for example the mean of sample terminal costs, and compare both at equal CEM candidate budget and under a separate matched function-evaluation or wall-clock budget. Report total denoiser calls and latency alongside success.
+
+| Observed pattern after the competence gate | Working interpretation | Discriminating follow-up |
+|---|---|---|
+| True-latent pose and motion probes miss the needed signal | Representation, observation or probe limitation | Compare stronger probe and direct state/history or matched-render pixel controls. |
+| True-latent probes are good, teacher-forced dynamics already miss motion | One-step dynamics or action conditioning | Check emulator replay and timestamps, then test state oracle and matched action interventions. |
+| Teacher forcing has skill, free running degrades with horizon for both heads | Feedback compounding or departure from training support | Reinsert ground-truth context at fixed intervals and test a direct multi-step head. |
+| Low `K` fails, high `K` recovers with the same trained head and exact-law checks pass | Discretization contributes materially at low `K` | Confirm convergence of forecast skill and report compute needed for parity. |
+| Converged high `K` has weak teacher-forced skill, while the matched deterministic head works | Conditional distribution learning or its objective is the leading suspect | Run exact-score and overfit checks, inspect spread/calibration and verify capacity matching. |
+| Forecasts retain skill, but learned-CEM plans fail in the simulator | Search or goal cost may be exploiting residual errors | Compare exact-simulator candidate ranks with latent and physical objectives under a common budget. |
+
+These patterns can coexist. The previous bouncing-ball gate had strong static probes and still found negative long-horizon skill. Require the deterministic PushT reference to beat trivial forecasts at the claim horizon before attributing changes there to diffusion sampling. [Local competence-gate record](gate18.md)
+
+## 5. First experiment — frozen-checkpoint competence gate
+
+**Preregistration recorded before inference or training.** Ask whether released LeWM on its native PushT action/observation interface can represent physical motion and improve forecasts over trivial references through 10 latent transitions. Run only frozen inference and closed-form CPU ridge probes. No CEM, fine-tuning, diffusion training or sampler comparison in this experiment. The exploratory reason to look past five model steps is the previous toy's loss of skill and the published gap between short and long PushT control. This is a predeclared diagnostic threshold, independent of those reported control success rates.
+
+1. **Input.** Use pinned released weights and an official PushT slice as specified in §6. Retain native RGB, actions and physical labels. Use official transforms and the full source action-scoring statistics exported with the slice. Freeze all model parameters and normalization. Record source provenance and original episode IDs. The archive is named `train` and published checkpoint-to-episode membership is **unverified**. Call this a reference-distribution diagnostic with episodes held out from probe fitting. Any claim about checkpoint generalization requires an independently collected, same-version simulator test with disjoint seeds.
+2. **Split and starts.** Restrict source episodes to at least 86 contiguous frames. Use NumPy PCG64 seed `1901` to permute sorted eligible episode IDs, take the first 96, and allocate 48/16/32 episodes to probe fit/validation/test in that order. Use a seeded uniform crop of length `min(128, episode_length)` per episode. Within each crop score up to eight distinct valid anchors selected uniformly without replacement, using seed `1902` and iterating in split-manifest order. A valid anchor has observations at `t−10,t−5,t` and a target at `t+75` in the same crop. All reported horizons share these anchor sets. Flag block-motion anchors with either at least 5 px block translation or 5° wrapped rotation over the scored five-step transition. Report static and moving results. For the motion strata considered by the decision, require at least 12 independent test episodes with eligible moving anchors. Below that count the corresponding decision is inconclusive.
+3. **Implementation checks.** Require strict checkpoint load, RGB orientation/range checks, exact recovery of the official action-block ordering on an upstream example, and finite embeddings. Inspect a few source `pixels/state/action` rows to check timestamps, units and continuity. Check that teacher-forced and free-running `h=1` agree in FP32 (`atol=1e-5`, `rtol=1e-4`). Measure held-out probe floors on the observed latents. Fit ridge from observation latents to agent and block XY and the two circular angle components. Use every fifth frame in fitting episodes, z-score design columns using fitting data, and choose L2 regularization from `{0.01,0.1,1,10}` on the validation split using the physical loss below. Keep the fitted probe fixed for forecasts. Record a representation-only comparison on the raw Diffusion Policy replay separately if desired. Never use raw Diffusion Policy Zarr results for this gate.
+4. **Metrics and controls.** Use the official deterministic predictor under both contexts, last-latent persistence, and horizon-specific climatology. Draw 16 independent fitting-episode endpoint latents at each horizon with fixed seed `1903`, average all their squared errors for the climatology reference, and reuse the same reference across models. Report latent MSE and physical loss `[(agent XY squared error + block XY squared error)/20² + (wrapped angle error/(π/9))²]`. For physical persistence and climatology decode held/independent reference latents with the same probe. Also report true-state persistence and the probe error on true future frames. Define a physical motion loss on observed latent pairs using the same weights for the block's five-step displacement and rotation, and compare against zero motion. Use skill as defined in §4 and compute two-sided 95% percentile intervals with 2,000 paired episode-bootstrap replicates (seed `1904`). Average windows within each episode before averaging episodes. Publish denominators and the per-horizon scores even when the gate fails.
+
+| Gate | Criterion fixed in advance |
+|---|---|
+| Input and sample validity | All implementation checks pass, all 32 test episodes have valid anchors, and the motion strata for gating have at least 12 independent episodes. Failed compatibility, padding, alignment, or support yields **inconclusive**, with the specific failure recorded. |
+| Usable representation | On true encoded test images, RMS agent XY and block XY position errors are each ≤10 simulator px and block orientation RMSE is ≤10°. On moving-block five-step transitions, decoded block motion skill is ≥+10% versus zero motion, with a 95% lower bound above zero. |
+| One-step competence | Teacher-forced `h=1` latent and decoded physical loss each improve by ≥10% over both persistence and climatology. On moving-block anchors physical skill versus persistence is positive. |
+| Autoregressive competence | At both `h=5` and `h=10`, free-running latent and decoded physical skill are ≥+10% versus **each** reference, with paired 95% lower bounds above zero. On moving-block anchors at `h=5` and `h=10`, decoded block-only skill against persistence is positive. `h=8` and `h=15` are diagnostics. A scientific claim at `h=15` additionally requires the same competence thresholds and support at `h=15`. |
+
+**Decision.** If all gates pass, start the controlled deterministic-versus-diffusion study through `h=10`. If the data checks pass and the motion probe fails, run the stronger probe and same-render control before changing predictor or sampler. If the representation and one-step checks pass but the free-running checks fail, record where skill is lost and test the deterministic direct-prefix or periodic-context-refresh control before making a long-horizon sampler claim. If a gate reaches its point threshold but misses its confidence requirement, record it as inconclusive for the affected horizon and collect independent native episodes under the same frozen protocol. A separate online replication can follow using the pinned CEM budget and paired random/expert controls. Compare the standard 50-case success rate to the paper's 96% under the same setting. Use a binomial interval for independent cases and an episode-clustered interval if sampled starts repeat a source episode.
+
+## 6. Exact download request
+
+**Required now.** Download only the two files [`weights.pt`](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/weights.pt) and [`config.json`](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/config.json) from the `quentinll/lewm-pusht` **model** repo at revision `22b330c28c27ead4bfd1888615af1340e3fe9052`. Put them in `$STABLEWM_HOME/checkpoints/pusht/lewm/`. The weights are **72,290,721 bytes** and the config is **1,313 bytes**. Verify the weight SHA-256 `48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607`. The pinned source is available as a small [LeWM code tarball](https://codeload.github.com/lucas-maes/le-wm/tar.gz/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac). [Hub CLI reference](https://huggingface.co/docs/huggingface_hub/guides/cli) · [Hub checkpoint file metadata](https://huggingface.co/api/models/quentinll/lewm-pusht/tree/22b330c28c27ead4bfd1888615af1340e3fe9052)
+
+```sh
+hf download quentinll/lewm-pusht weights.pt config.json \
+  --revision 22b330c28c27ead4bfd1888615af1340e3fe9052 \
+  --local-dir "$STABLEWM_HOME/checkpoints/pusht/lewm"
+```
+
+**For the preregistered matched run.** On a machine or external drive with at least **65–75 GB free**, download only [`pusht_expert_train.h5.zst`](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) from the `quentinll/lewm-pusht` **dataset** repo. It is **13,136,247,974 bytes** and has SHA-256 `7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318`. Decompress to `pusht_expert_train.h5` on that drive. Provide the resulting HDF5 by mounted path, or export a single `pusht_lewm_gate_slice.h5` with the 96 ID-preserving episode crops from §5 and a small JSON manifest. Preserve the original 224px RGB values, relative actions, original episode and step IDs, lengths, `state` and `proprio`, and contact labels if present. The manifest contains the source revision/checksum, crop bounds, splits, valid-action count and the two per-channel `StandardScaler` means and scales computed over the original ungrouped full-source actions after dropping nonfinite rows. Preserve the HDF5 schema needed by the loader, or record an explicit mapping if exporting a simple diagnostic schema. At 96×128 frames maximum, RGB alone is ≤1.85 GB uncompressed in uint8. Budget about **2 GB** for a byte-preserving uint8 slice plus a small manifest. No official standalone slice or action-stat file was verified. The slice is an export from the official archive. [Official dataset file](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) · [Official evaluator's stats procedure](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py)
+
+```sh
+hf download quentinll/lewm-pusht pusht_expert_train.h5.zst \
+  --repo-type dataset --local-dir "$LEWM_EXTERNAL_DATA"
+zstd -d "$LEWM_EXTERNAL_DATA/pusht_expert_train.h5.zst" \
+  -o "$LEWM_EXTERNAL_DATA/pusht_expert_train.h5"
+```
+
+The official weights plus the local Zarr suffice for a representation transfer smoke test while the matched replay is being obtained. Another low-disk option is to collect official-simulator rollouts with logged relative actions and a separate calibration split. Results using a newly fitted action scaler should be marked as a fresh-distribution sensitivity test. For full reproduction retain the complete PushT HDF5 on the external drive or compute host and budget the larger GPU indicated above. The local Diffusion Policy dataset is already present. The other environments and the baseline bundle are optional separate experiments.
+
+**Evidence status.** Local Zarr decoding and machine inventory were executed. Upstream paper, source and asset metadata were checked. Checkpoint loading, simulator rollouts, training and timing estimates await execution. The verification and preregistration fit in this document and require no additional repo artifacts.
+# Gate 20 — LeWM representation transfer on Diffusion Policy PushT
+
+**FAILED (agent XY).** The best registered agent-position probe reached 14.89 simulator px RMSE against a 10 px threshold. Block XY and orientation both passed. The verdict applies to static decoding on the local Diffusion Policy replay.
+
+## Protocol
+
+The local checkpoint SHA-256 matches the release (`48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607`). Reconstruct the full checkpoint on CPU with the `b698c70` checkout's `JEPA`, `ARPredictor`, `Embedder` and two `MLP` heads, and construct the HF ViT directly in place of the stable-pretraining factory. Use the earlier Brief 19a Blosc chunk decoder. Scale RGB by 255, apply ImageNet normalization and bilinearly resize from 96×96 to 224×224 with `align_corners=False` and antialiasing enabled. Save the frozen CLS-projector outputs in FP16, with FP32 forward inference. Proceed to the probes only after strict loading and finite-output checks. [ViT factory](https://github.com/galilai-group/stable-pretraining/blob/v0.1.8/stable_pretraining/backbone/utils.py#L56-L148) · [ImageNet constants](https://github.com/galilai-group/stable-pretraining/blob/v0.1.8/stable_pretraining/data/dataset_stats.py#L8) · [Resize transform](https://github.com/galilai-group/stable-pretraining/blob/v0.1.8/stable_pretraining/data/transforms.py#L548-L567)
+
+The transfer uses the Diffusion Policy replay's 96×96 renderer and absolute 512-space action targets. The official PushT workflow uses 224×224 inputs and relative commands grouped in blocks of five. This experiment feeds the encoder RGB alone. Its targets are labels from the original replay, and its scope is static transfer.
+
+The PCG64 seed 2001 permutes the 206 zero-indexed episodes into 144 fit, 31 validation and 31 test episodes. Use every frame in its assigned split. Standardize inputs using fit frames. Fit a joint six-output ridge with an unpenalized intercept and pick alpha from `{0.01, 0.1, 1, 10}` on validation with the plan's physical loss. Fit one two-hidden-layer 256-unit GELU MLP on the same frames with standardized targets, AdamW and a cosine learning rate from `1e-3` to `1e-5` over 160 epochs. Choose its epoch using the same validation loss. The fit-mean reference uses the two XY means and the circular mean of theta. XY RMSE is the root mean squared Euclidean error per frame in simulator pixels. Angle RMSE uses `atan2(sin, cos)` and residuals wrapped onto ±180°. Apply each gate threshold (10 px, 10 px and 10°) to the smaller test error from the registered ridge and MLP. Report both models in full.
+
+For the distance reference, draw 2,000 random fit frames without replacement with PCG64 seed 2002. Compare other fit frames with test frames against the same bank, using raw Euclidean distance in latent space. Report per-dimension population standard deviations and the effective rank from the entropy of the normalized covariance eigenvalues. If a registered target fails, fit one stronger 3×512 GELU probe using the same splits and optimizer schedule stretched to 240 epochs, and compare latent 1-NN pose errors with random draws from the same local-render bank. The controls are diagnostic and leave the registered decision intact.
+
+## Strict checkpoint load
+
+Strict CPU load matched all 303 tensors with zero missing or unexpected keys and zero state-dict renames. The 18,042,672 saved values include 18,034,478 model parameters and 8,194 buffer values. The Hub `LeWM` and `Predictor` config targets map to checkout classes `JEPA` and `ARPredictor`. `Embedder` and both `MLP` heads also use the checkout source. The HF ViT uses 14-pixel patches, width 192, 12 layers, three heads and no pooler or mask token. All modules were frozen and in eval mode, including both BatchNorm heads. Versions were PyTorch 2.15.0+cu132, Transformers 4.57.6, einops 0.8.2 and NumPy 2.5.5.
+
+## Replay encoding
+
+Encoded all 25,650 RGB frames into finite 192-dimensional latents in 95.6 s on NVIDIA GeForce RTX 3050 Laptop GPU. The decoded RGB range was 65–255. The projector's BatchNorm mean, variance and batch counter were unchanged. The external FP16 cache is `/home/paprika/ext_repos/lewm_cache/gate20_pusht_latents_fp16.npy` (9,849,728 bytes). Minimum observed free space during encoding was 6.54 GiB.
+
+## Registered probes
+
+Split sizes were fit 144 episodes / 17,816 frames, val 31 episodes / 3,618 frames, test 31 episodes / 4,216 frames.
+
+| Model | Agent XY RMSE (px) | Block XY RMSE (px) | Block orientation RMSE (°) |
+|---|---:|---:|---:|
+| Fit mean | 140.119 | 96.658 | 64.434 |
+| Ridge (alpha 10) | 26.599 | 14.678 | 10.139 |
+| MLP (epoch 46) | 14.888 | 9.184 | 9.070 |
+
+## Latent reference
+
+Across all 25,650 frames, effective rank was 89.68/192. The 192 population standard deviations were 0.7390–1.1617 (median 0.9993). The JSON lists all dimensions.
+
+| Query against the 2,000 fit-frame bank | Frames | Mean | Std | P05 | P50 | P95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fit frames outside the bank | 15,816 | 3.8598 | 2.5967 | 0.6861 | 3.3167 | 8.8541 |
+| Test frames from disjoint episodes | 4,216 | 8.0083 | 3.2522 | 3.0504 | 7.7810 | 13.7836 |
+
+Use the test row as the real-latent distance reference for a bank built from different episodes. The fit query excludes the bank frames themselves and can still contain temporally adjacent frames from the same episode.
+
+## Failure controls
+
+| Control | Agent XY RMSE (px) | Block XY RMSE (px) | Block orientation RMSE (°) |
+|---|---:|---:|---:|
+| Stronger MLP (epoch 183) | 10.715 | 8.235 | 8.561 |
+| Same-render latent 1-NN | 62.549 | 30.959 | 33.219 |
+| Random frame from the same bank | 200.528 | 134.829 | 80.716 |
+
+The stronger probe reduced agent-position error to 10.71 px, still above the gate. The latent neighbor was within both block thresholds on 37.4% of test frames. Random bank frames met both thresholds on 0.9%, showing that the embeddings carry block pose information within the local render distribution.
+
+## Reproduction and verification
+
+The MLPs used PyTorch seed 2001, shuffled batches of 512, and weight decay `1e-4`. The same-render control used PCG64 seed 2003 to draw one random bank frame per test frame. The result JSONs in `results/` record episode membership, probe selection, latent statistics, controls and the verdict.
+
+An independent check reconstructed the episode split, ridge fit, mean baseline and covariance spectrum. It also re-encoded five replay frames on CPU, including both sides of an image-chunk boundary and the final frame. Their maximum absolute difference from the CUDA FP16 cache was 0.00168.
+
+Run from the repository root with `OPENBLAS_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate20.py`. The `analyze` stage reuses the completed external cache.
+
+ succeeded in 0ms:
+exec
+/usr/bin/zsh -lc 'curl -fsSIL --connect-timeout 10 --max-time 20 https://huggingface.co' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '/"'^## 4'"\\./,/"'^## 5'"\\./p' docs/codex/lewm_plan.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+content-length: 179345
+date: Sun, 06 Dec 2026 21:37:15 GMT
+etag: W/"2bc91-cZmco7BfE2r/hmVHfZfUHbznRDE"
+x-powered-by: huggingface-moon
+x-request-id: Root=1-6b15d58b-43d62aaa70a3e71a7a29a0e1
+cross-origin-opener-policy: same-origin
+referrer-policy: strict-origin-when-cross-origin
+link: </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json"
+link: </.well-known/ard.json>; rel="ard"; type="application/ld+json"
+link: </.well-known/api-catalog>; rel="api-catalog"
+x-frame-options: DENY
+x-cache: Hit from cloudfront
+via: 1.1 99a27566b165c20c00e85ef68ef2d67c.cloudfront.net (CloudFront)
+x-amz-cf-pop: DEL51-P7
+alt-svc: h3=":443"; ma=86400
+x-amz-cf-id: Hb4KdCRUHBl440AKno5NazfF_JNLUbHo0JTEcjViCUTJ0QyFHhZxFg==
+age: 2
+strict-transport-security: max-age=31536000
+
+
+ succeeded in 0ms:
+## 4. Decomposition protocol
+
+**Shared inputs and outputs.** Freeze one official encoder and its projector in eval mode. Cache those same 192-dimensional latents for all predictors, along with actions, episode IDs, original steps and evaluation-only physical labels. Use one chronological action block per five raw steps with exactly three history observations. The forecast made from frame `t` uses the outgoing commands `a[t:t+5]` and targets `z[t+5]`. Keep episode-level fitting, validation and test splits fixed across systems. Select hyperparameters on validation only. Evaluate open loop with the identical held-out context, recorded action sequence and starts at horizons `h={1,2,5,8,10,15}` model steps (`{5,10,25,40,50,75}` raw steps). Mark insufficient episode support and compare baselines on the same eligible starts. Add free-space, contact and moving-block strata. Report aggregate performance and episode counts for each stratum, plus circular angle error so wrap-around cannot dominate scores.
+
+### A. Representation and observation limits
+
+1. Fit a ridge probe and a small MLP to agent XY, block XY and `(sin θ, cos θ)` on **observed** latents. Probe agent velocity where logged, and fit a separate short-history probe for backward physical displacement and velocity. Measure absolute pose RMSE and wrapped angular error. On adjacent observed encodings measure future-versus-previous decoded displacement error against the measured displacement, with contact and moving-block windows reported independently. Compare to zero displacement, and report probe RMSE divided by the actual RMS five-step motion. A latent can encode coarse pose and still obscure the per-step motion dynamics need.
+2. Apply this same frozen probe to three streams: true future encodings, predicted encodings, and if available rendered physics-oracle snapshots. The true-encoding error is the observed-latent probe floor for that evaluator. Report it beside forecast error, along with the paired excess loss and uncertainty. Use raw labels as the physically observed reference. An independent state predictor or simple RGB-template diagnostic can test whether useful motion remains recoverable when a probe fails. Try both probe capacities before attributing failure to the representation. Unresolved occlusion, rendering aliasing or hidden velocities limit what any pixel-only head can recover. The paper's MLP correlations on PushT are .998, .999 and .990 for agent position, block position and block angle, respectively. Those are static probes, so they do not establish the motion floor. [LeWM Table 1](https://arxiv.org/html/2603.19312)
+
+### B. Deterministic prediction and autoregressive compounding
+
+1. Evaluate the frozen official LeWM predictor and, for the subsequent controlled study, fit a deterministic next-latent MSE head. For every held-out future step evaluate **teacher forcing** on its true last three latent observations and aligned actions. Then evaluate **free running** after the same true seed context using the same actions. Compare these at identical target times and starts. At step 1 their predictions must agree to numerical tolerance. Teacher forcing at a later step is an access-to-true-history control. Field failure with strong teacher forcing and good motion probes implicates compounding, while a failure already at step 1 points to one-step dynamics, action mismatch or missing state. A deterministic multi-step or direct-prefix head with a matched training budget is a later control for the autoregressive factorization. [Fast-LeWM open-loop comparison](https://arxiv.org/html/2606.26217)
+2. Include last-observation persistence, empirical horizon-specific climatology from independent fitting episodes, and an action-ablated predictor. Climatology draws endpoint latents or physical states from unrelated windows with the same lead time. For trajectory scores draw whole reference trajectories so time correlations remain intact. Use a fixed phase/starting-state-matched climatology as a stronger secondary baseline, fit using only training episodes. Give forecast skills against persistence and climatology separately using `1 − loss_model / loss_reference`. Use per-dimension latent MSE for point forecasts and physical errors decoded with the fixed probe. For a causal action check, branch the simulator from the same state under two precommitted action sequences and score the model's paired response. Action shuffling by itself can push inputs out of distribution, so report it as a secondary check.
+3. Score physically perfect forecasts using the realized held-out trajectory for logged actions and a validated, same-version simulator branch for proposed actions. The former supplies `E(real future frame)` and exact recorded physical targets. For counterfactual actions use deterministic replay from a saved full snapshot or reconstruct from seed and the complete action prefix, then validate same-action agreement before calling it an oracle. Matching five or seven logged positions/velocities alone does not validate a perfect model. In planning, compare simulator rollouts scored with the **same latent goal cost** to the learned rollout, then compare simulator rollouts scored with the **physical goal metric**. Use identical candidate sequences for ranking and separately compare MPC under equal search budgets. If the expert segment and physics planner cannot reach the goal under the selected budget, planning failure is inconclusive for latent dynamics.
+
+### C. Distribution learning and numerical sampling
+
+1. Keep the same cached latents, action encoder, contexts, train/validation/test episodes, target next-latent interface, comparable head capacity, training updates and seeds. Compare a deterministic MSE next-latent head with conditional diffusion over the next latent (or residual from the last latent). Both heads roll out autoregressively at first. Keep the published checkpoint as a third reference, since it was trained jointly with the encoder. Train the diffusion head with true context first and keep its weights fixed across samplers. Pre-register the noise schedule, parameterization and solver before runs. Use three training seeds for the eventual comparison.
+2. Use `M=16` members, the same keyed noise by case, member and model step, and identical held-out action paths. Sweep **denoiser function evaluations per transition** `K={1,2,4,8,16,32,64}`. Keep `M`, model horizon, and CEM sample/elite counts distinct from `K`. Use a nested grid over the same end times. Run teacher-forced single-step and whole free-running rollouts at every `K`. For a practical solver reference, compare `K=128` and `K=256` with fixed weights and matching noise. Accept a converged numerical reference only if their score changes by <1% of the corresponding climatology loss and their median paired terminal deviation is <1% of the RMS true one-step latent displacement. Otherwise report unresolved convergence. For a stochastic integrator use coupled Brownian increments with coarse increments equal to the sum of fine increments, or compare distributions with an explicit sampling-error analysis. A high-`K` solve tests integration of the *learned* score, not correctness of the score itself.
+3. Run an exact check on the same states' latent dimensions and conditioning interface with a separately specified Gaussian residual law `X₀|c ~ N(μ(c), Σ)`. For a variance-preserving noising law `Xτ=ατ X₀+στ ε`, the exact score is `−(ατ²Σ+στ²I)⁻¹(x−ατ μ)`. Start at the analytically correct terminal Gaussian and compare the production sampler against exact-law draws and moments at the endpoint. For a coupled deterministic probability-flow path use the symmetric covariance square-root maps for each time in this Gaussian case. In a deterministic replay sanity check, a known clean future latent also supplies the exact forward-noising or denoising target. These checks isolate schedule, time indexing and integrator error. The true conditional PushT visual latent law is **unknown**. No exact PushT latent sampler is asserted.
+4. Report ensemble-mean MSE, decoded state errors, ensemble spread and calibration, one-step/terminal energy score and a trajectory energy score on the whole predicted sequence. Use `ES = mean_m ||x_m−y|| − [2M(M−1)]⁻¹ Σ_{m≠n} ||x_m−x_n||`, including all pairs. A deterministic point forecast has ES equal to mean Euclidean distance to its target. Report skill versus fixed climatology and persistence, plus paired episode-bootstrap intervals. Avoid best-of-ensemble scoring as the primary metric. For closed-loop stochastic planning fix the same terminal objective, for example the mean of sample terminal costs, and compare both at equal CEM candidate budget and under a separate matched function-evaluation or wall-clock budget. Report total denoiser calls and latency alongside success.
+
+| Observed pattern after the competence gate | Working interpretation | Discriminating follow-up |
+|---|---|---|
+| True-latent pose and motion probes miss the needed signal | Representation, observation or probe limitation | Compare stronger probe and direct state/history or matched-render pixel controls. |
+| True-latent probes are good, teacher-forced dynamics already miss motion | One-step dynamics or action conditioning | Check emulator replay and timestamps, then test state oracle and matched action interventions. |
+| Teacher forcing has skill, free running degrades with horizon for both heads | Feedback compounding or departure from training support | Reinsert ground-truth context at fixed intervals and test a direct multi-step head. |
+| Low `K` fails, high `K` recovers with the same trained head and exact-law checks pass | Discretization contributes materially at low `K` | Confirm convergence of forecast skill and report compute needed for parity. |
+| Converged high `K` has weak teacher-forced skill, while the matched deterministic head works | Conditional distribution learning or its objective is the leading suspect | Run exact-score and overfit checks, inspect spread/calibration and verify capacity matching. |
+| Forecasts retain skill, but learned-CEM plans fail in the simulator | Search or goal cost may be exploiting residual errors | Compare exact-simulator candidate ranks with latent and physical objectives under a common budget. |
+
+These patterns can coexist. The previous bouncing-ball gate had strong static probes and still found negative long-horizon skill. Require the deterministic PushT reference to beat trivial forecasts at the claim horizon before attributing changes there to diffusion sampling. [Local competence-gate record](gate18.md)
+
+## 5. First experiment — frozen-checkpoint competence gate
+
+codex
+The shell reached Hugging Face. I’ll verify the mirror’s metadata and use the ponytail and research-to-resolution skills to keep the implementation focused and the registered thresholds fixed.
+exec
+/usr/bin/zsh -lc 'cat /home/paprika/.codex/skills/ponytail/SKILL.md /home/paprika/.codex/skills/research-to-resolution/SKILL.md' in /home/paprika/jepresearch
+web search: 
+exec
+/usr/bin/zsh -lc 'curl -fsSL --max-time 20 https://huggingface.co/api/datasets/fracapuano/lewm-pusht
+curl -fsSL --max-time 20 https://huggingface.co/datasets/fracapuano/lewm-pusht/raw/main/README.md
+df -h . /home/paprika/ext_repos /tmp
+ls -la /home/paprika/ext_repos' in /home/paprika/jepresearch
+ succeeded in 0ms:
+---
+name: ponytail
+description: >
+  Lazy senior dev mode: the smallest change that fully solves the task, and a
+  reply a busy human understands in one read. Use on any coding task (writing,
+  fixing, refactoring, reviewing, choosing dependencies) and when the user says
+  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
+  over-engineering or bloat. Levels: lite, full (default), ultra.
+argument-hint: "[lite|full|ultra]"
+license: MIT
+---
+
+# Ponytail
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Levels
+
+| Level | Behavior |
+|-------|----------|
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
+| **full** | The rules above. Default. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+---
+name: research-to-resolution
+description: Carry a difficult research or engineering objective from problem modeling through competing hypotheses, reproducible experiments, implementation, and independent acceptance. Use for sustained investigations, uncertain architecture decisions, and resuming a recorded research project.
+---
+
+# Research to resolution
+
+The coordinator owns the deliverable. Work in the user's project. Keep the package read-only during research. In the commands below, SKILL denotes this skill directory. Use Python 3. Read [the ledger guide](references/ledger.md) for contract, record and evidence formats and [the orchestration guide](references/orchestration.md) for executable admission, budget and commitment gates.
+
+1. **Start or resume.** Look for `.research/state.sqlite3`. On resume run `ledger.py resume` and `flow.py status` using the installed scripts with `--project PATH` before the command. Check saved evidence against current code, data and environment. Reconcile interrupted workers and their outputs before retrying. On a new job preserve the request verbatim, enumerate mandatory requirements with independent acceptance methods, classify inferred requirements, and state constraints and exclusions. Initialize the ledger and configure the flow before exploration. Preserve the sealed contract. A material change requires the user's authorization and a linked successor contract with the original and change authorization retained.
+2. **Model the problem.** Record the mechanism, state, information, symmetries, constraints, unknowns, ideal behavior, final scale and failures of existing approaches. Derive requirements before naming architectures. Preserve a falsifiable model. Predefine evaluation independent of implementation. See [discovery methods](references/discovery.md).
+3. **Select depth and budget.** Standard uses a bounded comparison and a direct acceptance check. Deep uses independent alternatives, counterexamples and discriminating experiments over multiple productive cycles. Frontier adds cross-domain transfer, forward/backward dependency analysis, scoped prior art, synthesis and sustained falsification. Select by uncertainty and cost of error. Inspect available compute and storage and honor explicit limits. Use [adaptive allocation](references/allocation.md) before dispatch and on phase changes.
+4. **Run a discovery cycle.** Read verified foundations and the exact next action. Choose the uncertainty most likely to change an important decision. Admit only a requirement-linked branch with a cheap discriminating test and a stop rule. Create its dynamic brief, critique it, and reserve budget. Where useful, delegate genuinely independent briefs using installed `rtr_*` roles. For consequential choices, run a [perspective-based independent wave](references/independent-discovery.md). Send only the start packet to each fresh investigator and freeze proposals before exchange. If the current interface lacks a role selector, supply its [role file](custom-agents/) in the brief. When delegation is unavailable, execute the same packet sequentially, record that fact, and use a fresh external check for verification. Exchange findings after separate proposals are frozen. Register results, including failures, then settle usage. Record validated outputs, invalidate unsupported dependencies and update the frontier before the next cycle.
+5. **Commit and implement.** Use the flow gate before expensive implementation. Use [mechanism profiles and verified comparisons](references/mechanisms.md) for the strongest alternative. Record uncertainty, lineage and exceptions explicitly. Test vulnerable assumptions and document target-scale feasibility. If evidence is insufficient, run a bounded prototype. On commitment follow [engineering and acceptance](references/engineering.md) and build the complete system through its real entry point. Record every defect when discovered, including those that surface during another fix. Reopen a decision only with material evidence.
+6. **Verify and stop honestly.** Independently exercise the original acceptance procedures. Resolve defects and replay regression checks. Run ledger validation, review the evidence and the flow status, record the exact next action and finish with success, partial, blocked or inconclusive. Use the report to communicate findings, evidence, outstanding obstacles and highest-value next direction. Continue recoverable work within budget. A saved project can resume in another session. Active execution requires a running Codex session.
+
+Use only available, authorized tools, targets, resources and procedures. Every derived brief inherits the session's safety and permission boundaries. Do not delegate disallowed activity. For invocation examples and installation checks see [the guide](references/invoke.md).
+
+web search: https://huggingface.co/datasets/fracapuano/lewm-pusht
+ succeeded in 648ms:
+{"_id":"6a7d8f5ae659b289a2be49a9","id":"fracapuano/lewm-pusht","author":"fracapuano","sha":"ef7966e5f19b8fb1368ac6dab77a6cdd57696153","lastModified":"2026-10-25T21:37:46.000Z","private":false,"gated":false,"disabled":false,"tags":["task_categories:reinforcement-learning","license:mit","size_categories:1M<n<10M","format:parquet","modality:image","modality:timeseries","library:datasets","library:dask","library:polars","library:mlcroissant","library:lance","arxiv:2605.21800","region:us","world-models","robotics","trajectories","lance","stable-worldmodel"],"description":"\n\t\n\t\t\n\t\n\t\n\t\tLeWM PushT\n\t\n\nPushT trajectories from quentinll/lewm-pusht, repackaged for direct inspection and streaming.\nOpen in the LeWM Dataset Visualizer\n\n\t\n\t\t\n\t\n\t\n\t\tData\n\t\n\n\n18,685 episodes\n2,336,736 timesteps\n49–246 steps per episode\n224 × 224 RGB observations\n\n\n\t\n\t\t\nField\nType\n\n\n\t\t\npixels\nRGB image\n\n\naction\nfloat32[2]\n\n\nproprio\nfloat32[4]\n\n\nstate\nfloat32[7]\n\n\nepisode_idx\nint32\n\n\nstep_idx\nint32\n\n\n\t\n\ntrain.lance is the indexed training table. viewer/ is a Parquet mirror for the Hugging Face… See the full description on the dataset page: https://huggingface.co/datasets/fracapuano/lewm-pusht.","downloads":813,"likes":0,"cardData":{"license":"mit","task_categories":["reinforcement-learning"],"tags":["world-models","robotics","trajectories","lance","stable-worldmodel"],"configs":[{"config_name":"default","data_files":[{"split":"train","path":"viewer/*.parquet"}]}]},"siblings":[{"rfilename":".gitattributes"},{"rfilename":".train.conversion.lock"},{"rfilename":"README.md"},{"rfilename":"__manifest/_transactions/0-e5a6a90e-ebb8-4d07-b04c-27813c21aa2f.txn"},{"rfilename":"__manifest/_versions/18446744073709551614.manifest"},{"rfilename":"train.lance/_indices/0a69d487-337f-45bf-af47-19cbf40d966d/page_data.lance"},{"rfilename":"train.lance/_indices/0a69d487-337f-45bf-af47-19cbf40d966d/page_lookup.lance"},{"rfilename":"train.lance/_indices/ae18622b-e134-474d-8abe-4d7c54a3c1cb/page_data.lance"},{"rfilename":"train.lance/_indices/ae18622b-e134-474d-8abe-4d7c54a3c1cb/page_lookup.lance"},{"rfilename":"train.lance/_transactions/0-ed97051d-9755-4a63-b600-869180b7afdd.txn"},{"rfilename":"train.lance/_transactions/1-029c0d8a-d71e-47a0-aba5-d9c7fb337bb6.txn"},{"rfilename":"train.lance/_transactions/10-bbf2db65-7ef8-4d3a-8793-8013aa8783ef.txn"},{"rfilename":"train.lance/_transactions/11-4d3b5f7f-5463-458d-b3dc-9fbfbe1c743a.txn"},{"rfilename":"train.lance/_transactions/12-490896ee-f223-4347-9f39-ec0b8bff0df4.txn"},{"rfilename":"train.lance/_transactions/13-c709361b-7402-4536-95c6-b91c0f9e0622.txn"},{"rfilename":"train.lance/_transactions/14-16babe92-d9ea-4781-99f8-2bc6c5916a03.txn"},{"rfilename":"train.lance/_transactions/15-42777604-347d-4814-9480-f682a695de93.txn"},{"rfilename":"train.lance/_transactions/16-cfe25af4-1dfd-4cc7-8149-94c6e5fdff85.txn"},{"rfilename":"train.lance/_transactions/17-47e0efba-0f67-49b2-9864-81e603f92840.txn"},{"rfilename":"train.lance/_transactions/18-9bb57b93-3fa0-43a9-88e4-1613edb5b924.txn"},{"rfilename":"train.lance/_transactions/19-09098a78-5f60-45f7-b19c-1307b88eb336.txn"},{"rfilename":"train.lance/_transactions/2-1effc208-37ca-4b72-a287-dd3e3f399d70.txn"},{"rfilename":"train.lance/_transactions/20-f5cb22f6-5371-4315-8857-0cbf9a560336.txn"},{"rfilename":"train.lance/_transactions/21-3dffa978-756d-4988-af2c-9d546784d2ee.txn"},{"rfilename":"train.lance/_transactions/22-a5644f52-e9ba-42cd-b63e-305bf4b06d6f.txn"},{"rfilename":"train.lance/_transactions/23-49cfc398-affa-4ebb-a6b6-b82049a4d762.txn"},{"rfilename":"train.lance/_transactions/24-264a6f29-cbe9-4f9c-84b0-97728e9dc56b.txn"},{"rfilename":"train.lance/_transactions/25-65c9d11f-0f1f-41b4-a1ca-392a93c118a6.txn"},{"rfilename":"train.lance/_transactions/26-42fdd90f-acee-419c-9435-f5d06c3a918e.txn"},{"rfilename":"train.lance/_transactions/27-d364d60b-e1a8-4364-a612-d286f8aac3e6.txn"},{"rfilename":"train.lance/_transactions/28-44958348-a9b2-4b8e-95fe-f0e7d3a9aee1.txn"},{"rfilename":"train.lance/_transactions/29-3115b0bf-54b3-43ce-a9d8-3a877f1dc56b.txn"},{"rfilename":"train.lance/_transactions/3-cbf302cd-7d53-4428-a0a9-66e2380978cb.txn"},{"rfilename":"train.lance/_transactions/30-9cd81fdb-634c-497d-8e11-7b9ef2db8023.txn"},{"rfilename":"train.lance/_transactions/31-b5f930bf-c6e5-40ba-bc40-e3e54f6c8dd0.txn"},{"rfilename":"train.lance/_transactions/32-a66af1b6-7162-4420-9660-497499ab7d42.txn"},{"rfilename":"train.lance/_transactions/33-76e94138-fa33-43c4-b94d-4893f1da3266.txn"},{"rfilename":"train.lance/_transactions/34-34406345-2411-41af-ae31-988288b45e6e.txn"},{"rfilename":"train.lance/_transactions/35-731ce154-eba2-4d1a-8369-d7b61b085335.txn"},{"rfilename":"train.lance/_transactions/36-35573170-32b9-4f4b-b8b6-d6e82d759a11.txn"},{"rfilename":"train.lance/_transactions/37-4ad63a76-df94-4eb1-bb5f-d61e9a58e9c7.txn"},{"rfilename":"train.lance/_transactions/38-f1a6b355-a818-430f-bf2c-24e87b6b5fa4.txn"},{"rfilename":"train.lance/_transactions/39-4718e02a-6384-469e-9568-80aaf2a80fa9.txn"},{"rfilename":"train.lance/_transactions/4-e555ad7a-83c5-4e07-8dac-5da2ec1332d6.txn"},{"rfilename":"train.lance/_transactions/5-03d8cf23-c99f-4697-93f4-d16ce2c3efe4.txn"},{"rfilename":"train.lance/_transactions/6-d4632a21-351b-4df7-a22b-327a9100f903.txn"},{"rfilename":"train.lance/_transactions/7-da842eea-ff73-4666-89a3-dc3d90543926.txn"},{"rfilename":"train.lance/_transactions/8-6c694f96-87e0-4560-8d2f-41c12c72c4f4.txn"},{"rfilename":"train.lance/_transactions/9-60eeb06e-3b34-4743-9c75-006c171803f3.txn"},{"rfilename":"train.lance/_versions/18446744073709551575.manifest"},{"rfilename":"train.lance/_versions/18446744073709551576.manifest"},{"rfilename":"train.lance/_versions/18446744073709551577.manifest"},{"rfilename":"train.lance/_versions/18446744073709551578.manifest"},{"rfilename":"train.lance/_versions/18446744073709551579.manifest"},{"rfilename":"train.lance/_versions/18446744073709551580.manifest"},{"rfilename":"train.lance/_versions/18446744073709551581.manifest"},{"rfilename":"train.lance/_versions/18446744073709551582.manifest"},{"rfilename":"train.lance/_versions/18446744073709551583.manifest"},{"rfilename":"train.lance/_versions/18446744073709551584.manifest"},{"rfilename":"train.lance/_versions/18446744073709551585.manifest"},{"rfilename":"train.lance/_versions/18446744073709551586.manifest"},{"rfilename":"train.lance/_versions/18446744073709551587.manifest"},{"rfilename":"train.lance/_versions/18446744073709551588.manifest"},{"rfilename":"train.lance/_versions/18446744073709551589.manifest"},{"rfilename":"train.lance/_versions/18446744073709551590.manifest"},{"rfilename":"train.lance/_versions/18446744073709551591.manifest"},{"rfilename":"train.lance/_versions/18446744073709551592.manifest"},{"rfilename":"train.lance/_versions/18446744073709551593.manifest"},{"rfilename":"train.lance/_versions/18446744073709551594.manifest"},{"rfilename":"train.lance/_versions/18446744073709551595.manifest"},{"rfilename":"train.lance/_versions/18446744073709551596.manifest"},{"rfilename":"train.lance/_versions/18446744073709551597.manifest"},{"rfilename":"train.lance/_versions/18446744073709551598.manifest"},{"rfilename":"train.lance/_versions/18446744073709551599.manifest"},{"rfilename":"train.lance/_versions/18446744073709551600.manifest"},{"rfilename":"train.lance/_versions/18446744073709551601.manifest"},{"rfilename":"train.lance/_versions/18446744073709551602.manifest"},{"rfilename":"train.lance/_versions/18446744073709551603.manifest"},{"rfilename":"train.lance/_versions/18446744073709551604.manifest"},{"rfilename":"train.lance/_versions/18446744073709551605.manifest"},{"rfilename":"train.lance/_versions/18446744073709551606.manifest"},{"rfilename":"train.lance/_versions/18446744073709551607.manifest"},{"rfilename":"train.lance/_versions/18446744073709551608.manifest"},{"rfilename":"train.lance/_versions/18446744073709551609.manifest"},{"rfilename":"train.lance/_versions/18446744073709551610.manifest"},{"rfilename":"train.lance/_versions/18446744073709551611.manifest"},{"rfilename":"train.lance/_versions/18446744073709551612.manifest"},{"rfilename":"train.lance/_versions/18446744073709551613.manifest"},{"rfilename":"train.lance/_versions/18446744073709551614.manifest"},{"rfilename":"train.lance/_versions/latest_version_hint.json"},{"rfilename":"train.lance/data/000100111010011110010011c52eec4fb0adefba37918c31ff.lance"},{"rfilename":"train.lance/data/00010101111000010010100089bdac473389c889486777ca07.lance"},{"rfilename":"train.lance/data/0001101000001001001010105a8b3742f98057ee2c3086781a.lance"},{"rfilename":"train.lance/data/001001010000101100000001ac7c24438d8c4fa65862d7b65d.lance"},{"rfilename":"train.lance/data/001010101011011100010101597fd4455480a5118dbc25f06f.lance"},{"rfilename":"train.lance/data/001011111110111001001100a103e3439089a7a43fe3fec9ff.lance"},{"rfilename":"train.lance/data/0011110111111011111001119fae834d34adda675a1afd9235.lance"},{"rfilename":"train.lance/data/01000101010100011010111153dc2444169f217419a62c5e6b.lance"},{"rfilename":"train.lance/data/010001110111001100110111a2ccef405bb9e2e9c4e89c44a5.lance"},{"rfilename":"train.lance/data/010011001101010100101111a90eb543b496296c2dc3ef321d.lance"},{"rfilename":"train.lance/data/010011011001110011100111ae0a1b4acf87564302f0d383db.lance"},{"rfilename":"train.lance/data/0101000000001010111101000a41fd48568917c17d02369bc1.lance"},{"rfilename":"train.lance/data/0101000100001011011010110daadf452b9e7fd95afbf3d525.lance"},{"rfilename":"train.lance/data/010101010000001111100100552b6442ed91fd87ac477e04a4.lance"},{"rfilename":"train.lance/data/0101111000101100001011004241e9463f9e974ae6e29f3956.lance"},{"rfilename":"train.lance/data/01100000100000000001010012ea354688a59a81ee1533d23d.lance"},{"rfilename":"train.lance/data/011001001110010101001000da9a464701b33bdcac026d2f2a.lance"},{"rfilename":"train.lance/data/011100011100101010011111e85a1d4d95b181f7c89730e958.lance"},{"rfilename":"train.lance/data/0111001110110011110000011241fc475c93a4a1ea93db0614.lance"},{"rfilename":"train.lance/data/011101111111100001100010afee154135a840fec58e9ae97c.lance"},{"rfilename":"train.lance/data/100000000110000110000011eb8dbc449aa407d004cf067183.lance"},{"rfilename":"train.lance/data/1000000111000111101011103a63fc466bb3bff0ea154c6826.lance"},{"rfilename":"train.lance/data/100001101001001001110101cfd7724bcfa6048c76231d2a05.lance"},{"rfilename":"train.lance/data/100001110011011111010011ea51ec452bac2d0c32f2c3d1e0.lance"},{"rfilename":"train.lance/data/100010000101000001101101c869c244769cc3baac1d169dba.lance"},{"rfilename":"train.lance/data/100010101000011101000111138f224e20bdeb24b75aa37593.lance"},{"rfilename":"train.lance/data/1001001100000101011111011543b34df3895d99590f565750.lance"},{"rfilename":"train.lance/data/1001001100001110111101106968464b12b204ce5b51a16095.lance"},{"rfilename":"train.lance/data/101001101010111101011111da1ed64157af2f9af7ecb12c0c.lance"},{"rfilename":"train.lance/data/101100000011111010001101b8ed7944899ff73b61c5f9f81e.lance"},{"rfilename":"train.lance/data/1011010010011101010011011751a84fe588d692ae298d1117.lance"},{"rfilename":"train.lance/data/11000110110111000001100110b17e431c968f86bdbaf15d52.lance"},{"rfilename":"train.lance/data/110010110010010101000001f8f9494ac0ab19794d084d9624.lance"},{"rfilename":"train.lance/data/1101100010001011100000000f294145bf8f66cd344f0ddb83.lance"},{"rfilename":"train.lance/data/111000001011001110101110bdf72d42faaacdce3718920e6f.lance"},{"rfilename":"train.lance/data/11100011001111001011001180a28348409daeb8d59e692c7b.lance"},{"rfilename":"train.lance/data/111001010000001111001000ac3b7e4f4dac0f736ca664ad7d.lance"},{"rfilename":"train.lance/data/11111010111001001001000025d9564b80bba9be3393aa09b5.lance"},{"rfilename":"viewer/train-00000-of-00054.parquet"},{"rfilename":"viewer/train-00001-of-00054.parquet"},{"rfilename":"viewer/train-00002-of-00054.parquet"},{"rfilename":"viewer/train-00003-of-00054.parquet"},{"rfilename":"viewer/train-00004-of-00054.parquet"},{"rfilename":"viewer/train-00005-of-00054.parquet"},{"rfilename":"viewer/train-00006-of-00054.parquet"},{"rfilename":"viewer/train-00007-of-00054.parquet"},{"rfilename":"viewer/train-00008-of-00054.parquet"},{"rfilename":"viewer/train-00009-of-00054.parquet"},{"rfilename":"viewer/train-00010-of-00054.parquet"},{"rfilename":"viewer/train-00011-of-00054.parquet"},{"rfilename":"viewer/train-00012-of-00054.parquet"},{"rfilename":"viewer/train-00013-of-00054.parquet"},{"rfilename":"viewer/train-00014-of-00054.parquet"},{"rfilename":"viewer/train-00015-of-00054.parquet"},{"rfilename":"viewer/train-00016-of-00054.parquet"},{"rfilename":"viewer/train-00017-of-00054.parquet"},{"rfilename":"viewer/train-00018-of-00054.parquet"},{"rfilename":"viewer/train-00019-of-00054.parquet"},{"rfilename":"viewer/train-00020-of-00054.parquet"},{"rfilename":"viewer/train-00021-of-00054.parquet"},{"rfilename":"viewer/train-00022-of-00054.parquet"},{"rfilename":"viewer/train-00023-of-00054.parquet"},{"rfilename":"viewer/train-00024-of-00054.parquet"},{"rfilename":"viewer/train-00025-of-00054.parquet"},{"rfilename":"viewer/train-00026-of-00054.parquet"},{"rfilename":"viewer/train-00027-of-00054.parquet"},{"rfilename":"viewer/train-00028-of-00054.parquet"},{"rfilename":"viewer/train-00029-of-00054.parquet"},{"rfilename":"viewer/train-00030-of-00054.parquet"},{"rfilename":"viewer/train-00031-of-00054.parquet"},{"rfilename":"viewer/train-00032-of-00054.parquet"},{"rfilename":"viewer/train-00033-of-00054.parquet"},{"rfilename":"viewer/train-00034-of-00054.parquet"},{"rfilename":"viewer/train-00035-of-00054.parquet"},{"rfilename":"viewer/train-00036-of-00054.parquet"},{"rfilename":"viewer/train-00037-of-00054.parquet"},{"rfilename":"viewer/train-00038-of-00054.parquet"},{"rfilename":"viewer/train-00039-of-00054.parquet"},{"rfilename":"viewer/train-00040-of-00054.parquet"},{"rfilename":"viewer/train-00041-of-00054.parquet"},{"rfilename":"viewer/train-00042-of-00054.parquet"},{"rfilename":"viewer/train-00043-of-00054.parquet"},{"rfilename":"viewer/train-00044-of-00054.parquet"},{"rfilename":"viewer/train-00045-of-00054.parquet"},{"rfilename":"viewer/train-00046-of-00054.parquet"},{"rfilename":"viewer/train-00047-of-00054.parquet"},{"rfilename":"viewer/train-00048-of-00054.parquet"},{"rfilename":"viewer/train-00049-of-00054.parquet"},{"rfilename":"viewer/train-00050-of-00054.parquet"},{"rfilename":"viewer/train-00051-of-00054.parquet"},{"rfilename":"viewer/train-00052-of-00054.parquet"},{"rfilename":"viewer/train-00053-of-00054.parquet"}],"createdAt":"2026-08-13T09:33:14.000Z","usedStorage":18132130644}---
+license: mit
+task_categories:
+  - reinforcement-learning
+tags:
+  - world-models
+  - robotics
+  - trajectories
+  - lance
+  - stable-worldmodel
+configs:
+  - config_name: default
+    data_files:
+      - split: train
+        path: viewer/*.parquet
+---
+
+# LeWM PushT
+
+PushT trajectories from `quentinll/lewm-pusht`, repackaged for direct inspection and streaming.
+
+[Open in the LeWM Dataset Visualizer](https://fracapuano-lewm-dataset-visualizer.static.hf.space/?dataset=fracapuano%2Flewm-pusht&config=default&split=train)
+
+## Data
+
+- 18,685 episodes
+- 2,336,736 timesteps
+- 49–246 steps per episode
+- 224 × 224 RGB observations
+
+| Field | Type |
+|---|---|
+| `pixels` | RGB image |
+| `action` | float32[2] |
+| `proprio` | float32[4] |
+| `state` | float32[7] |
+| `episode_idx` | int32 |
+| `step_idx` | int32 |
+
+`train.lance` is the indexed training table. `viewer/` is a Parquet mirror for the Hugging Face dataset viewer and the LeWM visualizer.
+
+```python
+from stable_worldmodel.data.formats.lance import LanceDataset
+
+dataset = LanceDataset(
+    "hf://datasets/fracapuano/lewm-pusht/train.lance",
+    num_steps=16,
+)
+sample = dataset[0]
+```
+
+## Provenance
+
+- Source: [`quentinll/lewm-pusht`](https://huggingface.co/datasets/quentinll/lewm-pusht)
+- Source revision: `655cd446b9929369d7d406001da85c15d1457850`
+- Source archive SHA-256: `7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318`
+- Lance schema implementation: `stable-worldmodel` revision `85d325cc77449c3889e52b03ee7e561cb2fc0383`
+- License: MIT
+
+All episode boundaries and numeric fields were validated against the source. Across 145 sampled frames, JPEG pixel MAE averaged 0.112/255 with a maximum sample mean of 0.134/255. Another 130 rows verified the Parquet mirror against Lance, including identical JPEG bytes.
+
+The [stable-worldmodel paper](https://arxiv.org/abs/2605.21800) reports faster local and remote trajectory loading with Lance than HDF5 on PushT.
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p6   96G   84G  6.6G  93% /
+/dev/nvme0n1p6   96G   84G  6.6G  93% /
+/dev/nvme0n1p6   96G   84G  6.6G  93% /
+total 20
+drwxrwxr-x  5 paprika paprika 4096 Dec  7 02:51 .
+drwxr-xr-x 85 paprika paprika 4096 Dec  7 03:06 ..
+drwxrwxr-x  2 paprika paprika 4096 Dec  7 02:53 lewm_cache
+drwxrwxr-x  2 paprika paprika 4096 Dec  7 02:48 lewm_pusht_ckpt
+drwxrwxr-x  5 paprika paprika 4096 Dec  7 02:37 LeWorldModel
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+exec
+/usr/bin/zsh -lc "ls src/codex_gate20.py results
+sed -n '1,210p' src/codex_gate20.py
+venv_gpu/bin/python -I -B -c 'import importlib.util as u; print({x:bool(u.find_spec(x)) for x in (\"lance\",\"pyarrow\",\"polars\",\"PIL\",\"sklearn\",\"huggingface_hub\",\"requests\",\"torch\",\"transformers\")})'
+nvidia-smi" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'curl -fsSL --max-time 20 https://huggingface.co/api/datasets/quentinll/lewm-pusht/tree/655cd446b9929369d7d406001da85c15d1457850
+curl -fsSL --max-time 20 https://huggingface.co/datasets/fracapuano/lewm-pusht/raw/ef7966e5f19b8fb1368ac6dab77a6cdd57696153/train.lance/_versions/latest_version_hint.json' in /home/paprika/jepresearch
+ succeeded in 0ms:
+src/codex_gate20.py
+
+results:
+A_det_cn_s1.json
+A_det_cn_s2.json
+A_det_cn_s3.json
+A_det_s1.json
+A_det_s2.json
+A_det_s3.json
+A_det_sw_s1.json
+A_det_sw_s2.json
+A_det_sw_s3.json
+B_diff_plain_s1.json
+B_diff_plain_s2.json
+B_diff_plain_s3.json
+B_diff_sw_s1.json
+B_diff_sw_s2.json
+B_diff_sw_s3.json
+C_diff_cn_s1.json
+C_diff_cn_s2.json
+C_diff_cn_s3.json
+C_short_cn_s1.json
+C_short_cn_s2.json
+C_short_cn_s3.json
+C_short_plain_s1.json
+C_short_plain_s2.json
+C_short_plain_s3.json
+CTX_L2_s1.err
+CTX_L2_s1.json
+CTX_L2_s2.err
+CTX_L2_s2.json
+CTX_L2_s3.err
+CTX_L2_s3.json
+CTX_L4_s1.err
+CTX_L4_s1.json
+CTX_L4_s2.err
+CTX_L4_s2.json
+CTX_L4_s3.err
+CTX_L4_s3.json
+CTX_L8_s1.err
+CTX_L8_s1.json
+CTX_L8_s2.err
+CTX_L8_s2.json
+CTX_L8_s3.err
+CTX_L8_s3.json
+ctxlen_summary.txt
+EIV_controlled_s0.0_seed1.json
+EIV_controlled_s0.0_seed2.json
+EIV_controlled_s0.0_seed3.json
+EIV_controlled_s0.1_seed1.json
+EIV_controlled_s0.1_seed2.json
+EIV_controlled_s0.1_seed3.json
+EIV_controlled_s0.2_seed1.json
+EIV_controlled_s0.2_seed2.json
+EIV_controlled_s0.2_seed3.json
+EIV_controlled_s0.4_seed1.json
+EIV_controlled_s0.4_seed2.json
+EIV_controlled_s0.4_seed3.json
+EIV_replica-mean_s0.0_seed1.json
+EIV_replica-mean_s0.0_seed2.json
+EIV_replica-mean_s0.0_seed3.json
+EIV_replica-mean_s0.1_seed1.json
+EIV_replica-mean_s0.1_seed2.json
+EIV_replica-mean_s0.1_seed3.json
+EIV_replica-mean_s0.2_seed1.json
+EIV_replica-mean_s0.2_seed2.json
+EIV_replica-mean_s0.2_seed3.json
+EIV_replica-mean_s0.4_seed1.json
+EIV_replica-mean_s0.4_seed2.json
+EIV_replica-mean_s0.4_seed3.json
+EIV_replica-single_s0.0_seed1.json
+EIV_replica-single_s0.0_seed2.json
+EIV_replica-single_s0.0_seed3.json
+EIV_replica-single_s0.1_seed1.json
+EIV_replica-single_s0.1_seed2.json
+EIV_replica-single_s0.1_seed3.json
+EIV_replica-single_s0.2_seed1.json
+EIV_replica-single_s0.2_seed2.json
+EIV_replica-single_s0.2_seed3.json
+EIV_replica-single_s0.4_seed1.json
+EIV_replica-single_s0.4_seed2.json
+EIV_replica-single_s0.4_seed3.json
+g13
+g13_summary.txt
+gate20_checkpoint.json
+gate20_controls.json
+gate20_encoding.json
+gate20_latents.json
+gate20_probes.json
+gate20_verdict.json
+grid.log
+LONG_L2_s1.err
+LONG_L2_s1.json
+LONG_L2_s2.err
+LONG_L2_s2.json
+LONG_L2_s3.err
+LONG_L2_s3.json
+long_summary.txt
+MAN_det_s1.err
+MAN_det_s1.json
+MAN_det_s2.err
+MAN_det_s2.json
+MAN_det_s3.err
+MAN_det_s3.json
+manifold_summary.txt
+OPJ_s1.err
+OPJ_s1.json
+OPJ_s2.err
+OPJ_s2.json
+OPJ_s3.err
+OPJ_s3.json
+oracle_bounce_summary.txt
+oracle_param_summary.txt
+oracle_proj_summary.txt
+oracle_summary.txt
+oracle_tsf_summary.txt
+ORA_st20000_cn0_w1_s1.err
+ORA_st20000_cn0_w1_s1.json
+ORA_st20000_cn0_w1_s2.err
+ORA_st20000_cn0_w1_s2.json
+ORA_st20000_cn0_w1_s3.err
+ORA_st20000_cn0_w1_s3.json
+ORA_st6000_cn0.01_w0_s1.err
+ORA_st6000_cn0.01_w0_s1.json
+ORA_st6000_cn0.01_w0_s2.err
+ORA_st6000_cn0.01_w0_s2.json
+ORA_st6000_cn0.01_w0_s3.err
+ORA_st6000_cn0.01_w0_s3.json
+ORA_st6000_cn0.03_w0_s1.err
+ORA_st6000_cn0.03_w0_s1.json
+ORA_st6000_cn0.03_w0_s2.err
+ORA_st6000_cn0.03_w0_s2.json
+ORA_st6000_cn0.03_w0_s3.err
+ORA_st6000_cn0.03_w0_s3.json
+ORA_st6000_cn0_w0_s1.err
+ORA_st6000_cn0_w0_s1.json
+ORA_st6000_cn0_w0_s2.err
+ORA_st6000_cn0_w0_s2.json
+ORA_st6000_cn0_w0_s3.err
+ORA_st6000_cn0_w0_s3.json
+ORB_first_s1.err
+ORB_first_s1.json
+ORB_first_s2.err
+ORB_first_s2.json
+ORB_first_s3.err
+ORB_first_s3.json
+ORB_second_s1.err
+ORB_second_s1.json
+ORB_second_s2.err
+ORB_second_s2.json
+ORB_second_s3.err
+ORB_second_s3.json
+ORC_s1.err
+ORC_s1.json
+ORC_s2.err
+ORC_s2.json
+ORC_s3.err
+ORC_s3.json
+OTSF_s1.err
+OTSF_s1.json
+OTSF_s2.err
+OTSF_s2.json
+OTSF_s3.err
+OTSF_s3.json
+replicate
+stoch_summary.txt
+STO_det_s1.err
+STO_det_s1.json
+STO_det_s2.err
+STO_det_s2.json
+STO_det_s3.err
+STO_det_s3.json
+STO_diff_s1.err
+STO_diff_s1.json
+STO_diff_s2.err
+STO_diff_s2.json
+STO_diff_s3.err
+STO_diff_s3.json
+summary.txt
+TSF_cons0.0_s1.json
+TSF_cons0.0_s2.json
+TSF_cons0.0_s3.json
+TSF_cons1.0_s1.json
+TSF_cons1.0_s2.json
+TSF_cons1.0_s3.json
+tsf.log
+"""Frozen LeWM representation transfer on the local Diffusion Policy PushT replay."""
+
+import argparse
+import ctypes
+import hashlib
+import json
+import math
+from pathlib import Path
+import shutil
+import sys
+import time
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXT = Path.home() / "ext_repos"
+REPLAY = ROOT / "data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr"
+CACHE = EXT / "lewm_cache" / "gate20_pusht_latents_fp16.npy"
+CHECKPOINT = EXT / "lewm_pusht_ckpt"
+REPORT = ROOT / "docs/codex/gate20.md"
+FRAME_COUNT, WIDTH, EPISODE_COUNT = 25_650, 192, 206
+MIN_FREE = 2 * 1024 ** 3
+TARGETS = ("agent_xy_px", "block_xy_px", "block_angle_deg")
+SHA256 = "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607"
+
+
+def save_result(name, result):
+    path = ROOT / "results" / f"gate20_{name}.json"
+    path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+
+
+def append_report(section):
+    with REPORT.open("a") as report:
+        report.write(f"\n{section}\n")
+
+
+def free_bytes(path, reserve=0):
+    free = shutil.disk_usage(path).free
+    if free - reserve < MIN_FREE:
+        raise RuntimeError(f"2 GiB disk floor: {free:,} free bytes and {reserve:,} bytes to reserve")
+    return free
+
+
+def read_chunks(directory):
+    """Stream the Brief 19a Blosc-decoded Zarr v2 chunks in replay order."""
+    info = json.loads((directory / ".zarray").read_bytes())
+    shape, chunks = tuple(info["shape"]), tuple(info["chunks"])
+    dtype = np.dtype(info["dtype"])
+    assert info["zarr_format"] == 2 and info["order"] == "C"
+    assert info["compressor"]["id"] == "blosc" and info["filters"] is None
+    assert shape[1:] == chunks[1:]
+    count = math.ceil(shape[0] / chunks[0])
+    expected_bytes = math.prod(chunks) * dtype.itemsize
+    assert len(list(directory.glob("[0-9]*"))) == count
+
+    blosc = ctypes.CDLL("libblosc.so.1")
+    decompress = blosc.blosc_decompress_ctx
+    decompress.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+    decompress.restype = ctypes.c_int
+    for index in range(count):
+        key = ".".join(map(str, (index,) + (0,) * (len(shape) - 1)))
+        compressed = (directory / key).read_bytes()
+        raw = np.empty(chunks, dtype=dtype)
+        assert decompress(compressed, raw.ctypes.data, expected_bytes, 1) == expected_bytes, key
+        rows = raw[:min(chunks[0], shape[0] - index * chunks[0])]
+        assert np.isfinite(rows).all(), key
+        yield rows
+
+
+def load_model():
+    from transformers import ViTConfig, ViTModel
+    import einops
+    import transformers
+
+    sys.path.insert(0, str(EXT / "LeWorldModel"))
+    from jepa import JEPA
+    from module import ARPredictor, Embedder, MLP
+
+    weights_path = CHECKPOINT / "weights.pt"
+    with weights_path.open("rb") as weights_file:
+        checksum = hashlib.file_digest(weights_file, "sha256").hexdigest()
+    assert checksum == SHA256, f"checkpoint checksum mismatch: {checksum}"
+    config = json.loads((CHECKPOINT / "config.json").read_bytes())
+    encoder_config = config["encoder"]
+    assert encoder_config["size"] == "tiny" and encoder_config["pretrained"] is False
+    vit_config = ViTConfig(
+        image_size=encoder_config["image_size"], patch_size=encoder_config["patch_size"],
+        hidden_size=WIDTH, num_hidden_layers=12, num_attention_heads=3, intermediate_size=768,
+    )
+    encoder = ViTModel(
+        vit_config, add_pooling_layer=False, use_mask_token=encoder_config["use_mask_token"],
+    )
+
+    def kwargs(name):
+        return {key: val for key, val in config[name].items() if key != "_target_"}
+
+    def projector(name):
+        options = kwargs(name)
+        assert options.pop("norm_fn") == {"_target_": "torch.nn.BatchNorm1d", "_partial_": True}
+        return MLP(**options, norm_fn=nn.BatchNorm1d)
+
+    model = JEPA(
+        encoder, ARPredictor(**kwargs("predictor")), Embedder(**kwargs("action_encoder")),
+        projector("projector"), projector("pred_proj"),
+    )
+    weights = torch.load(weights_path, map_location="cpu", weights_only=True)
+    matched = model.load_state_dict(weights, strict=True)
+    assert set(model.state_dict()) == set(weights)
+    model.requires_grad_(False).eval()
+    assert not any(module.training for module in model.modules())
+    metadata = {
+        "sha256": checksum, "checkpoint_tensors": len(weights),
+        "parameters": sum(parameter.numel() for parameter in model.parameters()),
+        "missing_keys": matched.missing_keys, "unexpected_keys": matched.unexpected_keys,
+        "torch": torch.__version__, "transformers": transformers.__version__,
+        "einops": einops.__version__, "numpy": np.__version__,
+        "vit_attention": vit_config._attn_implementation,
+        "vit_layer_norm_eps": vit_config.layer_norm_eps,
+    }
+    return model, metadata
+
+
+@torch.inference_mode()
+def encode(device):
+    model, metadata = load_model()
+    save_result("checkpoint", metadata)
+    append_report(
+        "## Strict checkpoint load\n\n"
+        f"Strict CPU load matched all {metadata['checkpoint_tensors']} tensors "
+        f"({metadata['parameters']:,} trainable-size parameters before freezing), with zero missing "
+        "or unexpected keys and zero state-dict renames. The Hub `LeWM` and `Predictor` config targets "
+        "map to checkout classes `JEPA` and `ARPredictor`. `Embedder` and both `MLP` heads also "
+        "use the checkout source. The HF ViT uses no pooler or mask token. All modules are frozen "
+        "and in eval mode, including both BatchNorm heads. "
+        f"Versions were PyTorch {metadata['torch']}, Transformers {metadata['transformers']}, "
+        f"einops {metadata['einops']} and NumPy {metadata['numpy']}."
+    )
+    print("Strict load passed", metadata, flush=True)
+
+    model.to(device)
+    bn = model.projector.net[1]
+    before = [tensor.clone() for tensor in (bn.running_mean, bn.running_var, bn.num_batches_tracked)]
+    mean = torch.tensor([0.485, 0.456, 0.406], device=device).view(1, 3, 1, 1)
+    std = torch.tensor([0.229, 0.224, 0.225], device=device).view(1, 3, 1, 1)
+
+    def encode_batch(rgb):
+        rgb = torch.from_numpy(rgb).to(device).permute(0, 3, 1, 2)
+        rgb = (rgb / 255 - mean) / std
+        rgb = F.interpolate(rgb, size=(224, 224), mode="bilinear", align_corners=False, antialias=True)
+        return model.encode({"pixels": rgb[:, None]})["emb"][:, 0]
+
+    CACHE.parent.mkdir(exist_ok=True)
+    least_free = free_bytes(CACHE.parent, FRAME_COUNT * WIDTH * 2 + 4096)
+    temp = CACHE.with_suffix(".partial.npy")
+    stored = np.lib.format.open_memmap(temp, mode="w+", dtype=np.float16, shape=(FRAME_COUNT, WIDTH))
+    written = 0
+    rgb_min, rgb_max = 255., 0.
+    start = time.monotonic()
+    for index, chunk in enumerate(read_chunks(REPLAY / "data/img")):
+        assert chunk.shape[1:] == (96, 96, 3) and chunk.dtype == np.float32
+        rgb_min, rgb_max = min(rgb_min, float(chunk.min())), max(rgb_max, float(chunk.max()))
+        assert 0 <= rgb_min <= rgb_max <= 255
+        if index == 0:
+            smoke = encode_batch(chunk[:2])
+            assert smoke.shape == (2, WIDTH) and torch.isfinite(smoke).all()
+            print(f"Finite {tuple(smoke.shape)} smoke on {device}", flush=True)
+        for batch in np.array_split(chunk, math.ceil(len(chunk) / 64)):
+            latent = encode_batch(batch)
+            assert latent.shape == (len(batch), WIDTH) and torch.isfinite(latent).all()
+            stored[written:written + len(batch)] = latent.numpy(force=True)
+            written += len(batch)
+        least_free = min(least_free, free_bytes(CACHE.parent))
+        if (index + 1) % 20 == 0 or written == FRAME_COUNT:
+            stored.flush()
+            print(f"Encoded {written:,}/{FRAME_COUNT:,} frames in {time.monotonic() - start:.1f}s", flush=True)
+
+    assert written == FRAME_COUNT and np.isfinite(stored).all()
+    assert all(torch.equal(a, b) for a, b in zip(before, (bn.running_mean, bn.running_var, bn.num_batches_tracked)))
+    stored.flush()
+    del stored
+    temp.replace(CACHE)
+    metadata = {
+        "frames": written, "width": WIDTH, "dtype": "float16", "bytes": CACHE.stat().st_size,
+        "cache": str(CACHE), "input_rgb_range": [rgb_min, rgb_max],
+        "device": torch.cuda.get_device_name(device) if device.type == "cuda" else str(device),
+        "elapsed_seconds": time.monotonic() - start, "least_free_bytes": least_free,
+        "finite_embeddings": True, "projector_batchnorm_unchanged": True,
+    }
+    save_result("encoding", metadata)
+    append_report(
+        "## Replay encoding\n\n"
+        f"Encoded all {written:,} RGB frames into finite {WIDTH}-dimensional latents in "
+        f"{metadata['elapsed_seconds']:.1f} s on {metadata['device']}. The decoded RGB range was "
+        f"{rgb_min:g}–{rgb_max:g}. The projector's BatchNorm mean, variance and batch counter "
+        f"were unchanged. The external FP16 cache is `{CACHE}` ({metadata['bytes']:,} bytes). "
+        f"Minimum observed free space during encoding was {least_free / 1024**3:.2f} GiB."
+    )
+
+
+def replay_labels():
+    ends = np.concatenate(list(read_chunks(REPLAY / "meta/episode_ends")))
+    lengths = np.diff(ends, prepend=0)
+    assert ends.shape == (EPISODE_COUNT,) and ends[-1] == FRAME_COUNT and (lengths > 0).all()
+    state = np.concatenate(list(read_chunks(REPLAY / "data/state"))).astype(np.float64)
+    assert state.shape == (FRAME_COUNT, 5) and ((0 <= state[:, :4]) & (state[:, :4] <= 512)).all()
+    labels = np.column_stack((state[:, :4], np.sin(state[:, 4]), np.cos(state[:, 4])))
+{'lance': False, 'pyarrow': False, 'polars': False, 'PIL': False, 'sklearn': False, 'huggingface_hub': True, 'requests': True, 'torch': True, 'transformers': True}
+Mon Dec  7 03:07:55 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.99.02              Driver Version: 595.99.02      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3050 ...    Off |   00000000:01:00.0  On |                  N/A |
+| N/A   75C    P3             20W /   60W |     178MiB /   4096MiB |      7%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            3928      G   Hyprland                                 65MiB |
+|    0   N/A  N/A            4091      G   Xwayland                                  2MiB |
+|    0   N/A  N/A            4196      G   kitty                                    10MiB |
+|    0   N/A  N/A            4493      G   kitty                                    14MiB |
++-----------------------------------------------------------------------------------------+
+
+ succeeded in 400ms:
+[{"type":"file","oid":"bed0738c7eeb449bca98b5d2f33c89a1ee56349a","size":2504,"path":".gitattributes"},{"type":"file","oid":"afa431023f1f27fd7378e79a1f740f0f889814be","size":136,"path":"README.md"},{"type":"file","oid":"0f7c50ecb25af70ac9633acdae9288a201dead28","size":13136247974,"lfs":{"oid":"7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318","size":13136247974,"pointerSize":136},"xetHash":"a8dcf14ef922f03e388acda1ac87a643d0684d17ef0374f6f08bc963f3c7e58f","path":"pusht_expert_train.h5.zst"}]{"version":40}

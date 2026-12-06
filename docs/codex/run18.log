@@ -2508,3 +2508,711 @@ PY" in /home/paprika/jepresearch
  succeeded in 3699ms:
 Independent holdout replay: attempt 3 seed 4 skill -8.44682344%; recorded -8.44680923%
 
+ succeeded in 3323001ms:
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.0669773519039154, "varreg": 0.014578144066035748, "seconds": 6.632950243001687}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.041916221380233765, "varreg": 0.007499569561332464, "seconds": 12.105846431000828}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.0515490397810936, "varreg": 0.007888123393058777, "seconds": 17.396154027999728}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04660310968756676, "varreg": 0.005549389403313398, "seconds": 22.692528896001022}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.050983965396881104, "varreg": 0.006008082535117865, "seconds": 28.109603486002015}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.02880018949508667, "varreg": 0.005838245153427124, "seconds": 33.441537509002956}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.03575192391872406, "varreg": 0.00855555571615696, "seconds": 38.82420503300091}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.03921661153435707, "varreg": 0.006328302901238203, "seconds": 44.127398300002824}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.022231101989746094, "varreg": 0.006650167983025312, "seconds": 49.45683158000247}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.043500278145074844, "varreg": 0.008293824270367622, "seconds": 54.85209646200019}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.021593444049358368, "varreg": 0.005535745527595282, "seconds": 60.35976919800305}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.0241917185485363, "varreg": 0.008158614858984947, "seconds": 65.7646037700033}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03244604170322418, "varreg": 0.005284494254738092, "seconds": 71.05753334500332}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.032354772090911865, "varreg": 0.006036353297531605, "seconds": 76.40109309000036}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.022288890555500984, "varreg": 0.0058915019035339355, "seconds": 81.73980121600107}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.040141962468624115, "varreg": 0.005043614190071821, "seconds": 87.24001041900192}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.02875998243689537, "varreg": 0.007130153011530638, "seconds": 92.78361228300128}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.02191741392016411, "varreg": 0.005652529187500477, "seconds": 98.34047752800325}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.025350123643875122, "varreg": 0.005086577031761408, "seconds": 103.89039487100308}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.025804758071899414, "varreg": 0.005185192916542292, "seconds": 109.4156871740015}
+{"stage": "trained", "seed": 2, "arm": "f0", "checkpoint": "gate18-a1-f0-seed2-u10000.pt", "switched": 0, "seconds": 109.41725418400165}
+{"stage": "probe", "seed": 2, "arm": "f0", "checkpoint": "gate18-a1-f0-seed2-u10000.pt", "seconds": 7.393708155999775, "rmse": 0.0022713363392957795, "axis_rmse": [0.0021555551449928306, 0.002381495233945691], "ball_rmse": 0.003212154655742949, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 2, "attempt": 1, "arm": "f0", "followup": false, "climatology": 2.218405246734619, "drift": [], "geometry": [], "es": 2.50235652923584, "skill": -0.12799793136045934}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.06811705976724625, "varreg": 0.015225227922201157, "seconds": 5.4515940559977025}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.05688362196087837, "varreg": 0.005893796682357788, "seconds": 10.993716367000161}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.05866856127977371, "varreg": 0.006267338991165161, "seconds": 16.374862135999138}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04496067017316818, "varreg": 0.006115913391113281, "seconds": 21.756768448998628}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.02521689236164093, "varreg": 0.006216919515281916, "seconds": 27.25672206300078}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.03734131157398224, "varreg": 0.010422066785395145, "seconds": 32.803586361998896}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.044569291174411774, "varreg": 0.00675699720159173, "seconds": 38.36848235599973}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.03273676335811615, "varreg": 0.006056980695575476, "seconds": 43.78656837100061}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.034765806049108505, "varreg": 0.0051652551628649235, "seconds": 49.20053932600058}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.038927920162677765, "varreg": 0.006720995996147394, "seconds": 54.69084189500063}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.02445060759782791, "varreg": 0.0067747472785413265, "seconds": 60.23538226600067}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.034433141350746155, "varreg": 0.0066353799775242805, "seconds": 65.79414439699758}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.031000111252069473, "varreg": 0.004272854421287775, "seconds": 71.23525963700013}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.028286032378673553, "varreg": 0.00816498976200819, "seconds": 76.8046874449974}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.02501561865210533, "varreg": 0.004896038677543402, "seconds": 82.37410585899852}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.04139522463083267, "varreg": 0.006048178765922785, "seconds": 87.9495026609984}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.028193343430757523, "varreg": 0.008052398450672626, "seconds": 93.51758359899759}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.020546890795230865, "varreg": 0.005858373828232288, "seconds": 99.08819784099978}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.017590487375855446, "varreg": 0.006174862384796143, "seconds": 104.62896393799747}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.029794413596391678, "varreg": 0.00493047246709466, "seconds": 110.11857107800097}
+{"stage": "trained", "seed": 3, "arm": "f0", "checkpoint": "gate18-a1-f0-seed3-u10000.pt", "switched": 0, "seconds": 110.12018815699776}
+{"stage": "probe", "seed": 3, "arm": "f0", "checkpoint": "gate18-a1-f0-seed3-u10000.pt", "seconds": 7.250781132002885, "rmse": 0.0026243469399463396, "axis_rmse": [0.0022707425041488287, 0.002935663843539199], "ball_rmse": 0.003711387034844444, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 3, "attempt": 1, "arm": "f0", "followup": false, "climatology": 2.2289395332336426, "drift": [], "geometry": [], "es": 2.5522730350494385, "skill": -0.14506158511474676}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.08091415464878082, "varreg": 0.007359375711530447, "seconds": 5.387911562000227}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.06649817526340485, "varreg": 0.008621040731668472, "seconds": 10.719222627001727}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.04796354100108147, "varreg": 0.008044660091400146, "seconds": 16.04521432200272}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04547581076622009, "varreg": 0.0067379893735051155, "seconds": 21.42471321099947}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.04898074269294739, "varreg": 0.006123793311417103, "seconds": 26.772610799001995}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.04281199350953102, "varreg": 0.006477070041000843, "seconds": 32.11176377300217}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.03488750010728836, "varreg": 0.008346941322088242, "seconds": 37.48230203500134}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.040835242718458176, "varreg": 0.007043824531137943, "seconds": 42.81354579100298}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.040726952254772186, "varreg": 0.007240470498800278, "seconds": 48.150852617000055}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.036815810948610306, "varreg": 0.008812101557850838, "seconds": 53.485192939002445}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.0329631045460701, "varreg": 0.010542416013777256, "seconds": 58.89762040400092}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.033516742289066315, "varreg": 0.006787675898522139, "seconds": 64.30016063000221}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.041051097214221954, "varreg": 0.006603590678423643, "seconds": 69.70768753500306}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.03417274355888367, "varreg": 0.0063263955526053905, "seconds": 75.09250545300165}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.029594462364912033, "varreg": 0.004842138383537531, "seconds": 80.48682085700057}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.029455967247486115, "varreg": 0.005981344264000654, "seconds": 85.82737742000245}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.029768455773591995, "varreg": 0.004927200265228748, "seconds": 91.22114819700073}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.03204166516661644, "varreg": 0.005329543258994818, "seconds": 96.60196035100307}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.025529075413942337, "varreg": 0.005349290557205677, "seconds": 101.93845213200257}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.029271649196743965, "varreg": 0.005959642119705677, "seconds": 107.89414206500078}
+{"stage": "trained", "seed": 4, "arm": "f0", "checkpoint": "gate18-a1-f0-seed4-u10000.pt", "switched": 0, "seconds": 107.8957794880007}
+{"stage": "probe", "seed": 4, "arm": "f0", "checkpoint": "gate18-a1-f0-seed4-u10000.pt", "seconds": 7.278432428000087, "rmse": 0.002510181456156275, "axis_rmse": [0.0024334183172366494, 0.002584665777039427], "ball_rmse": 0.0035499326593136484, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 4, "attempt": 1, "arm": "f0", "followup": false, "climatology": 2.2354352474212646, "drift": [], "geometry": [], "es": 2.67390775680542, "skill": -0.19614637010397185}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.07964377105236053, "varreg": 0.008685714565217495, "seconds": 5.48395479499959}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.056373775005340576, "varreg": 0.006280189845710993, "seconds": 10.83332638399952}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.05436192452907562, "varreg": 0.00851439218968153, "seconds": 16.27001340700008}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.0403846874833107, "varreg": 0.008068746887147427, "seconds": 21.895527636002953}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.039598967880010605, "varreg": 0.005310857202857733, "seconds": 27.509921651002514}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.0390150249004364, "varreg": 0.0056878565810620785, "seconds": 33.09982032300104}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.03688645362854004, "varreg": 0.005000090692192316, "seconds": 38.58338361600181}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.0427260622382164, "varreg": 0.005766183137893677, "seconds": 43.98164356300185}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.020509324967861176, "varreg": 0.005957901477813721, "seconds": 49.36854854000194}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.04359322041273117, "varreg": 0.0075776102021336555, "seconds": 54.75279167100234}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.036623887717723846, "varreg": 0.005868703126907349, "seconds": 60.36244652700043}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.02118706703186035, "varreg": 0.006927234120666981, "seconds": 65.96469291700123}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03016803413629532, "varreg": 0.005325722973793745, "seconds": 71.56261936699957}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.03859486058354378, "varreg": 0.005739277694374323, "seconds": 77.02401259100225}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.02388278767466545, "varreg": 0.006580478046089411, "seconds": 82.44021620100102}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.016276292502880096, "varreg": 0.00788598507642746, "seconds": 87.82257809400107}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.025860562920570374, "varreg": 0.005198586266487837, "seconds": 93.332619402001}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.019022423774003983, "varreg": 0.00585802411660552, "seconds": 98.82619833600256}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.029092514887452126, "varreg": 0.0066535742953419685, "seconds": 104.31403991300249}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.03860490396618843, "varreg": 0.00522645702585578, "seconds": 109.91857279800024}
+{"stage": "trained", "seed": 5, "arm": "f0", "checkpoint": "gate18-a1-f0-seed5-u10000.pt", "switched": 0, "seconds": 109.92016079400128}
+{"stage": "probe", "seed": 5, "arm": "f0", "checkpoint": "gate18-a1-f0-seed5-u10000.pt", "seconds": 7.214836821000063, "rmse": 0.002504875554467965, "axis_rmse": [0.0025982897627634025, 0.0024078399854353468], "ball_rmse": 0.0035424289811854227, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 5, "attempt": 1, "arm": "f0", "followup": false, "climatology": 2.2322404384613037, "drift": [], "geometry": [], "es": 2.625062942504883, "skill": -0.17597678873444034}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.0676402896642685, "varreg": 0.013402530923485756, "seconds": 5.4775135749987385}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.04147093743085861, "varreg": 0.007148283999413252, "seconds": 10.863270744997862}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.05308939516544342, "varreg": 0.008473003283143044, "seconds": 16.38225183999748}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04644317552447319, "varreg": 0.0063683572225272655, "seconds": 21.808927512000082}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.05181100219488144, "varreg": 0.006037479732185602, "seconds": 27.3215353279993}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.030550120398402214, "varreg": 0.005959570407867432, "seconds": 32.83747629899881}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.03574374318122864, "varreg": 0.00798993743956089, "seconds": 38.41678867999872}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.04277034103870392, "varreg": 0.006417721509933472, "seconds": 43.903738757999236}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.02505939081311226, "varreg": 0.006520783994346857, "seconds": 49.402828364000015}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.04921896010637283, "varreg": 0.00734567129984498, "seconds": 54.80699876599829}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.022965136915445328, "varreg": 0.005364161916077137, "seconds": 60.20179407499745}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.02725932188332081, "varreg": 0.007184064481407404, "seconds": 65.60126849799781}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03514691814780235, "varreg": 0.005448043346405029, "seconds": 71.03892678499687}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.03048603981733322, "varreg": 0.005814502481371164, "seconds": 76.46804457399776}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.02269270457327366, "varreg": 0.005241572856903076, "seconds": 81.90280887699919}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.04201990365982056, "varreg": 0.00518567580729723, "seconds": 87.50212665199797}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.029565446078777313, "varreg": 0.006744651589542627, "seconds": 93.01337756700013}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.02517837844789028, "varreg": 0.005153572652488947, "seconds": 98.56136782499743}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.03071439638733864, "varreg": 0.005284339189529419, "seconds": 104.17354275300022}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.02761557325720787, "varreg": 0.005644261837005615, "seconds": 109.76290737799718}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.02263662964105606, "varreg": 0.0062563600949943066, "seconds": 115.1323724549984}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.02280629426240921, "varreg": 0.005334377288818359, "seconds": 120.5683401119968}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.022393018007278442, "varreg": 0.005337506532669067, "seconds": 126.10613929199826}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.0266104806214571, "varreg": 0.0056555806659162045, "seconds": 131.59668386499834}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.03260331600904465, "varreg": 0.005406475160270929, "seconds": 137.18578314899787}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.025863083079457283, "varreg": 0.006301493383944035, "seconds": 142.7858048929993}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.042232267558574677, "varreg": 0.005733102094382048, "seconds": 148.381629315998}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.024812258780002594, "varreg": 0.00617408100515604, "seconds": 153.96028378999836}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.02883109264075756, "varreg": 0.005867181811481714, "seconds": 159.50090915299734}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.028393497690558434, "varreg": 0.005264902021735907, "seconds": 165.10232461099804}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.022752374410629272, "varreg": 0.005750186275690794, "seconds": 170.52746201899936}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.03152677044272423, "varreg": 0.005204659886658192, "seconds": 175.92196701099965}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.0215335451066494, "varreg": 0.005040907766669989, "seconds": 181.30683570799738}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.039591237902641296, "varreg": 0.005468815565109253, "seconds": 186.86490765299823}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.03670649230480194, "varreg": 0.004766792058944702, "seconds": 192.46991035300016}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.023309949785470963, "varreg": 0.004122424405068159, "seconds": 198.07949778999682}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.02287929877638817, "varreg": 0.006083393003791571, "seconds": 203.56527467999695}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.015426002442836761, "varreg": 0.006386292167007923, "seconds": 209.10108995299743}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.02589254453778267, "varreg": 0.005328774452209473, "seconds": 214.69616218800002}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.031184449791908264, "varreg": 0.005833237897604704, "seconds": 220.27006892699865}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.029889319092035294, "varreg": 0.005234342999756336, "seconds": 225.70535738699982}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.034942060708999634, "varreg": 0.004917806480079889, "seconds": 231.2604674769973}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.01716996729373932, "varreg": 0.005396223161369562, "seconds": 236.87051859499843}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.020602788776159286, "varreg": 0.0046042087487876415, "seconds": 242.43551975399896}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.023695990443229675, "varreg": 0.00494118919596076, "seconds": 247.97533280999778}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.02618946135044098, "varreg": 0.0065097445622086525, "seconds": 253.60671439900034}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.024650227278470993, "varreg": 0.005258679389953613, "seconds": 259.24961718699706}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.021137068048119545, "varreg": 0.004333022516220808, "seconds": 264.86735208999744}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.031564727425575256, "varreg": 0.005358469672501087, "seconds": 270.2434772219967}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.017438480630517006, "varreg": 0.00602607661858201, "seconds": 275.6405132039981}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.03128836676478386, "varreg": 0.005603426601737738, "seconds": 281.03911216599954}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.011790012940764427, "varreg": 0.005594288464635611, "seconds": 286.4414245509979}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.02314809523522854, "varreg": 0.004603308625519276, "seconds": 291.86150074899706}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.016131872311234474, "varreg": 0.007781276945024729, "seconds": 297.2911127089974}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.028383608907461166, "varreg": 0.004476768430322409, "seconds": 302.7164041830001}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.011359397321939468, "varreg": 0.005171340890228748, "seconds": 308.0916410769969}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.026680056005716324, "varreg": 0.007476349826902151, "seconds": 313.52080639999986}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.012498362921178341, "varreg": 0.0041336300782859325, "seconds": 318.9651123509975}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.01943717524409294, "varreg": 0.004315298981964588, "seconds": 324.4180847110001}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.017195751890540123, "varreg": 0.005159426014870405, "seconds": 329.8487655099998}
+{"stage": "trained", "seed": 2, "arm": "f0", "checkpoint": "gate18-a2-f0-seed2-u30000.pt", "switched": 0, "seconds": 329.8503482849992}
+{"stage": "probe", "seed": 2, "arm": "f0", "checkpoint": "gate18-a2-f0-seed2-u30000.pt", "seconds": 7.548876760996791, "rmse": 0.0015922936852872742, "axis_rmse": [0.0015809664993183272, 0.0016035408596118195], "ball_rmse": 0.0022518433250143, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 2, "attempt": 2, "arm": "f0", "followup": false, "climatology": 2.2179651260375977, "drift": [], "geometry": [], "es": 2.532362699508667, "skill": -0.1417504584631326}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.06817737221717834, "varreg": 0.013529744930565357, "seconds": 5.531272619999072}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.054948050528764725, "varreg": 0.005490660667419434, "seconds": 10.957534888999362}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.056513525545597076, "varreg": 0.005874079652130604, "seconds": 16.435447004001617}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04621264338493347, "varreg": 0.0062449099496006966, "seconds": 22.039227368000866}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.026169531047344208, "varreg": 0.006506222765892744, "seconds": 27.653289091998886}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.040799740701913834, "varreg": 0.00936818029731512, "seconds": 33.219973883999046}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.04566550254821777, "varreg": 0.006895297672599554, "seconds": 38.932085757001914}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.032916173338890076, "varreg": 0.0058307829312980175, "seconds": 44.76567246899867}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.036377958953380585, "varreg": 0.005737972445785999, "seconds": 50.29235140599849}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.04125075042247772, "varreg": 0.006793372333049774, "seconds": 55.82305960400117}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.028308385983109474, "varreg": 0.006889402866363525, "seconds": 61.57000744200195}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.04159088432788849, "varreg": 0.00784457940608263, "seconds": 67.33719578599994}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03431316465139389, "varreg": 0.004402428865432739, "seconds": 73.03724923199843}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.029889488592743874, "varreg": 0.008263158611953259, "seconds": 78.528517843999}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.02803756855428219, "varreg": 0.004770839121192694, "seconds": 84.14909823600101}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.046092212200164795, "varreg": 0.006405347492545843, "seconds": 89.85176232099911}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.03211452439427376, "varreg": 0.007632333319634199, "seconds": 95.53014287599945}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.026324331760406494, "varreg": 0.005999756045639515, "seconds": 101.26998802199887}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.024433016777038574, "varreg": 0.006198978517204523, "seconds": 107.01660204699874}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.03351264446973801, "varreg": 0.0048007965087890625, "seconds": 112.7409913929987}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.0346510149538517, "varreg": 0.00664939871057868, "seconds": 118.33403149399965}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.02200740948319435, "varreg": 0.004792022984474897, "seconds": 124.04075484499845}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.029836732894182205, "varreg": 0.006267142482101917, "seconds": 129.67152809300023}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.03168260306119919, "varreg": 0.005439353175461292, "seconds": 135.27568163899923}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.03694179654121399, "varreg": 0.008094376884400845, "seconds": 140.76529360399945}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.030550608411431313, "varreg": 0.006419879384338856, "seconds": 146.45974155899967}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.02802305854856968, "varreg": 0.006070476956665516, "seconds": 152.0694145669986}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.031746916472911835, "varreg": 0.006672331131994724, "seconds": 157.5330310040008}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.039231300354003906, "varreg": 0.007074594497680664, "seconds": 163.11893362499904}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.025122180581092834, "varreg": 0.004569202195852995, "seconds": 168.72730455200144}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.026640571653842926, "varreg": 0.006730532739311457, "seconds": 174.18893309800114}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.02551814168691635, "varreg": 0.00607637781649828, "seconds": 179.73122483200132}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.02801918424665928, "varreg": 0.00803673267364502, "seconds": 185.43433763999928}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.053531572222709656, "varreg": 0.007294815964996815, "seconds": 190.95326843899966}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.028520172461867332, "varreg": 0.006932753603905439, "seconds": 196.30780187799974}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.023235119879245758, "varreg": 0.005945700686424971, "seconds": 201.60620947799907}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.021112002432346344, "varreg": 0.004296660423278809, "seconds": 206.94747595399895}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.01765400543808937, "varreg": 0.004850512836128473, "seconds": 212.30812697700094}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.023569229990243912, "varreg": 0.005706530995666981, "seconds": 217.6651289850015}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.02578144520521164, "varreg": 0.00469213118776679, "seconds": 223.1080577620014}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.04107784852385521, "varreg": 0.0059852018021047115, "seconds": 228.53564685799938}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.028517693281173706, "varreg": 0.0042167785577476025, "seconds": 233.921451213002}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.03263247758150101, "varreg": 0.006857961416244507, "seconds": 239.35038399599944}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.02485448122024536, "varreg": 0.004903866443783045, "seconds": 244.955217308001}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.024444468319416046, "varreg": 0.005649940576404333, "seconds": 250.62689374800175}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.018802009522914886, "varreg": 0.004614161793142557, "seconds": 257.4002281079993}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.02811792492866516, "varreg": 0.005458551924675703, "seconds": 264.6724524980018}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.02741740271449089, "varreg": 0.007464011665433645, "seconds": 272.21925434999866}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.027462605386972427, "varreg": 0.00462458748370409, "seconds": 279.21587219399953}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.016373740509152412, "varreg": 0.007517528720200062, "seconds": 285.41868933099977}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.029552724212408066, "varreg": 0.005435842555016279, "seconds": 291.2404178850011}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.024354521185159683, "varreg": 0.0058304788544774055, "seconds": 297.0146230350001}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.025978222489356995, "varreg": 0.005901998374611139, "seconds": 302.74391807600114}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.020933285355567932, "varreg": 0.006417233031243086, "seconds": 308.45381303799877}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.03732455149292946, "varreg": 0.004785692784935236, "seconds": 314.25441565000074}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.04036804288625717, "varreg": 0.006256979890167713, "seconds": 320.11753226400106}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.02577189914882183, "varreg": 0.005386960692703724, "seconds": 326.3719151100013}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.025986596941947937, "varreg": 0.006190621759742498, "seconds": 332.7669332760015}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.012540373019874096, "varreg": 0.0044203223660588264, "seconds": 338.53934162600126}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.02395210787653923, "varreg": 0.0055693150497972965, "seconds": 344.59698469499926}
+{"stage": "trained", "seed": 3, "arm": "f0", "checkpoint": "gate18-a2-f0-seed3-u30000.pt", "switched": 0, "seconds": 344.59850044999985}
+{"stage": "probe", "seed": 3, "arm": "f0", "checkpoint": "gate18-a2-f0-seed3-u30000.pt", "seconds": 9.245407594000426, "rmse": 0.0016576104886449076, "axis_rmse": [0.001749469554384179, 0.0015603529544350027], "ball_rmse": 0.002344215234173522, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 3, "attempt": 2, "arm": "f0", "followup": false, "climatology": 2.209163188934326, "drift": [], "geometry": [], "es": 2.5097498893737793, "skill": -0.1360636017950545}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.08178199082612991, "varreg": 0.0072741094045341015, "seconds": 6.183242696002708}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.06497832387685776, "varreg": 0.007818525657057762, "seconds": 12.296098316001007}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.0423768013715744, "varreg": 0.010139655321836472, "seconds": 18.479012634001265}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.04395666345953941, "varreg": 0.005699980538338423, "seconds": 24.678033483000036}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.04781438410282135, "varreg": 0.005783975124359131, "seconds": 30.730468838002707}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.04142990708351135, "varreg": 0.005864241160452366, "seconds": 36.637919485001476}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.0368422232568264, "varreg": 0.008758163079619408, "seconds": 42.5255000090001}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.041381727904081345, "varreg": 0.006646465044468641, "seconds": 48.26212196599954}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.043728455901145935, "varreg": 0.007013143040239811, "seconds": 54.064943517001666}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.04070243239402771, "varreg": 0.006205349694937468, "seconds": 60.07351150999966}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.03458007052540779, "varreg": 0.009508871473371983, "seconds": 66.36633088500093}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.03797754645347595, "varreg": 0.007166504859924316, "seconds": 72.04630014600116}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.04064565524458885, "varreg": 0.007302198093384504, "seconds": 77.95381881900175}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.03778320923447609, "varreg": 0.0069179474376142025, "seconds": 84.13604826099981}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.03672918677330017, "varreg": 0.005303561687469482, "seconds": 90.13255232600204}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.030973251909017563, "varreg": 0.0067149377427995205, "seconds": 95.79169179200107}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.031216099858283997, "varreg": 0.005474984645843506, "seconds": 101.63362173900168}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.034434087574481964, "varreg": 0.00535202631726861, "seconds": 107.64687261700237}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.028598064556717873, "varreg": 0.0058363378047943115, "seconds": 113.82884019199992}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.03208766505122185, "varreg": 0.006148618645966053, "seconds": 119.88566795299994}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.028191037476062775, "varreg": 0.004379346966743469, "seconds": 125.74667959900034}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.032275404781103134, "varreg": 0.005879409145563841, "seconds": 131.7015423640005}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.02271631360054016, "varreg": 0.004609440453350544, "seconds": 137.43680103500083}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.030591730028390884, "varreg": 0.005930358078330755, "seconds": 143.33226607799952}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.023554570972919464, "varreg": 0.0052460432052612305, "seconds": 149.08608390399968}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.033556289970874786, "varreg": 0.004961735103279352, "seconds": 155.11960435100264}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.025503024458885193, "varreg": 0.004929244518280029, "seconds": 160.8569540540011}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.025205889716744423, "varreg": 0.008257092908024788, "seconds": 166.59173755099982}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.02581898309290409, "varreg": 0.004789793398231268, "seconds": 172.4633307639997}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.028896473348140717, "varreg": 0.005977525841444731, "seconds": 178.51501225299944}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.01599477231502533, "varreg": 0.005628614220768213, "seconds": 184.34231557599924}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.045217372477054596, "varreg": 0.005840224213898182, "seconds": 190.4616729369991}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.028662607073783875, "varreg": 0.005847972817718983, "seconds": 196.08488097900045}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.027301829308271408, "varreg": 0.006731820292770863, "seconds": 201.72968322100132}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.022599339485168457, "varreg": 0.005287397187203169, "seconds": 207.52766297100243}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.03980915620923042, "varreg": 0.005871193949133158, "seconds": 213.0019032400014}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.031101595610380173, "varreg": 0.0047340989112854, "seconds": 218.47481866599992}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.01921268180012703, "varreg": 0.005553066730499268, "seconds": 224.0195455460016}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.021040763705968857, "varreg": 0.005497670266777277, "seconds": 229.50062858599995}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.018020981922745705, "varreg": 0.006855481304228306, "seconds": 235.02306378399953}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.037239886820316315, "varreg": 0.006394129246473312, "seconds": 240.50099741300073}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.024613812565803528, "varreg": 0.004803746938705444, "seconds": 246.09183557800134}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.022889405488967896, "varreg": 0.005440747831016779, "seconds": 251.78163362100167}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.026412971317768097, "varreg": 0.0051157474517822266, "seconds": 257.3068606880006}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.01809067465364933, "varreg": 0.005729398224502802, "seconds": 262.9579854270014}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.04624858871102333, "varreg": 0.00580289913341403, "seconds": 268.4630645940015}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.019904330372810364, "varreg": 0.004305124282836914, "seconds": 274.1680354780001}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.03006294183433056, "varreg": 0.007846729829907417, "seconds": 279.8547040850026}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.0128683652728796, "varreg": 0.004984372761100531, "seconds": 285.3940293220003}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.022992998361587524, "varreg": 0.006388742011040449, "seconds": 290.99520252300135}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.017081161960959435, "varreg": 0.005248797591775656, "seconds": 296.5410675050007}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.01821550354361534, "varreg": 0.006874740123748779, "seconds": 302.18722535100096}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.021208293735980988, "varreg": 0.004387497901916504, "seconds": 307.90950551700007}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.01832919381558895, "varreg": 0.005321472883224487, "seconds": 313.56945843799986}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.022751636803150177, "varreg": 0.005353105254471302, "seconds": 319.19261135200213}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.014465928077697754, "varreg": 0.004650080110877752, "seconds": 324.81989116300247}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.025904253125190735, "varreg": 0.007328677922487259, "seconds": 330.38166996200016}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.020397206768393517, "varreg": 0.005265999119728804, "seconds": 335.922329342}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.022855928167700768, "varreg": 0.004414659924805164, "seconds": 341.47873502999937}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.02396615780889988, "varreg": 0.004947960376739502, "seconds": 347.1702866730011}
+{"stage": "trained", "seed": 4, "arm": "f0", "checkpoint": "gate18-a2-f0-seed4-u30000.pt", "switched": 0, "seconds": 347.17177686099967}
+{"stage": "probe", "seed": 4, "arm": "f0", "checkpoint": "gate18-a2-f0-seed4-u30000.pt", "seconds": 7.51109608600018, "rmse": 0.0019388479385394606, "axis_rmse": [0.0019463075246252315, 0.001931359541137961], "ball_rmse": 0.0027419450500616224, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 4, "attempt": 2, "arm": "f0", "followup": false, "climatology": 2.2217087745666504, "drift": [], "geometry": [], "es": 2.6739699840545654, "skill": -0.2035645781594979}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.08059907704591751, "varreg": 0.008298653177917004, "seconds": 5.792638568000257}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.05530466511845589, "varreg": 0.0062614441849291325, "seconds": 11.452896024002257}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.053655222058296204, "varreg": 0.008379817008972168, "seconds": 17.212049764002586}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.038990847766399384, "varreg": 0.009196952916681767, "seconds": 22.92957533000299}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.03916693478822708, "varreg": 0.004613101482391357, "seconds": 28.5850304960004}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.04350374639034271, "varreg": 0.006481802556663752, "seconds": 34.23051810900142}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.03585859388113022, "varreg": 0.0051362100057303905, "seconds": 39.98064703400087}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.04526867717504501, "varreg": 0.006588620133697987, "seconds": 45.717092122002214}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.022037416696548462, "varreg": 0.006167912390083075, "seconds": 51.395397160002176}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.04125475138425827, "varreg": 0.007239075843244791, "seconds": 56.92315571900326}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.04040650278329849, "varreg": 0.0063498616218566895, "seconds": 62.45445652900162}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.02298220805823803, "varreg": 0.006776535417884588, "seconds": 68.04316911600108}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03135804831981659, "varreg": 0.005274242255836725, "seconds": 73.55749974400169}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.03976298123598099, "varreg": 0.0056378962472081184, "seconds": 79.44558224300272}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.026983805000782013, "varreg": 0.006524008698761463, "seconds": 84.98327193300065}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.019481467083096504, "varreg": 0.008318550884723663, "seconds": 90.55354987400278}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.02794051170349121, "varreg": 0.0064802891574800014, "seconds": 96.11237857100059}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.02045365422964096, "varreg": 0.005899569485336542, "seconds": 101.56354378500328}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.03331407159566879, "varreg": 0.0071828546933829784, "seconds": 107.06097746600062}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.04331018030643463, "varreg": 0.005018049385398626, "seconds": 112.58783604900236}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.0182960145175457, "varreg": 0.005159336607903242, "seconds": 118.16491398800281}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.017631186172366142, "varreg": 0.006323575973510742, "seconds": 123.6616455910007}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.03443402796983719, "varreg": 0.0061639598570764065, "seconds": 129.26033698600077}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.031282927840948105, "varreg": 0.007647869177162647, "seconds": 134.74486423300186}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.024948757141828537, "varreg": 0.004901635926216841, "seconds": 140.27477661700323}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.02721593901515007, "varreg": 0.006152248475700617, "seconds": 145.87607801000195}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.025928974151611328, "varreg": 0.006698787212371826, "seconds": 151.43665360900195}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.03767367824912071, "varreg": 0.0073417904786765575, "seconds": 157.13071622999996}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.02828332968056202, "varreg": 0.005681151058524847, "seconds": 162.84651583800223}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.02067386358976364, "varreg": 0.005399477668106556, "seconds": 168.64714236200234}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.026965834200382233, "varreg": 0.005372661631554365, "seconds": 174.25400506400183}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.019733034074306488, "varreg": 0.006785012781620026, "seconds": 179.78734484300003}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.02666681632399559, "varreg": 0.004806220531463623, "seconds": 185.40414654500273}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.02236802503466606, "varreg": 0.006076146848499775, "seconds": 190.90443202800088}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.02060842141509056, "varreg": 0.005403057672083378, "seconds": 196.43921171200054}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.01741035282611847, "varreg": 0.006220459938049316, "seconds": 201.957114498}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.01629761792719364, "varreg": 0.006086677312850952, "seconds": 207.4524545830027}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.02969459816813469, "varreg": 0.003908729646354914, "seconds": 212.93176163099997}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.03453320637345314, "varreg": 0.006712681148201227, "seconds": 218.59557057300117}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.04236247017979622, "varreg": 0.004924130626022816, "seconds": 224.29315676400074}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.03110496699810028, "varreg": 0.005435061641037464, "seconds": 229.86203382700114}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.027592182159423828, "varreg": 0.006924164481461048, "seconds": 235.40240524800174}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.019756056368350983, "varreg": 0.00563360471278429, "seconds": 240.9228838730014}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.034076835960149765, "varreg": 0.007148761302232742, "seconds": 246.50728022800104}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.03686201572418213, "varreg": 0.005312305875122547, "seconds": 252.08515128200088}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.021141313016414642, "varreg": 0.005598843097686768, "seconds": 257.617569101003}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.03289482742547989, "varreg": 0.006788893137127161, "seconds": 263.10700825800086}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.028338879346847534, "varreg": 0.005528247449547052, "seconds": 268.81473898600234}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.02824820764362812, "varreg": 0.005813521333038807, "seconds": 274.54830783700163}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.021427717059850693, "varreg": 0.004760122392326593, "seconds": 280.0765751990002}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.017831992357969284, "varreg": 0.00453721871599555, "seconds": 285.60714163500234}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.022747773677110672, "varreg": 0.004126024432480335, "seconds": 291.27208370800145}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.03288760781288147, "varreg": 0.0067883762530982494, "seconds": 296.79779561800024}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.016390617936849594, "varreg": 0.003959161229431629, "seconds": 302.3259704450029}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.021115873008966446, "varreg": 0.005160814616829157, "seconds": 307.8185763190013}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.02430753968656063, "varreg": 0.007063054945319891, "seconds": 313.3612613130026}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.01922128163278103, "varreg": 0.0043378593400120735, "seconds": 318.86767222000344}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.018369272351264954, "varreg": 0.005548703949898481, "seconds": 324.2753212750031}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.03560025244951248, "varreg": 0.0043544890359044075, "seconds": 329.6857495160002}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.027226559817790985, "varreg": 0.006497696042060852, "seconds": 335.0910473770018}
+{"stage": "trained", "seed": 5, "arm": "f0", "checkpoint": "gate18-a2-f0-seed5-u30000.pt", "switched": 0, "seconds": 335.09260495400304}
+{"stage": "probe", "seed": 5, "arm": "f0", "checkpoint": "gate18-a2-f0-seed5-u30000.pt", "seconds": 7.445011656000133, "rmse": 0.0019890891710399924, "axis_rmse": [0.002016345542185404, 0.001961454081850038], "ball_rmse": 0.0028129968824542138, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 5, "attempt": 2, "arm": "f0", "followup": false, "climatology": 2.227590799331665, "drift": [], "geometry": [], "es": 2.5157666206359863, "skill": -0.12936658806042}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.044336169958114624, "varreg": 0.013116622343659401, "seconds": 5.523657425001147}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.02772333100438118, "varreg": 0.008079791441559792, "seconds": 10.970976442000392}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.03326021134853363, "varreg": 0.007839025929570198, "seconds": 16.606095295002888}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.02606881409883499, "varreg": 0.005536395590752363, "seconds": 22.063077668000915}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.03132466599345207, "varreg": 0.007274777628481388, "seconds": 27.52035806099957}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.0168964471668005, "varreg": 0.005690223071724176, "seconds": 33.10311001200171}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.018031369894742966, "varreg": 0.009205631911754608, "seconds": 38.55946919000053}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.01894080638885498, "varreg": 0.006165677215903997, "seconds": 44.100971566000226}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.012430017814040184, "varreg": 0.006460451986640692, "seconds": 49.60083179100184}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.023940514773130417, "varreg": 0.006190782878547907, "seconds": 55.25030244500158}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.014669458381831646, "varreg": 0.006019234657287598, "seconds": 60.78348355400158}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.017589496448636055, "varreg": 0.007241338025778532, "seconds": 66.40825315100301}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.02003934048116207, "varreg": 0.004809701349586248, "seconds": 72.00961563500096}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.02730281837284565, "varreg": 0.007824016734957695, "seconds": 77.44325816300261}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.0135380569845438, "varreg": 0.0071570067666471004, "seconds": 82.9131210380001}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.03376096487045288, "varreg": 0.006064772605895996, "seconds": 88.44693634200303}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.021014153957366943, "varreg": 0.006036463659256697, "seconds": 94.06453610199969}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.016128789633512497, "varreg": 0.007991660386323929, "seconds": 99.47809498100105}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.020107759162783623, "varreg": 0.005415868945419788, "seconds": 104.93814718000067}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.024727486073970795, "varreg": 0.005352199077606201, "seconds": 110.47408914799962}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.0161040760576725, "varreg": 0.0071197510696947575, "seconds": 115.91102757400222}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.02004341408610344, "varreg": 0.00473067769780755, "seconds": 121.44916620300137}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.016721177846193314, "varreg": 0.005833430681377649, "seconds": 126.93364316800216}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.02170545607805252, "varreg": 0.00540362810716033, "seconds": 132.41711193300216}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.022514712065458298, "varreg": 0.005157152656465769, "seconds": 137.88234813600138}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.019796976819634438, "varreg": 0.005541384220123291, "seconds": 143.3420214910002}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.0366300567984581, "varreg": 0.005860388278961182, "seconds": 148.81266606899953}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.026918787509202957, "varreg": 0.007984519004821777, "seconds": 154.3083602450024}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.022873245179653168, "varreg": 0.005749440286308527, "seconds": 159.94774845100255}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.031208816915750504, "varreg": 0.005769944284111261, "seconds": 165.4781116760023}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.01920219510793686, "varreg": 0.005696761887520552, "seconds": 170.92512820400225}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.026805691421031952, "varreg": 0.005646062083542347, "seconds": 176.38966772700223}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.019747275859117508, "varreg": 0.004089188762009144, "seconds": 181.97847375900164}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.03209561109542847, "varreg": 0.005784228444099426, "seconds": 187.3926692040004}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.020175190642476082, "varreg": 0.005284834187477827, "seconds": 192.9518890090003}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.014684978872537613, "varreg": 0.005439200904220343, "seconds": 198.63126081000155}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.025006936863064766, "varreg": 0.005531621165573597, "seconds": 204.29847570200218}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.01484053023159504, "varreg": 0.005727261304855347, "seconds": 209.82820126099978}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.029980573803186417, "varreg": 0.005931490566581488, "seconds": 215.27460257799976}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.021074026823043823, "varreg": 0.00419234624132514, "seconds": 220.86380910500156}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.030355775728821754, "varreg": 0.0051666200160980225, "seconds": 226.39625471600084}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.03232145681977272, "varreg": 0.005711820907890797, "seconds": 231.85540562000097}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.017377883195877075, "varreg": 0.0050917151384055614, "seconds": 237.5386431650004}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.01598222926259041, "varreg": 0.005319023039191961, "seconds": 243.10385556300025}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.02603786624968052, "varreg": 0.004844349808990955, "seconds": 248.6078954250006}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.02083519473671913, "varreg": 0.0050158086232841015, "seconds": 254.10036380699967}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.021183419972658157, "varreg": 0.004144757986068726, "seconds": 259.57921542900294}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.020600218325853348, "varreg": 0.0039123655296862125, "seconds": 265.3001641580013}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.03357283025979996, "varreg": 0.00484963646158576, "seconds": 271.1164695450025}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.01709907129406929, "varreg": 0.005251944065093994, "seconds": 276.8048392100027}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.0252511166036129, "varreg": 0.006874841637909412, "seconds": 282.5170621130019}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.012931582517921925, "varreg": 0.005127978511154652, "seconds": 288.0666989599995}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.018042461946606636, "varreg": 0.004248148296028376, "seconds": 293.79954627900224}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.013400236144661903, "varreg": 0.005696636624634266, "seconds": 299.2353214490031}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.028064589947462082, "varreg": 0.005063688848167658, "seconds": 304.7527631610028}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.008243508636951447, "varreg": 0.005831647198647261, "seconds": 310.4293724090021}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.026208927854895592, "varreg": 0.004661160986870527, "seconds": 316.0043577940014}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.014125687070190907, "varreg": 0.005026597063988447, "seconds": 321.46085554599995}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.021286092698574066, "varreg": 0.004844218492507935, "seconds": 326.97643488700123}
+{"stage": "train_progress", "seed": 2, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.019369442015886307, "varreg": 0.004682942759245634, "seconds": 332.5136038870005}
+{"stage": "trained", "seed": 2, "arm": "f0", "checkpoint": "gate18-a3-f0-seed2-u30000.pt", "switched": 0, "seconds": 332.5150635450009}
+{"stage": "probe", "seed": 2, "arm": "f0", "checkpoint": "gate18-a3-f0-seed2-u30000.pt", "seconds": 7.275585478000721, "rmse": 0.0013692211435167498, "axis_rmse": [0.0011972778756011312, 0.001521860298549993], "ball_rmse": 0.0019363711110493855, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 2, "attempt": 3, "arm": "f0", "followup": false, "climatology": 2.195065975189209, "drift": [], "geometry": [], "es": 2.4731712341308594, "skill": -0.1266956265028336}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.04169569909572601, "varreg": 0.014422805048525333, "seconds": 5.731373255999642}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.0300604198127985, "varreg": 0.006149655673652887, "seconds": 11.284199466001155}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.03777462989091873, "varreg": 0.0064604938961565495, "seconds": 16.88480174000142}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.029286455363035202, "varreg": 0.005682194139808416, "seconds": 22.4938653600002}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.0180048905313015, "varreg": 0.006941092200577259, "seconds": 28.01861523900152}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.03312458097934723, "varreg": 0.011885693296790123, "seconds": 33.51640059300189}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.026613207533955574, "varreg": 0.006403571460396051, "seconds": 39.10038088100191}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.01236104965209961, "varreg": 0.007140751928091049, "seconds": 44.79412390899961}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.01880953460931778, "varreg": 0.006843672599643469, "seconds": 50.74511638200056}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.03408494591712952, "varreg": 0.005662691779434681, "seconds": 56.20538789400234}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.017602697014808655, "varreg": 0.006322014611214399, "seconds": 61.83909412800131}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.03599447011947632, "varreg": 0.006292861886322498, "seconds": 67.49599897000007}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03380182757973671, "varreg": 0.0043753269128501415, "seconds": 72.98290643700238}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.027060318738222122, "varreg": 0.008593976497650146, "seconds": 78.32958063400292}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.026159552857279778, "varreg": 0.004945391323417425, "seconds": 83.51318328900015}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.037457097321748734, "varreg": 0.005917489528656006, "seconds": 88.67653768800301}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.03636142611503601, "varreg": 0.0071003856137394905, "seconds": 93.79415077200247}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.02310130186378956, "varreg": 0.00529550900682807, "seconds": 99.08931700300309}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.022054128348827362, "varreg": 0.0046673002652823925, "seconds": 104.50245048900251}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.037780240178108215, "varreg": 0.0047397734597325325, "seconds": 109.91681624500052}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.029676292091608047, "varreg": 0.007711166050285101, "seconds": 115.28838621999967}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.027835097163915634, "varreg": 0.004679892212152481, "seconds": 120.51079324900275}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.028713848441839218, "varreg": 0.006846897304058075, "seconds": 125.65123842100002}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.031012117862701416, "varreg": 0.006131306290626526, "seconds": 130.94070677800119}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.03483959287405014, "varreg": 0.005426901858299971, "seconds": 136.26372709200223}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.024501848965883255, "varreg": 0.005583357997238636, "seconds": 141.6590713730002}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.032851338386535645, "varreg": 0.005284541752189398, "seconds": 146.95789575900199}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.03728257864713669, "varreg": 0.005987316370010376, "seconds": 152.35410030000276}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.04721307381987572, "varreg": 0.00574145931750536, "seconds": 157.77245302600204}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.027454799041152, "varreg": 0.003779631806537509, "seconds": 162.94369692700275}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.028424320742487907, "varreg": 0.005697624292224646, "seconds": 170.62302053000167}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.022845834493637085, "varreg": 0.0070319222286343575, "seconds": 181.78449766199992}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.036424390971660614, "varreg": 0.00775770703330636, "seconds": 193.0253782740001}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.056353457272052765, "varreg": 0.005758732557296753, "seconds": 204.18123069600188}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.03196421638131142, "varreg": 0.00596386194229126, "seconds": 215.36306374299966}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.031820543110370636, "varreg": 0.005368828773498535, "seconds": 226.55998107699997}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.019748006016016006, "varreg": 0.0038189054466784, "seconds": 237.72391595000227}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.022401176393032074, "varreg": 0.005597762297838926, "seconds": 248.85009761100082}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.0322711281478405, "varreg": 0.005482138134539127, "seconds": 260.0047295380027}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.02666647732257843, "varreg": 0.005667516496032476, "seconds": 266.57782763400246}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.043562937527894974, "varreg": 0.00412861118093133, "seconds": 272.1033996510014}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.044667989015579224, "varreg": 0.0036911906208842993, "seconds": 278.1343958280013}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.04658222571015358, "varreg": 0.006750908680260181, "seconds": 288.4246168179998}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.04072612524032593, "varreg": 0.00495142349973321, "seconds": 299.418408845002}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.02557455003261566, "varreg": 0.0067977397702634335, "seconds": 305.1355653990031}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.024461545050144196, "varreg": 0.00438503036275506, "seconds": 311.36161737000293}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.034313227981328964, "varreg": 0.005492544267326593, "seconds": 317.5070539740009}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.027896767482161522, "varreg": 0.005214327480643988, "seconds": 323.9294582870025}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.03683921694755554, "varreg": 0.004597592633217573, "seconds": 330.1222813860004}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.02126731164753437, "varreg": 0.005854088347405195, "seconds": 335.984005530001}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.039071083068847656, "varreg": 0.004659920930862427, "seconds": 341.840729532003}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.03419899940490723, "varreg": 0.004733455367386341, "seconds": 347.62848874700285}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.040098465979099274, "varreg": 0.0056397500447928905, "seconds": 354.28310793700075}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.030472194775938988, "varreg": 0.006586935371160507, "seconds": 360.1066500520028}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.04508373886346817, "varreg": 0.004445481579750776, "seconds": 366.1495426970032}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.041266512125730515, "varreg": 0.005119089037179947, "seconds": 372.1591176680013}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.03044237196445465, "varreg": 0.005202382802963257, "seconds": 378.03945171300074}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.03894290328025818, "varreg": 0.005942291114479303, "seconds": 384.2526777870007}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.028853323310613632, "varreg": 0.0034794211387634277, "seconds": 390.42568892500276}
+{"stage": "train_progress", "seed": 3, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.04286401718854904, "varreg": 0.0040246485732495785, "seconds": 396.4139694530022}
+{"stage": "trained", "seed": 3, "arm": "f0", "checkpoint": "gate18-a3-f0-seed3-u30000.pt", "switched": 0, "seconds": 396.4157796190011}
+{"stage": "probe", "seed": 3, "arm": "f0", "checkpoint": "gate18-a3-f0-seed3-u30000.pt", "seconds": 8.650864300998364, "rmse": 0.001740414918497581, "axis_rmse": [0.001924875488628742, 0.001533930419000205], "ball_rmse": 0.002461318381895744, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 3, "attempt": 3, "arm": "f0", "followup": false, "climatology": 2.204941511154175, "drift": [], "geometry": [], "es": 2.4629955291748047, "skill": -0.11703440509202068}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.0536566823720932, "varreg": 0.007554298732429743, "seconds": 6.0663057759993535}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.04723145812749863, "varreg": 0.010519442148506641, "seconds": 12.010547123998549}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.024436254054307938, "varreg": 0.009502854198217392, "seconds": 18.119949255000392}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.025604840368032455, "varreg": 0.005761760752648115, "seconds": 23.99670659399999}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.020082512870430946, "varreg": 0.005196279380470514, "seconds": 30.05106796399923}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.031196631491184235, "varreg": 0.005151611752808094, "seconds": 36.15684525599863}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.023732386529445648, "varreg": 0.006483168341219425, "seconds": 42.25442622599803}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.024777419865131378, "varreg": 0.0056356340646743774, "seconds": 48.33523108200097}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.026745136827230453, "varreg": 0.0065132612362504005, "seconds": 54.26772186200105}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.03798353299498558, "varreg": 0.005591216962784529, "seconds": 60.026938140999846}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.031173326075077057, "varreg": 0.006150555796921253, "seconds": 65.686540693001}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.03747781366109848, "varreg": 0.005418026354163885, "seconds": 71.4024047890016}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.03563760221004486, "varreg": 0.005924624390900135, "seconds": 77.25977481700102}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.0293645691126585, "varreg": 0.005274963565170765, "seconds": 82.93577273299888}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.024189751595258713, "varreg": 0.005366426892578602, "seconds": 88.55457363000096}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.029126832261681557, "varreg": 0.005425887648016214, "seconds": 94.17024260700055}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.022437216714024544, "varreg": 0.0053635272197425365, "seconds": 99.76265716800117}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.024911386892199516, "varreg": 0.006097095552831888, "seconds": 105.39757462800117}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.02747332490980625, "varreg": 0.004836416337639093, "seconds": 111.16106013199897}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.03191985934972763, "varreg": 0.005211293697357178, "seconds": 116.78301827799805}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.023522688075900078, "varreg": 0.003925287630409002, "seconds": 122.55947683799968}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.026809964329004288, "varreg": 0.005417936947196722, "seconds": 128.23236250599803}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.023391880095005035, "varreg": 0.005162936635315418, "seconds": 133.9087810759993}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.03423821181058884, "varreg": 0.005170917604118586, "seconds": 139.69246644400118}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.024006225168704987, "varreg": 0.005255216266959906, "seconds": 145.75622337000095}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.03885389864444733, "varreg": 0.005374528467655182, "seconds": 151.516823209}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.0319279283285141, "varreg": 0.005741991102695465, "seconds": 157.14227202500115}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.029642675071954727, "varreg": 0.005810904782265425, "seconds": 162.85530042100072}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.028314482420682907, "varreg": 0.005617910530418158, "seconds": 168.7282332370014}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.032035086303949356, "varreg": 0.005215372424572706, "seconds": 174.6150626560011}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.022932961583137512, "varreg": 0.00457499036565423, "seconds": 180.59175410800162}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.04347871243953705, "varreg": 0.005256944801658392, "seconds": 186.4028517020015}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.034211933612823486, "varreg": 0.005261921789497137, "seconds": 192.2947455499998}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.051390018314123154, "varreg": 0.005196291487663984, "seconds": 197.95438655700127}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.028004955500364304, "varreg": 0.005066208075731993, "seconds": 203.61084498199853}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.048707060515880585, "varreg": 0.004704135935753584, "seconds": 210.0780079770011}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.03890233114361763, "varreg": 0.004900151398032904, "seconds": 215.96000125099818}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.027511058375239372, "varreg": 0.005327546503394842, "seconds": 221.88738839399957}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.02330688387155533, "varreg": 0.00445557339116931, "seconds": 227.47420405799858}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.02090916410088539, "varreg": 0.0044405399821698666, "seconds": 233.14484811299917}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.05125989764928818, "varreg": 0.004926919937133789, "seconds": 238.9212348939982}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.02983826957643032, "varreg": 0.004794237669557333, "seconds": 244.6908238670003}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.03205112740397453, "varreg": 0.005015540402382612, "seconds": 250.75716787599958}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.03313277289271355, "varreg": 0.004013532306998968, "seconds": 256.79368115599937}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.03124728612601757, "varreg": 0.005307165440171957, "seconds": 262.30557763899924}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.05789317563176155, "varreg": 0.005678892135620117, "seconds": 267.86185845300133}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.028242722153663635, "varreg": 0.0038429677952080965, "seconds": 273.267939172998}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.04090487211942673, "varreg": 0.005450391676276922, "seconds": 278.80604896799923}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.017674490809440613, "varreg": 0.004995894618332386, "seconds": 284.2800718760009}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.033025309443473816, "varreg": 0.004928290843963623, "seconds": 289.89158210000096}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.025445790961384773, "varreg": 0.0045896354131400585, "seconds": 295.5906325799988}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.023323044180870056, "varreg": 0.005355143453925848, "seconds": 301.21995152900126}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.031258657574653625, "varreg": 0.004140693228691816, "seconds": 307.47768357699897}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.025304708629846573, "varreg": 0.004623705055564642, "seconds": 313.38816277799924}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.036561768501996994, "varreg": 0.005901474040001631, "seconds": 318.91083321800033}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.034466423094272614, "varreg": 0.004227876663208008, "seconds": 324.5402115649995}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.028965141624212265, "varreg": 0.0057985722087323666, "seconds": 330.0621763759991}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.03998294845223427, "varreg": 0.004427686333656311, "seconds": 335.5638955739996}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.03724991902709007, "varreg": 0.0046870592050254345, "seconds": 341.11591928800044}
+{"stage": "train_progress", "seed": 4, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.03358235955238342, "varreg": 0.004389232490211725, "seconds": 346.5927242159996}
+{"stage": "trained", "seed": 4, "arm": "f0", "checkpoint": "gate18-a3-f0-seed4-u30000.pt", "switched": 0, "seconds": 346.59445426800085}
+{"stage": "probe", "seed": 4, "arm": "f0", "checkpoint": "gate18-a3-f0-seed4-u30000.pt", "seconds": 7.235453705998225, "rmse": 0.0016099203937689167, "axis_rmse": [0.001688602033641624, 0.0015271904008759025], "ball_rmse": 0.0022767712552090357, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 4, "attempt": 3, "arm": "f0", "followup": false, "climatology": 2.2104275226593018, "drift": [], "geometry": [], "es": 2.3971381187438965, "skill": -0.08446809233535446}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 500, "switched": 0, "flow": 0.05268801748752594, "varreg": 0.00854906439781189, "seconds": 5.636885748997884}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1000, "switched": 0, "flow": 0.03614495322108269, "varreg": 0.006944888737052679, "seconds": 11.276100849998329}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 1500, "switched": 0, "flow": 0.034603312611579895, "varreg": 0.008235514163970947, "seconds": 16.85449256499851}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2000, "switched": 0, "flow": 0.01794571802020073, "varreg": 0.007502461317926645, "seconds": 22.335015672997542}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 2500, "switched": 0, "flow": 0.026249399408698082, "varreg": 0.005393707659095526, "seconds": 27.753519322999637}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3000, "switched": 0, "flow": 0.027542490512132645, "varreg": 0.006114935968071222, "seconds": 33.19575277699914}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 3500, "switched": 0, "flow": 0.01838032901287079, "varreg": 0.004617637488991022, "seconds": 39.17103809499895}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4000, "switched": 0, "flow": 0.030084697529673576, "varreg": 0.00622825650498271, "seconds": 45.91920311799913}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 4500, "switched": 0, "flow": 0.009138424880802631, "varreg": 0.006134841591119766, "seconds": 51.49013404399739}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5000, "switched": 0, "flow": 0.021086066961288452, "varreg": 0.007506716530770063, "seconds": 56.98488616800023}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 5500, "switched": 0, "flow": 0.028216030448675156, "varreg": 0.007110959384590387, "seconds": 62.6288355329998}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6000, "switched": 0, "flow": 0.014398124068975449, "varreg": 0.006062448024749756, "seconds": 68.31575287899977}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 6500, "switched": 0, "flow": 0.01907593011856079, "varreg": 0.006350123789161444, "seconds": 74.25661546899937}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7000, "switched": 0, "flow": 0.028010539710521698, "varreg": 0.006776595022529364, "seconds": 80.31813405699722}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 7500, "switched": 0, "flow": 0.016427505761384964, "varreg": 0.0065158368088305, "seconds": 86.02255407799748}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8000, "switched": 0, "flow": 0.011793732643127441, "varreg": 0.006219163537025452, "seconds": 91.67366417099765}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 8500, "switched": 0, "flow": 0.018198203295469284, "varreg": 0.0049045938067138195, "seconds": 97.15151676700043}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9000, "switched": 0, "flow": 0.01592429354786873, "varreg": 0.005802464671432972, "seconds": 102.62348236899925}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 9500, "switched": 0, "flow": 0.027483930811285973, "varreg": 0.0065976898185908794, "seconds": 108.07976198699907}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 10000, "switched": 0, "flow": 0.035994015634059906, "varreg": 0.004946166183799505, "seconds": 113.50866959799896}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 10500, "switched": 0, "flow": 0.013643966987729073, "varreg": 0.005468003451824188, "seconds": 118.94493123899883}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 11000, "switched": 0, "flow": 0.01350322924554348, "varreg": 0.004905450623482466, "seconds": 124.36203253299755}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 11500, "switched": 0, "flow": 0.036432795226573944, "varreg": 0.0063658058643341064, "seconds": 129.99027952199685}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 12000, "switched": 0, "flow": 0.02288239449262619, "varreg": 0.00690420949831605, "seconds": 135.64166014599687}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 12500, "switched": 0, "flow": 0.021827690303325653, "varreg": 0.0049332319758832455, "seconds": 141.05150452700036}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 13000, "switched": 0, "flow": 0.01747354120016098, "varreg": 0.005694770719856024, "seconds": 146.53830425499837}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 13500, "switched": 0, "flow": 0.02858564257621765, "varreg": 0.006802368443459272, "seconds": 151.97012689300027}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 14000, "switched": 0, "flow": 0.03607633337378502, "varreg": 0.007217273116111755, "seconds": 157.42681438}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 14500, "switched": 0, "flow": 0.022838912904262543, "varreg": 0.004699140787124634, "seconds": 162.9816789189972}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 15000, "switched": 0, "flow": 0.01974613219499588, "varreg": 0.0042390706948935986, "seconds": 168.63257470199824}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 15500, "switched": 0, "flow": 0.02464827336370945, "varreg": 0.006192362401634455, "seconds": 174.33177511800022}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 16000, "switched": 0, "flow": 0.023499436676502228, "varreg": 0.0076718926429748535, "seconds": 179.8134144479991}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 16500, "switched": 0, "flow": 0.025696992874145508, "varreg": 0.004340177867561579, "seconds": 185.38442059799854}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 17000, "switched": 0, "flow": 0.029686974361538887, "varreg": 0.006285619921982288, "seconds": 190.85571103599796}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 17500, "switched": 0, "flow": 0.022432435303926468, "varreg": 0.0046873451210558414, "seconds": 196.4406733879987}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 18000, "switched": 0, "flow": 0.01921950653195381, "varreg": 0.004484379198402166, "seconds": 202.1204946789985}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 18500, "switched": 0, "flow": 0.01561807096004486, "varreg": 0.006185948848724365, "seconds": 207.78767576999962}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 19000, "switched": 0, "flow": 0.03591170161962509, "varreg": 0.004620695021003485, "seconds": 213.24164656100038}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 19500, "switched": 0, "flow": 0.04194226861000061, "varreg": 0.004964321851730347, "seconds": 218.67281582799842}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 20000, "switched": 0, "flow": 0.03321463242173195, "varreg": 0.0044342936016619205, "seconds": 224.2056437939973}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 20500, "switched": 0, "flow": 0.03699493408203125, "varreg": 0.004957145545631647, "seconds": 229.8701915049969}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 21000, "switched": 0, "flow": 0.017330199480056763, "varreg": 0.00633815536275506, "seconds": 235.4663035809972}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 21500, "switched": 0, "flow": 0.015539341606199741, "varreg": 0.0051371692679822445, "seconds": 240.95477522199872}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 22000, "switched": 0, "flow": 0.02989698201417923, "varreg": 0.005025822203606367, "seconds": 247.15419714499876}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 22500, "switched": 0, "flow": 0.03831983730196953, "varreg": 0.005794830620288849, "seconds": 253.05173035299958}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 23000, "switched": 0, "flow": 0.017715636640787125, "varreg": 0.0053244950249791145, "seconds": 258.843914912999}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 23500, "switched": 0, "flow": 0.042636748403310776, "varreg": 0.008329685777425766, "seconds": 264.89480006699887}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 24000, "switched": 0, "flow": 0.02410474792122841, "varreg": 0.006107773631811142, "seconds": 270.8741115470002}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 24500, "switched": 0, "flow": 0.0286523699760437, "varreg": 0.006489388179033995, "seconds": 277.1098237539991}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 25000, "switched": 0, "flow": 0.01832844316959381, "varreg": 0.004615569021552801, "seconds": 283.14773127999797}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 25500, "switched": 0, "flow": 0.02133706770837307, "varreg": 0.005412697792053223, "seconds": 289.27067706699745}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 26000, "switched": 0, "flow": 0.027598785236477852, "varreg": 0.005108922719955444, "seconds": 295.41669308400014}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 26500, "switched": 0, "flow": 0.025174230337142944, "varreg": 0.004696518182754517, "seconds": 301.18715474499913}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 27000, "switched": 0, "flow": 0.016976248472929, "varreg": 0.004423713777214289, "seconds": 306.8960157929978}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 27500, "switched": 0, "flow": 0.0275140218436718, "varreg": 0.004925222601741552, "seconds": 312.48948271799964}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 28000, "switched": 0, "flow": 0.033848363906145096, "varreg": 0.004510939121246338, "seconds": 318.2531855909983}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 28500, "switched": 0, "flow": 0.026000279933214188, "varreg": 0.0038502372335642576, "seconds": 324.8123918829988}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 29000, "switched": 0, "flow": 0.017684072256088257, "varreg": 0.0050640106201171875, "seconds": 330.74667592199694}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 29500, "switched": 0, "flow": 0.028125789016485214, "varreg": 0.005007815547287464, "seconds": 337.0737898019979}
+{"stage": "train_progress", "seed": 5, "arm": "f0", "updates": 30000, "switched": 0, "flow": 0.03744646534323692, "varreg": 0.0049140676856040955, "seconds": 344.99521435099814}
+{"stage": "trained", "seed": 5, "arm": "f0", "checkpoint": "gate18-a3-f0-seed5-u30000.pt", "switched": 0, "seconds": 344.99672346799707}
+{"stage": "probe", "seed": 5, "arm": "f0", "checkpoint": "gate18-a3-f0-seed5-u30000.pt", "seconds": 15.367839881000691, "rmse": 0.0015180039010183112, "axis_rmse": [0.001638937999595768, 0.0013865619064775446], "ball_rmse": 0.002146781704555361, "passed": true, "test_positions": 81920, "probe_updates": 8000}
+{"stage": "evaluation", "seed": 5, "attempt": 3, "arm": "f0", "followup": false, "climatology": 2.1996355056762695, "drift": [], "geometry": [], "es": 2.4922094345092773, "skill": -0.13301018649590168}
+
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -B src/codex_gate18.py check; tail -n 20 docs/codex/gate18.md; rg --files ckpt -g 'gate18-*.pt' | sort" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "PYTHONPATH=src venv_gpu/bin/python -B - <<'PY'
+from pathlib import Path
+
+import numpy as np
+import torch
+import codex_gate18 as g
+
+root = Path('.')
+report = (root / 'docs/codex/gate18.md').read_text()
+best = (-float('inf'), None, None)
+admitted = None
+for attempt, updates in g.UPDATES.items():
+    assert f'## Attempt {attempt} — {updates:,} joint updates' in report
+    scores = []
+    for seed in g.SEEDS:
+        saved = torch.load(g.checkpoint(attempt, \"f0\", seed), weights_only=True, map_location=\"cpu\")
+        assert (saved[\"seed\"], saved[\"arm\"], saved[\"width\"], saved[\"updates\"], saved[\"schedule\"], saved[\"switched\"]) == (seed, \"f0\", 8, updates, updates, 0)
+        predictor = g.Predictor(attempt)
+        predictor.load_state_dict(saved[\"flow\"])
+        lr = 1e-5 + 1e-3 * (1 - (updates - 1)/updates)
+        assert [group[\"lr\"] for group in saved[\"optimizer\"][\"param_groups\"]] == [0.3 * lr, lr]
+        gate = saved[\"gate\"]
+        assert gate[\"test_positions\"] == 81920 and gate[\"probe_updates\"] == 8000
+        result = saved.get(\"competence\")
+        assert (result is not None) == (gate[\"rmse\"] <= 0.004)
+        if result is None:
+            assert f'| {seed} | {gate[\"rmse\"]:.8f} | — | — | — | Probe failed |' in report
+            continue
+        skill = 1 - result[\"es\"]/result[\"climatology\"]
+        assert skill == result[\"skill\"] and not (result[\"drift\"] or result[\"geometry\"])
+        verdict = \"Pass\" if skill >= 0.10 else \"Fail\"
+        assert f'| {seed} | {gate[\"rmse\"]:.8f} | {result[\"es\"]:.8f} | {result[\"climatology\"]:.8f} | {skill:+.4%} | {verdict} |' in report
+        scores.append(skill)
+        best = max(best, (skill, attempt, seed))
+    passes = len(scores) == 4 and min(scores) >= 0.10
+    print(attempt, scores, \"pass\" if passes else \"fail\")
+    assert f\"Attempt {attempt} competence gate **{'passed' if passes else 'failed'}**.\" in report
+    if passes:
+        admitted = attempt
+        break
+if admitted is None:
+    assert \"The learned-latent toy cannot answer the question in this regime.\" in report
+    if best[1] is not None:
+        assert f\"**{best[0]:+.4%}** (attempt {best[1]}, seed {best[2]})\" in report
+    assert not list((root / \"ckpt\").glob(\"gate18-*-f1-*.pt\"))
+    print(\"Verified failed competence gate; best (skill, attempt, seed):\", best)
+else:
+    all_pass = True
+    for seed in g.SEEDS:
+        f0 = torch.load(g.checkpoint(admitted, \"f0\", seed), weights_only=True, map_location=\"cpu\")
+        f1 = torch.load(g.checkpoint(admitted, \"f1\", seed), weights_only=True, map_location=\"cpu\")
+        assert f1[\"switched\"] == (np.random.default_rng(seed + 7000).random(g.UPDATES[admitted]) < 0.5).sum()
+        assert f0[\"followup\"][\"skill\"] == f0[\"competence\"][\"skill\"]
+        assert sorted((k,h) for k,h,*_ in f0[\"followup\"][\"drift\"]) == [(k,h) for k in (3,64) for h in (8,15,24)]
+        assert sorted((k,h) for k,h,*_ in f0[\"followup\"][\"geometry\"]) == [(k,h) for k in (3,64) for h in (1,8,15,24)]
+        assert all(0 <= error <= 1 and 0 <= truth <= 1 for _,_,error,_,truth,_ in f0[\"followup\"][\"geometry\"])
+        if f1[\"gate\"][\"rmse\"] > 0.004:
+            assert \"followup\" not in f1
+            all_pass = False
+            continue
+        r0 = next(ratio for k,h,*_,ratio in f0[\"followup\"][\"drift\"] if (k,h) == (3,15))
+        (k,h,generated,real,r1), = f1[\"followup\"][\"drift\"]
+        assert (k,h) == (3,15) and r1 == generated / real
+        all_pass &= r1 <= 0.5*r0 and f1[\"followup\"][\"skill\"] >= f0[\"followup\"][\"skill\"]
+    assert f\"F1 **{'passed' if all_pass else 'failed'}** the preregistered switching rule.\" in report
+    print(\"Verified winning attempt and switching rule:\", admitted, all_pass)
+PY" in /home/paprika/jepresearch
+ succeeded in 2579ms:
+| 3 | 0.00165761 | 2.50974989 | 2.20916319 | -13.6064% | Fail |
+| 4 | 0.00193885 | 2.67396998 | 2.22170877 | -20.3565% | Fail |
+| 5 | 0.00198909 | 2.51576662 | 2.22759080 | -12.9367% | Fail |
+
+Attempt 2 competence gate **failed**.
+
+## Attempt 3 — 30,000 joint updates
+
+| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |
+|---:|---:|---:|---:|---:|---|
+| 2 | 0.00136922 | 2.47317123 | 2.19506598 | -12.6696% | Fail |
+| 3 | 0.00174041 | 2.46299553 | 2.20494151 | -11.7034% | Fail |
+| 4 | 0.00160992 | 2.39713812 | 2.21042752 | -8.4468% | Fail |
+| 5 | 0.00151800 | 2.49220943 | 2.19963551 | -13.3010% | Fail |
+
+Attempt 3 competence gate **failed**.
+
+## Decision
+
+Best h15 K=3 skill was **-8.4468%** (attempt 3, seed 4). The learned-latent toy cannot answer the question in this regime.
+ckpt/gate18-a1-f0-seed2-u10000.pt
+ckpt/gate18-a1-f0-seed3-u10000.pt
+ckpt/gate18-a1-f0-seed4-u10000.pt
+ckpt/gate18-a1-f0-seed5-u10000.pt
+ckpt/gate18-a2-f0-seed2-u30000.pt
+ckpt/gate18-a2-f0-seed3-u30000.pt
+ckpt/gate18-a2-f0-seed4-u30000.pt
+ckpt/gate18-a2-f0-seed5-u30000.pt
+ckpt/gate18-a3-f0-seed2-u30000.pt
+ckpt/gate18-a3-f0-seed3-u30000.pt
+ckpt/gate18-a3-f0-seed4-u30000.pt
+ckpt/gate18-a3-f0-seed5-u30000.pt
+
+ succeeded in 2000ms:
+1 [-0.12799793136045934, -0.14506158511474676, -0.19614637010397185, -0.17597678873444034] fail
+2 [-0.1417504584631326, -0.1360636017950545, -0.2035645781594979, -0.12936658806042] fail
+3 [-0.1266956265028336, -0.11703440509202068, -0.08446809233535446, -0.13301018649590168] fail
+Verified failed competence gate; best (skill, attempt, seed): (-0.08446809233535446, 3, 4)
+

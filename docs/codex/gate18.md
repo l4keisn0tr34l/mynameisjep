@@ -41,3 +41,10 @@ Attempt 2 competence gate **failed**.
 | 2 | 0.00136922 | 2.47317123 | 2.19506598 | -12.6696% | Fail |
 | 3 | 0.00174041 | 2.46299553 | 2.20494151 | -11.7034% | Fail |
 | 4 | 0.00160992 | 2.39713812 | 2.21042752 | -8.4468% | Fail |
+| 5 | 0.00151800 | 2.49220943 | 2.19963551 | -13.3010% | Fail |
+
+Attempt 3 competence gate **failed**.
+
+## Decision
+
+Best h15 K=3 skill was **-8.4468%** (attempt 3, seed 4). The learned-latent toy cannot answer the question in this regime.
