@@ -11,6 +11,11 @@
 6. **Learned latents:** JEDI-style switching failed the encoder probe gate in all 3 attempts (probe RMSE 0.0097-0.0154 vs 0.004 needed), consistent with JEDI's own remark that switching must balance near-horizon consistency with encoder supervision.
 7. **Falsified in the first (learned-encoder) toy:** latent collapse, context noise / JEDI switching / shortcut forcing as improvements, temporal shortcut forcing as stated, target-noise as a growth law.
 
+## Current state of the learned-latent question (latest; supersedes older lines above where they conflict)
+- Probe-free off-support drift TRANSFERS to learned latents (pre-registered on unseen seeds 2-3: 3.1x and 3.3x real-latent kNN distance at K=3, h24); the speed slow-tail signature does NOT (1.7x vs 5x required).
+- The energy-score fine-tune FAILED on learned latents (drift rose in 4/4 comparisons even though one-step latent CRPS improved 6-8%): better one-step calibration did not give better rollout consistency (one hyperparameter setting).
+- CAVEAT: our learned-latent sampler lacks JEDI's tanh clamp on generated latents; K=64 numbers are provisional until Brief 14 (inference only) reports.
+
 ## In flight / next
 - Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
 - Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).
