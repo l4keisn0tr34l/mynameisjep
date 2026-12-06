@@ -22,3 +22,14 @@ mcp: node_repl/js (completed)
 codex
 I’ll use the PDF skill to read both local papers and check each claim against `docs/05_report.md`. The only file I’ll create in the repository is `docs/codex/paper_checks.md`.
 mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'pdftotext -layout /home/paprika/Downloads/wm/dreamerv4.pdf /tmp/brief19b-dreamer.txt' in /home/paprika/jepresearch
+ succeeded in 3ms:
+exec
+/usr/bin/zsh -lc 'pdftotext -layout /home/paprika/Downloads/wm/lehami2.pdf /tmp/brief19b-lehami.txt' in /home/paprika/jepresearch
+ succeeded in 77ms:
+Syntax Warning: Mismatch between font type and embedded font file
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
