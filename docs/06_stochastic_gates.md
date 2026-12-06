@@ -1,0 +1,8 @@
+# Stochastic-future testbed: gated plan (written BEFORE running; advisor-reviewed)
+Why: the deterministic toy gives diffusion no job. With random direction kicks (src/stoch.py, Q=0.05), an MSE predictor is mean-seeking: |E[v]| <= E|v|, so it shrinks motion and feeding it back compounds. (General effect is textbook for stochastic video prediction; NOT claimed as ours.)
+Open question: does a FAITHFUL latent diffusion sampler avoid the contraction, and does few-step sampling (DreamerV4 K=4; JEDI reportedly 3 Euler steps, unverified) bring it back?
+Invalidated: first stoch.py diffusion arm (SC=8) had collapsed to the conditional mean (h1 sample RMSE 0.0082 ~ ens-mean RMSE 0.0079; speed identical to det). Do not cite its numbers.
+Gate 1 (one step, clean context, no rollouts): targets normalized to unit std per coordinate; K=64. PASS iff mean sample speed within 3% of true AND fraction of samples turning >30deg from context velocity within a factor 1.5 of the true fraction (~5% + wall frames) AND sample-to-sample spread > 0.5x the true conditional spread. FAIL => fix training (more high-noise tau, longer), no downstream runs.
+Gate 2 (validated model only): K in {1,2,4,8,16,64}; report speed deficit at h1, speed at h16/h24, CRPS; shortcut-forcing K=4 comparator. Mechanism supported iff deficit shrinks monotonically with K. If not: few-step bias is NOT the mechanism; stop this line, record.
+Gate 3 (only if Gate 2 supports): novelty search ("few-step diffusion sample variance collapse autoregressive rollout", "distributional drift world model") before any method claim.
+Process: a known-answer check precedes every multi-seed launch.

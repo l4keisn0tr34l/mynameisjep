@@ -1,0 +1,11 @@
+Stochastic-kick oracle (3 seeds). CRPS per coord; ens-mean RMSE; mean step speed (true ~ %s)
+det  h 1: crps 0.0036 ensmean_rmse 0.0078 sample_rmse 0.0078 speed 0.0317 true 0.0349
+det  h 4: crps 0.0311 ensmean_rmse 0.0452 sample_rmse 0.0452 speed 0.0228 true 0.0345
+det  h 8: crps 0.0846 ensmean_rmse 0.1100 sample_rmse 0.1100 speed 0.0157 true 0.0343
+det  h16: crps 0.1772 ensmean_rmse 0.2142 sample_rmse 0.2142 speed 0.0150 true 0.0342
+det  h24: crps 0.2170 ensmean_rmse 0.2564 sample_rmse 0.2564 speed 0.0137 true 0.0346
+diff h 1: crps 0.0031 ensmean_rmse 0.0079 sample_rmse 0.0082 speed 0.0315 true 0.0349
+diff h 4: crps 0.0273 ensmean_rmse 0.0459 sample_rmse 0.0474 speed 0.0228 true 0.0345
+diff h 8: crps 0.0752 ensmean_rmse 0.1116 sample_rmse 0.1145 speed 0.0169 true 0.0343
+diff h16: crps 0.1587 ensmean_rmse 0.2194 sample_rmse 0.2244 speed 0.0164 true 0.0342
+diff h24: crps 0.1968 ensmean_rmse 0.2667 sample_rmse 0.2727 speed 0.0150 true 0.0346

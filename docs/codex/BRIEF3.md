@@ -1,0 +1,4 @@
+# Brief 3: execute Gates 1-2 of docs/06_stochastic_gates.md (read it first, and src/stoch.py)
+Fix the diffusion arm so Gate 1 can pass: normalize targets (per-coordinate unit std of the next-step displacement), keep x-prediction flow matching, sample K=64 for the gate. Do NOT run seeds/rollouts until Gate 1 passes on a single seed; write the Gate-1 numbers (speed, turn-fraction, spread, true values) to docs/codex/gate1.md first.
+If Gate 1 passes: run Gate 2 (K sweep + shortcut-forcing K=4 comparator, 3 seeds, rollouts to h24, speed and CRPS per K) and write docs/codex/gate2.md. If it fails after at most 3 principled fixes, write why and stop.
+Rules: CPU, <10 min per job, parallel jobs via OMP_NUM_THREADS=1; new code in src/codex_stoch*.py only; do not edit other files; do not run git; write results incrementally; state plainly if the mechanism is not supported.
