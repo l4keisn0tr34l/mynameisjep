@@ -1,0 +1,12 @@
+**Euler discretization explains most of the h1 speed deficit at \(K=1,2\). Network error dominates at \(K=4,8,16\) in the matched seed-1 comparison.**
+
+| Euler steps | 1 | 2 | 4 | 8 | 16 | 64 |
+|---|---:|---:|---:|---:|---:|---:|
+| Exact interior oracle deficit (%) | 5.000 | 3.165 | 0.556 | 0.063 | 0.010 | 0.0004 |
+| Gate 2 full-context deficit (%) | 4.92 | 3.26 | 1.15 | 0.76 | 0.27 | −0.05 |
+
+The CPU run used the original Euler sampler and required no training. On identical wall-free contexts and noise, the saved network added **0.72, 0.72, and 0.20 percentage points** of deficit at \(K=4,8,16\), respectively. The matched network replay covered seed 1.
+
+**Novelty verdict.** Coarse Euler mean shrinkage and motion attenuation in few-step autoregressive video both have direct prior art. The contribution here is the exact-posterior control that quantifies solver and network contributions in this testbed. The analytic compounding prediction applies to the idealized wall-free \(K=1\) rollout. Quantitative prediction at \(K>1\) remains open. [arXiv:2410.12557](https://arxiv.org/html/2410.12557), [arXiv:2603.09488](https://arxiv.org/html/2603.09488)
+
+[Gate 3 report](/home/paprika/jepresearch/docs/codex/gate3.md) · [CPU oracle script](/home/paprika/jepresearch/src/codex_gate3.py)
