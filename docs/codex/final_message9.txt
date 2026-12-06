@@ -1,0 +1,7 @@
+Replacing the network denoiser only at **τ = 55/64 through 60/64** reduced the slow-bin fraction from **1.401% to 1.297%** across 77,152 paired draws. The intervention recovered 101 slow draws and introduced 21 new ones.
+
+Among straight slow draws that crossed downward, the median first crossing was **τ = 0.50**. The late error window captured 85.6% of the positive excess squared prediction error over random interior contexts. At the final Euler call, the mean straight-slow prediction norm was **0.01975** for the network and **0.02027** for the oracle on the same states.
+
+The final-call oracle prediction cleared the cutoff for all 1,081 baseline slow draws. Their paired full-oracle trajectories also cleared it on the same Euler grid. This points to the learned endpoint prediction as a source of the remaining leak.
+
+[Full report](/home/paprika/jepresearch/docs/codex/gate9.md) · [Reproduction code](/home/paprika/jepresearch/src/codex_gate9.py)

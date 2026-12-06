@@ -1,0 +1,13 @@
+# Gate 8 · Random switching and short self-rollout
+
+## Protocol
+
+Compare the saved Gate 5 flow x-prediction checkpoints with S (random switching) and R (short self-rollout) at seeds 1, 2, and 3. Each comparator starts from the seed-matched flow initialization and uses the same 16,000 simulated 40-frame paths, displacement normalization, batch size 384, x-prediction MSE, AdamW, learning-rate schedule, and 10,000 optimizer updates as the saved baseline. Each update has one supervised next frame. The extra sampling passes for S and R increase forward-pass compute.
+
+- **S:** Independently per batch, with probability 0.5, sample one frame from the two preceding true frames and substitute it for the latest frame of the supervised context. Use the two true frames of the supervised context on the other batches.
+- **R:** On half the batches in expectation, draw a depth uniformly from 2, 3, and 4 and advance that many times from a true two-frame prefix. Use the last two generated frames as context for the loss. Use the true two-frame context on the other batches.
+- Generate training contexts with the same three-step flow Euler sampler for S and R, with independent noise per generated frame and stop-gradient through all generated frames. Supervise the subsequent true position from the same path and time. In the flow's displacement coordinates, subtract the latest conditioning position from that target before normalizing. On a generated batch, keep the baseline's sampled target offset if it has enough preceding frames and resample it uniformly from eligible offsets otherwise.
+
+Use the Gate 6/7 held-out protocol with 1,024 paths and 16 ensemble members per seed. Within each seed, the paths, starting offsets, and Gaussian arrays are shared across arms and K. Run plain flow Euler sampling with K=3 and K=64. Feed back the raw sampled positions. Measure the fraction of displacements below 0.02 at h8, h16, and h24, the h24 signed mean speed deficit relative to the realized simulator mean, and empirical coordinate CRPS at h24. The Gate 7 one-step metric is the fraction of draws below 0.02 from true starting contexts with incoming speed in [0.02, 0.05] and wall clearance above 0.05 + 10⁻⁶. Its first-step noise also starts the rollout.
+
+Report the mean and sample standard deviation over seeds. Assess each K separately. Count a joint improvement when the seed-mean absolute h24 tail error relative to the simulator, absolute speed deficit, and CRPS are all lower than the baseline. Examine paired differences at every seed and report the earlier horizons and true-context inflow alongside the joint comparison.
