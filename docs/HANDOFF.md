@@ -1,0 +1,15 @@
+# HANDOFF (written because Codex access may end ~2026-12-08 end of day; everything must be resumable without it)
+## Directives from the user (binding)
+- Objective: a genuinely novel, mathematically justified, empirically verifiable method improving long-horizon predictive consistency of latent diffusion world models (JEDI/JAM/LeWM/DreamerV4 family) while preserving efficiency. Do NOT narrow it to fixing the bouncing-ball toy; do not prematurely commit to a method; distinguish verified findings from speculation; preserve negative results; require competent baselines and reproducible comparisons.
+- Next major stage: an ESTABLISHED benchmark + competent architecture (LeWM official implementation/checkpoints, PushT). Separate failures of (i) representation learning, (ii) autoregressive dynamics prediction, (iii) diffusion sampling. Do not assume off-manifold drift/contraction is the fundamental limit.
+- Hardware/storage are NOT research constraints: if a worthwhile experiment needs more, state the requirement and let the user decide. Local: RTX 3050 4GB, ~7GB free disk, 16 CPU cores, `venv` (CPU torch) and `venv_gpu` (CUDA torch).
+- Git: leave existing commits untouched; no Co-Authored-By line, no session link, no Claude email in new commits. Push after every milestone (remote origin = l4keisn0tr34l/mynameisjep via ssh).
+- Do not run sloppy experiments: write the acceptance criteria BEFORE running; do not change them after seeing results; known-answer check before every multi-seed launch; replicate a headline result yourself.
+## Data and papers on disk (not in git)
+- ~/Downloads/wm/: JEPA, V-JEPA, PlaNet, DreamerV3, ThinkJEPA, JEDI (06), dreamerv4.pdf, lehami2.pdf, pusht.zip (Diffusion Policy PushT, unpacked at data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr, 32 MB; NOT LeWM's processed 13.1 GB set). JAM.pdf is in the repo root (gitignored).
+## State of knowledge: see README.md (summary), docs/05_report.md (every experiment with caveats and corrections), docs/07_writeup.md (draft note), docs/01_testbed_notes.md (fidelity audit).
+Key verified facts: JEDI = Euler 3 steps, H=15, L=4, encoder LR 0.3x, clamp tanh(z/3)*3, random switching (PDF-checked). Toy findings are NOT yet shown to hold on a competent architecture/benchmark. Learned-latent toy baseline has skill only to ~h8 (Brief 16); Brief 18 (competence gate) pending when this was written.
+## Workflow that worked
+Codex briefs in docs/codex/BRIEF*.md with pre-registered rules -> `codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=<low|medium|high> -o docs/codex/final_messageN.txt "Follow docs/codex/BRIEFN.md ..." < /dev/null` (stdin must be closed!). Opus advisor review before training and before declaring results. Without Codex: do web research via the web-fetch agent / WebSearch (extended mode) and run experiments yourself on `venv_gpu`.
+## Shell gotchas on this machine
+zsh: unmatched globs error (use bash -c), `ls` is aliased to lsd (use `command ls` / test -s), `grep` alias/binary files (use `command grep -a`), never `pkill -f` patterns that match your own shell, no blanket `pkill -x python`.
