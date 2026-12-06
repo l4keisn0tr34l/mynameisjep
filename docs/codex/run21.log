@@ -2842,3 +2842,103 @@ ls -lh docs/codex/gate21.md src/codex_gate21.py results/gate21.json" in /home/pa
 apply patch
 patch: completed
 /home/paprika/jepresearch/src/codex_gate21.py
+exec
+/usr/bin/zsh -lc "OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u - <<'PY'
+import importlib.util,json,pathlib,types
+import numpy as np,torch
+spec=importlib.util.spec_from_file_location('gate21',pathlib.Path('src/codex_gate21.py').resolve())
+g=importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+torch.set_num_threads(4)
+m=json.loads((g.CACHE/'manifest.json').read_text())
+entries=[]
+for pos in (64,73,95):
+ e=m['episodes'][pos]
+ with np.load(g.CACHE/'episodes'/f\"{e['id']}.npz\",allow_pickle=False) as a: entries.append((e,dict(a.items())))
+z,a,_,_,_=g.contexts(entries)
+_,free=g.forecasts(z,a)
+model,_=g.load_gate20().load_model()
+raw=np.stack([item['action_scaled'][t-10:t+75].reshape(17,10) for ep,item in entries for t in ep['anchors']])
+np.testing.assert_array_equal(a,raw)
+def reuse_encoder(self,info):
+ info['emb']=info['pixels']; return info
+model.encode=types.MethodType(reuse_encoder,model)
+with torch.inference_mode():
+ for device in ('cuda','cpu'):
+  out=model.to(device).rollout({'pixels':torch.from_numpy(z[:,None,:3]).to(device)},torch.from_numpy(raw[:,None]).to(device))['predicted_emb'][:,0,3:].cpu().numpy()
+  print(device,'max difference:',np.max(np.abs(free-out)), 'FP32 tolerance violations:',np.count_nonzero(~np.isclose(free,out,atol=1e-5,rtol=1e-4)))
+  if device=='cuda': np.testing.assert_allclose(free,out,atol=1e-5,rtol=1e-4)
+print('Upstream rollout checked for',len(z),'anchors and 15 steps.')
+PY
+OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze" in /home/paprika/jepresearch
+ succeeded in 13196ms:
+cuda max difference: 0.0 FP32 tolerance violations: 0
+cpu max difference: 2.2172928e-05 FP32 tolerance violations: 3
+Upstream rollout checked for 24 anchors and 15 steps.
+Probe {'alpha': 1, 'validation_loss': {0.01: 4.954173199798774, 0.1: 4.864403725602014, 1: 4.8366407374839335, 10: 5.812436715058469}, 'fit_frames': 1144, 'validation_frames': 1938} {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674} {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5483137274491134, 'zero_loss': 1.1665517529378717, 'skill': 0.5299705083223036, 'ci95': [0.3349721281460563, 0.6779277545441738]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.985806953679517, 'zero_loss': 2.1743823085452525, 'skill': 0.5466266673503886, 'ci95': [0.2529590266198953, 0.7284600741727925]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.22437913355404862, 'zero_loss': 0.008029385657438885, 'skill': -26.944744856808676, 'ci95': [-53.27125000828645, -14.613361227452321]}}
+JPEG {'shift_l2': {'mean': 0.17502174806212173, 'rms': 0.18613750665586343, 'p05_p50_p95': [0.09666536897420883, 0.16298407316207886, 0.29439077377319334], 'max': 0.5227645635604858, 'samples': 3855}, 'adjacent_displacement_l2': {'mean': 1.221219059347857, 'rms': 1.4385370657204128, 'p05_p50_p95': [0.2577538937330246, 1.093326210975647, 2.6326066255569454], 'max': 8.414987564086914, 'samples': 3823}, 'five_step_displacement_l2': {'mean': 5.218411672904745, 'rms': 5.896003100920144, 'p05_p50_p95': [1.1205658316612244, 4.9227752685546875, 10.220660400390623], 'max': 18.63974952697754, 'samples': 3695}, 'mean_shift_over_adjacent': 0.1433172424901271, 'mean_shift_over_five_step': 0.033539275747614346, 'original_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674}, 'reencoded_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.682448227000286, 'block_xy_px': 27.607244440744275, 'block_angle_deg': 26.666740511410694}, 'reencoded_motion': {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5477983478679085, 'zero_loss': 1.1665517529378717, 'skill': 0.5304123057649863, 'ci95': [0.34107442958713846, 0.6747317848513715]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.9746622060618998, 'zero_loss': 2.1743823085452525, 'skill': 0.551752144859021, 'ci95': [0.27369242050743925, 0.7259984949376926]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.2224555788221012, 'zero_loss': 0.008029385657438885, 'skill': -26.705180484886235, 'ci95': [-52.829010402507656, -14.522208303795715]}}}
+Verdicts {'input_mirror': 'PASS', 'input_official_archive': 'INCONCLUSIVE', 'representation': 'FAIL', 'teacher_one_step': 'PASS', 'free_h5': 'PASS', 'free_h10': 'PASS', 'free_h15_if_claimed': 'PASS', 'latent_norm_stability': 'INCONCLUSIVE (descriptive axis)'}
+Conditional spread {'all_crop_windows': {'neighbors': 10, 'fit_windows': 4911, 'fit_episodes': 48, 'test_windows': 3375, 'test_episodes': 32, 'jpeg_rms_l2': 0.18613750665586343, 'observed_five_step_rms_l2': 6.074994087219238, 'official_one_step_rmse_l2': 1.2023251056671143, 'joint_euclidean': {'rms_radius': 4.835639319091468, 'rms_context_distance': 19.828859329223633, 'rms_action_distance': 3.063108205795288, 'mean_distinct_fit_episodes': 1.4773333333333334, 'over_jpeg': 25.978855126880703, 'over_one_step_motion': 0.7959907861087202, 'over_predictor_error': 4.021906634319507}, 'one_per_episode': {'rms_radius': 11.804073996350757, 'rms_context_distance': 27.373760223388672, 'rms_action_distance': 3.1510486602783203, 'mean_distinct_fit_episodes': 10.0, 'over_jpeg': 63.41588113229904, 'over_one_step_motion': 1.9430593391332736, 'over_predictor_error': 9.817705661066793}, 'equal_block_weight': {'rms_radius': 7.010067704111731, 'rms_context_distance': 21.88578987121582, 'rms_action_distance': 1.720264196395874, 'mean_distinct_fit_episodes': 2.303703703703704, 'over_jpeg': 37.660694129056715, 'over_one_step_motion': 1.1539217328391693, 'over_predictor_error': 5.830426122743375}}, 'registered_anchors': {'neighbors': 10, 'fit_windows': 4911, 'fit_episodes': 48, 'test_windows': 256, 'test_episodes': 32, 'jpeg_rms_l2': 0.18613750665586343, 'observed_five_step_rms_l2': 5.34869909286499, 'official_one_step_rmse_l2': 1.2492599487304688, 'joint_euclidean': {'rms_radius': 4.191449038930533, 'rms_context_distance': 20.27330780029297, 'rms_action_distance': 2.7955574989318848, 'mean_distinct_fit_episodes': 1.44921875, 'over_jpeg': 22.518025057033825, 'over_one_step_motion': 0.7836389683094727, 'over_predictor_error': 3.355145614961878}, 'one_per_episode': {'rms_radius': 11.814933713279402, 'rms_context_distance': 27.574800491333008, 'rms_action_distance': 2.9821860790252686, 'mean_distinct_fit_episodes': 10.0, 'over_jpeg': 63.47422357560211, 'over_one_step_motion': 2.208935950246328, 'over_predictor_error': 9.457546225896422}, 'equal_block_weight': {'rms_radius': 6.528861212458718, 'rms_context_distance': 22.01913833618164, 'rms_action_distance': 1.680685043334961, 'mean_distinct_fit_episodes': 2.08984375, 'over_jpeg': 35.07547366329276, 'over_one_step_motion': 1.2206447024039977, 'over_predictor_error': 5.226183084708287}}}
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+exec
+/usr/bin/zsh -lc "OPENBLAS_NUM_THREADS=4 venv_gpu/bin/python -I -B - <<'PY'
+import ast,json,pathlib,numpy as np
+root=pathlib.Path.cwd(); cache=pathlib.Path('/home/paprika/ext_repos/lewm_cache/gate21')
+report=root/'docs/codex/gate21.md'; code=root/'src/codex_gate21.py'; result=root/'results/gate21.json'
+ast.parse(code.read_text())
+r=json.loads(result.read_text()); m=json.loads((cache/'manifest.json').read_text())
+assert len(list((cache/'episodes').glob('*.npz')))==96 and len({e['id'] for e in m['episodes']})==96
+assert r['selection']['dropped']==2929 and r['cache']['min_free_bytes']>2*1024**3
+assert r['checks']['action_controller']['relative_below_0_001_px']==5412 and r['checks']['one_step_max_abs_difference']==0
+assert [r['verdicts'][name] for name in ('input_mirror','input_official_archive','representation','teacher_one_step','free_h5','free_h10')]==['PASS','INCONCLUSIVE','FAIL','PASS','PASS','PASS']
+assert r['jpeg']['shift_l2']['samples']==3855 and r['jpeg']['representation_original']==r['jpeg']['representation_reencoded']=='FAIL'
+assert r['conditional_spread']['all_crop_windows']['test_windows']==3375
+assert 'analyze' in (cache/'README.md').read_text()
+with np.load(cache/'probe.npz',allow_pickle=False) as a:
+ probe=dict(a.items())
+for split in ('fit','test'):
+ features=[]; labels=[]; segments=[]
+ for ep in m['episodes']:
+  if ep['split']"'!=split: continue
+  start,stop=ep['"'crop']; stride=5 if split=='fit' else 1
+  with np.load(cache/'episodes'/f\"{ep['id']}.npz\",allow_pickle=False) as a:
+   features.append(a['z'][start:stop:stride].astype(np.float64))
+   s=a['state'][start:stop:stride,:5].astype(np.float64)
+  labels.append(np.c_[s[:,:4],np.sin(s[:,4]),np.cos(s[:,4])]); segments.append(len(s))
+ x=np.concatenate(features); y=np.concatenate(labels)
+ if split=='fit':
+  x=(x-x.mean(0))/x.std(0)
+  matrix=np.r_[np.c_[x,np.ones(len(x))],np.c_[np.eye(192),np.zeros(192)]]
+  weights=np.linalg.lstsq(matrix,np.r_[y,np.zeros((192,6))],rcond=None)[0]
+  np.testing.assert_allclose(weights[:-1],probe['weights'],atol=1e-9,rtol=0)
+  np.testing.assert_allclose(weights[-1],probe['intercept'],atol=1e-9,rtol=0)
+ else:
+  pred=np.c_[(x-probe['center'])/probe['scale'],np.ones(len(x))]@weights
+  subt=pred[:,:4]-y[:,:4]
+  angle=np.arctan2(pred[:,4],pred[:,5])-np.arctan2(y[:,4],y[:,5])
+  err=np.c_[(subt[:,:2]**2).sum(1),(subt[:,2:]**2).sum(1),np.rad2deg(np.arctan2(np.sin(angle),np.cos(angle)))**2]
+  observed=np.sqrt(np.mean([x.mean(0) for x in np.split(err,np.cumsum(segments)[:-1])],axis=0))
+  expected=r['representation']['static']; np.testing.assert_allclose(observed,[expected[k] for k in ('agent_xy_px','block_xy_px','block_angle_deg')],atol=1e-9,rtol=0)
+print('Deliverable checks and independent ridge floor verified.', [(p.name,p.stat().st_size) for p in (report,code,result,cache/'README.md')])
+PY" in /home/paprika/jepresearch
+ succeeded in 116ms:
+Deliverable checks and independent ridge floor verified. [('gate21.md', 15537), ('codex_gate21.py', 34738), ('gate21.json', 95272), ('README.md', 2279)]
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+codex
+**Gate 21 failed on the PushT mirror.** The frozen predictor passed the one-step and free-running checks at horizons 5 and 10. The static representation probe missed all three limits, with errors of 42.63 px for agent position, 27.56 px for block position, and 26.52° for block orientation. The exact official-archive gate remains inconclusive because its original frames and full action statistics were unavailable for comparison.
+
+A second JPEG encode shifted embeddings by 0.175 L2 on average and left the probe verdict unchanged. Neighbor spread was 26× the measured JPEG noise floor across 3,375 test windows. The neighbors were still far apart in context, so this run leaves the need for a stochastic predictor unresolved.
+
+[Report](/home/paprika/jepresearch/docs/codex/gate21.md) · [Code](/home/paprika/jepresearch/src/codex_gate21.py) · [Results](/home/paprika/jepresearch/results/gate21.json) · [Cache and resume instructions](/home/paprika/ext_repos/lewm_cache/gate21/README.md)
+tokens used
+1,44,117
+**Gate 21 failed on the PushT mirror.** The frozen predictor passed the one-step and free-running checks at horizons 5 and 10. The static representation probe missed all three limits, with errors of 42.63 px for agent position, 27.56 px for block position, and 26.52° for block orientation. The exact official-archive gate remains inconclusive because its original frames and full action statistics were unavailable for comparison.
+
+A second JPEG encode shifted embeddings by 0.175 L2 on average and left the probe verdict unchanged. Neighbor spread was 26× the measured JPEG noise floor across 3,375 test windows. The neighbors were still far apart in context, so this run leaves the need for a stochastic predictor unresolved.
+
+[Report](/home/paprika/jepresearch/docs/codex/gate21.md) · [Code](/home/paprika/jepresearch/src/codex_gate21.py) · [Results](/home/paprika/jepresearch/results/gate21.json) · [Cache and resume instructions](/home/paprika/ext_repos/lewm_cache/gate21/README.md)

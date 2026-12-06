@@ -16,7 +16,7 @@ The official Hub tree independently lists the same source archive checksum and 1
 
 Use separate PCG64 generators seeded 1901 for selection and crop starts, 1902 for anchors and 1903 for climatology. For each horizon, sample 16 distinct fit episodes and one registered endpoint per sampled episode. Keep the same moving-block flag at each horizon, using the registered five-raw-step displacement from the anchor. Fit the ridge on every fifth crop frame starting at each crop's first frame and evaluate its static floor on all validation and test crop frames. Re-encode all test crop frames for a paired JPEG sensitivity check with the fixed ridge. Apply the physical thresholds to the same test frames. Use equal episode weighting and paired episode resamples throughout. Latent norms are descriptive because §5 supplies no threshold for that axis.
 
-For Step 7 use Euclidean distance on the concatenated cached three-frame context and the scaled outgoing 10-vector. Report an equal-block-weight distance and a one-neighbor-per-fit-episode check as sensitivities to feature dimension and overlapping windows. Compare the RMS radius of the neighboring targets with RMS encoder JPEG shift, observed five-step latent displacement and official one-step error. Treat the spread as descriptive given finite neighbor distances and potential history missing from the context.
+For Step 7 use Euclidean distance on the concatenated cached three-frame context and the scaled outgoing 10-vector. Report an equal-block-weight distance and a one-neighbor-per-fit-episode check as sensitivities to feature dimension and overlapping windows. Compare the RMS radius of the neighboring targets with RMS encoder JPEG shift, observed five-step latent displacement and official one-step error. Evaluate every one-step window in the test crops and give the same comparison on the registered forecast anchors. Treat the spread as descriptive given finite neighbor distances and potential history missing from the context.
 
 ## Steps 2–3 — Selected episodes and action scaling
 
@@ -80,16 +80,18 @@ The moving-only intervals at `h=10` and `h=15` include zero. The registered movi
 
 ## Step 7 — Local next-latent spread
 
-**PASS for a material measured spread above the JPEG floor. INCONCLUSIVE for a stochastic predictor requirement.** Ten neighbors from 4,911 fit windows in 48 episodes were evaluated against each of the 256 test anchors. The reference quantities in latent L2 were 0.186 RMS JPEG shift, 5.349 RMS observed model-step displacement at the anchors and 1.249 official one-step RMSE.
+**PASS for a material measured spread above the JPEG floor. INCONCLUSIVE for a stochastic predictor requirement.** Ten neighbors from 4,911 fit windows in 48 episodes were evaluated against each of the 3,375 valid one-step windows in 32 test crops. The reference quantities in latent L2 were 0.186 RMS JPEG shift, 6.075 RMS observed model-step displacement and 1.202 official one-step RMSE.
 
 | Neighbor search | Next-latent RMS spread | JPEG multiple | Motion multiple | Predictor error multiple | Mean distinct fit episodes |
 |---|---:|---:|---:|---:|---:|
-| Joint Euclidean | 4.191 | 22.5× | 0.784× | 3.36× | 1.45 |
-| Equal average weight per context and action coordinate block | 6.529 | 35.1× | 1.221× | 5.23× | 2.09 |
-| Joint Euclidean, one neighbor per fitting episode | 11.815 | 63.5× | 2.209× | 9.46× | 10.00 |
+| Joint Euclidean | 4.836 | 26.0× | 0.796× | 4.02× | 1.48 |
+| Mean squared distance per coordinate within each block | 7.010 | 37.7× | 1.154× | 5.83× | 2.30 |
+| Joint Euclidean, one neighbor per fitting episode | 11.804 | 63.4× | 1.943× | 9.82× | 10.00 |
 
-The ten nearest joint neighbors were still an RMS L2 distance of 20.27 in the 576-dimensional context and 2.80 in the scaled action block. Overlapping windows produced most of the closest matches. Spreading the bank across episodes increased the context distance to 27.57 and increased target spread. The comparison establishes the scale of local variation on the mirror. Finite matching error and omitted history leave the intrinsic conditional spread unresolved.
+On the original 256 forecast anchors, joint spread was 4.191 L2, 22.5× the JPEG shift, 0.784× the observed displacement and 3.36× the predictor error. Across all test windows, the ten nearest joint neighbors were still an RMS L2 distance of 19.83 in the 576-dimensional context and 3.06 in the scaled action block. Overlapping windows produced most of the closest matches. Spreading the bank across episodes increased context distance to 27.37 and increased target spread. Finite matching error and omitted history leave the intrinsic conditional spread unresolved.
 
 ## Reproduction
 
 From the repository root, run `OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze` to rerun against the cache. The `prepare` stage regenerates the manifest and full mirror scaler. The `encode` stage resumes from completed per-episode files. The numerical report, including every per-horizon comparison and climatology endpoint ID, is `results/gate21.json`.
+
+An independent pass rebuilt the split directly from the mirror episode index, recomputed the full-column action moments and checked all cache files. An augmented least-squares solve recovered the ridge weights and the three reported pose RMSEs. The upstream `JEPA.rollout` matched the final sliding implementation exactly over 24 anchors × 15 transitions on CUDA. Using the same cached input on CPU gave a maximum difference of `2.22e-5` across 69,120 values. Three values exceeded the CUDA comparison tolerance. The registered teacher/free `h=1` test was run within the same CUDA backend.

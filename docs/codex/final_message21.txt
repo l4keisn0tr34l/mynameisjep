@@ -1,0 +1,5 @@
+**Gate 21 failed on the PushT mirror.** The frozen predictor passed the one-step and free-running checks at horizons 5 and 10. The static representation probe missed all three limits, with errors of 42.63 px for agent position, 27.56 px for block position, and 26.52° for block orientation. The exact official-archive gate remains inconclusive because its original frames and full action statistics were unavailable for comparison.
+
+A second JPEG encode shifted embeddings by 0.175 L2 on average and left the probe verdict unchanged. Neighbor spread was 26× the measured JPEG noise floor across 3,375 test windows. The neighbors were still far apart in context, so this run leaves the need for a stochastic predictor unresolved.
+
+[Report](/home/paprika/jepresearch/docs/codex/gate21.md) · [Code](/home/paprika/jepresearch/src/codex_gate21.py) · [Results](/home/paprika/jepresearch/results/gate21.json) · [Cache and resume instructions](/home/paprika/ext_repos/lewm_cache/gate21/README.md)
