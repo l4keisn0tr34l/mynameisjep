@@ -42,3 +42,7 @@ Hypothesis TSF: NOT SUPPORTED. Plus an independent Codex review (docs/04) found 
 
 ## Where this leaves the research question (honest)
 Hypotheses tested and not supported: contraction/collapse (rank stays high), context noise / switching / shortcut forcing as improvements (toy), temporal shortcut forcing, manifold projection as a sufficient fix, longer context. Remaining live candidate: limited encoder/measurement precision relative to per-step motion (probe floor ~ per-step displacement), making small one-step biases invisible in training loss yet linearly accumulating. Experiment 6 (4x longer training, floor check) is running; see results/ if finished.
+
+## Experiment 6: encoder precision (src/ctxlen.py --steps 12000, L=2, 3 seeds; results/long_summary.txt)
+4x longer training: probe floor 0.033 -> 0.021; free-run h8/h16/h32 = 0.104/0.214/0.331 vs 0.180/0.318/0.360 at 3000 steps. MEASURED: short/medium-horizon error falls roughly in proportion to the floor (h8 error ~ 5x floor in both), while h32 stays near the mean-predictor level (0.256 is exceeded). Consistent with "measurement/encoder precision relative to per-step motion sets the growth rate of error" (HYPOTHESIS, only correlational: training length changes other things too). It does not explain the h>=32 blow-up past the mean baseline.
+Next discriminating test: vary precision independently (e.g. fixed encoder, add controlled latent noise to context; or scale motion per step at fixed encoder) and check error growth rate ~ noise/step-size.
