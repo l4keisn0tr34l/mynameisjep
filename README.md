@@ -22,6 +22,8 @@
 
 - Brief 17 (JEDI-faithful switching on learned latents, 4 seeds, pre-registered): FAILED. Switching raised h15 K=3 drift by 15-49% and lowered latent skill vs climatology by 35-50 points, in contrast to the exact-position testbed where it helped at K=3. Our toy is not JEDI's setting (flow-matching MLP, not EDM UNet), so this is a negative result about the mechanism in our testbed, not about JEDI.
 
+- **All learned-latent results above are PROVISIONAL**: the learned baseline has skill only up to ~h8 (K=3: +18-25% vs climatology) and crosses zero before h15; the learned flow is a generic MLP (no engineered inputs, unlike the exact-latent flow). Brief 18 tries to make it competent (gate: h15 skill >= +10% on 4 seeds) before re-asking drift / one-step-error geometry / switching. The 'off-manifold one-step defect' reading of Brief 16 is WITHDRAWN until the one-step error's normal fraction is compared with the 75% isotropic null.
+
 ## In flight / next
 - Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
 - Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).
