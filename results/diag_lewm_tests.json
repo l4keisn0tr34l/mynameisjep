@@ -173,27 +173,27 @@
   }
  },
  "d8": {
-  "bank_transitions": 90067,
+  "bank_transitions": 244868,
   "d4": {
-   "tangent_energy_fraction": 0.3194424619471813,
+   "tangent_energy_fraction": 0.3538657057185956,
    "null": 0.020833333333333332,
-   "spearman_tan": 0.3324271098515779,
-   "spearman_norm": 0.4117377158846631,
-   "diff": -0.07931060603308521
+   "spearman_tan": 0.3705492033981564,
+   "spearman_norm": 0.3900408523080687,
+   "diff": -0.019491648909912285
   },
   "d8": {
-   "tangent_energy_fraction": 0.4872691222192964,
+   "tangent_energy_fraction": 0.5194051952411266,
    "null": 0.041666666666666664,
-   "spearman_tan": 0.3877060695069132,
-   "spearman_norm": 0.3752373902152244,
-   "diff": 0.012468679291688822
+   "spearman_tan": 0.40160228556574656,
+   "spearman_norm": 0.35373491920424444,
+   "diff": 0.04786736636150213
   },
   "d16": {
-   "tangent_energy_fraction": 0.6435246582867002,
+   "tangent_energy_fraction": 0.6651540015576018,
    "null": 0.08333333333333333,
-   "spearman_tan": 0.41817476306051504,
-   "spearman_norm": 0.3069923334144648,
-   "diff": 0.11118242964605024
+   "spearman_tan": 0.426136058919461,
+   "spearman_norm": 0.266088440275481,
+   "diff": 0.16004761864397998
   }
  },
  "d7": {
