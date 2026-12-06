@@ -2727,3 +2727,118 @@ Max relative difference among violations: 0.00167095
          -0.307034],
         [ 0.620876,  0.146085,  0.203891, ..., -0.344054, -0.404586,...
 
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+exec
+/usr/bin/zsh -lc "rg -n -A45 'class Embedder|class ARPredictor|class MLP' /home/paprika/ext_repos/LeWorldModel/module.py
+grep -n 'def forecasts\\|def conditional_spread\\|def contexts' src/codex_gate21.py
+ls -lh docs/codex/gate21.md src/codex_gate21.py results/gate21.json" in /home/paprika/jepresearch
+ succeeded in 0ms:
+189:class Embedder(nn.Module):
+190-    def __init__(
+191-        self,
+192-        input_dim=10,
+193-        smoothed_dim=10,
+194-        emb_dim=10,
+195-        mlp_scale=4,
+196-    ):
+197-        super().__init__()
+198-        self.patch_embed = nn.Conv1d(input_dim, smoothed_dim, kernel_size=1, stride=1)
+199-        self.embed = nn.Sequential(
+200-            nn.Linear(smoothed_dim, mlp_scale * emb_dim),
+201-            nn.SiLU(),
+202-            nn.Linear(mlp_scale * emb_dim, emb_dim),
+203-        )
+204-
+205-    def forward(self, x):
+206-        """
+207-        x: (B, T, D)
+208-        """
+209-        x = x.float()
+210-        x = x.permute(0, 2, 1)
+211-        x = self.patch_embed(x)
+212-        x = x.permute(0, 2, 1)
+213-        x = self.embed(x)
+214-        return x
+215-
+216-
+217:class MLP(nn.Module):
+218-    """Simple MLP with optional normalization and activation"""
+219-
+220-    def __init__(
+221-        self,
+222-        input_dim,
+223-        hidden_dim,
+224-        output_dim=None,
+225-        norm_fn=nn.LayerNorm,
+226-        act_fn=nn.GELU,
+227-    ):
+228-        super().__init__()
+229-        norm_fn = norm_fn(hidden_dim) if norm_fn is not None else nn.Identity()
+230-        self.net = nn.Sequential(
+231-            nn.Linear(input_dim, hidden_dim),
+232-            norm_fn,
+233-            act_fn(),
+234-            nn.Linear(hidden_dim, output_dim or input_dim),
+235-        )
+236-
+237-    def forward(self, x):
+238-        """
+239-        x: (B*T, D)
+240-        """
+241-        return self.net(x)
+242-
+243-
+244:class ARPredictor(nn.Module):
+245-    """Autoregressive predictor for next-step embedding prediction."""
+246-
+247-    def __init__(
+248-        self,
+249-        *,
+250-        num_frames,
+251-        depth,
+252-        heads,
+253-        mlp_dim,
+254-        input_dim,
+255-        hidden_dim,
+256-        output_dim=None,
+257-        dim_head=64,
+258-        dropout=0.0,
+259-        emb_dropout=0.0,
+260-    ):
+261-        super().__init__()
+262-        self.pos_embedding = nn.Parameter(torch.randn(1, num_frames, input_dim))
+263-        self.dropout = nn.Dropout(emb_dropout)
+264-        self.transformer = Transformer(
+265-            input_dim,
+266-            hidden_dim,
+267-            output_dim or input_dim,
+268-            depth,
+269-            heads,
+270-            dim_head,
+271-            mlp_dim,
+272-            dropout,
+273-            block_class=ConditionalBlock,
+274-        )
+275-
+276-    def forward(self, x, c):
+277-        """
+278-        x: (B, T, d)
+279-        c: (B, T, act_dim)
+280-        """
+281-        T = x.size(1)
+282-        x = x + self.pos_embedding[:, :T]
+283-        x = self.dropout(x)
+284-        x = self.transformer(x, c)
+285-        return x
+363:def contexts(entries, *, all_fit_windows=False):
+454:def forecasts(context, actions):
+545:def conditional_spread(fit, z, a, ep, teacher, jpeg):
+-rw-rw-r-- 1 paprika paprika 15K Dec  7 03:18 docs/codex/gate21.md
+-rw-rw-r-- 1 paprika paprika 92K Dec  7 03:16 results/gate21.json
+-rw-rw-r-- 1 paprika paprika 34K Dec  7 03:16 src/codex_gate21.py
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate21.py

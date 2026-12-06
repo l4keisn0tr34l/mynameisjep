@@ -360,12 +360,12 @@ def pose_floor(decode, data):
             "block_xy_px": float(rms[1]), "block_angle_deg": float(np.rad2deg(rms[2]))}
 
 
-def contexts(entries, *, all_fit_windows=False):
+def contexts(entries, *, all_windows=False):
     latents, action, state, episodes, anchors = [], [], [], [], []
-    steps = 1 if all_fit_windows else 15
+    steps = 1 if all_windows else 15
     for ep, item in entries:
         first, stop = ep["crop"]
-        t = np.arange(first + 10, stop - STRIDE) if all_fit_windows else np.array(ep["anchors"])
+        t = np.arange(first + 10, stop - STRIDE) if all_windows else np.array(ep["anchors"])
         observations = t[:, None] + STRIDE * np.arange(-2, steps + 1)
         commands = observations[:, :-1, None] + np.arange(STRIDE)
         a = item["action_scaled"][commands].reshape(len(t), steps + 2, 10)
@@ -463,11 +463,11 @@ def forecasts(context, actions):
     with torch.inference_mode():
         for start in range(0, len(context), 32):
             z = torch.as_tensor(context[start:start + 32], device=device)
-            a = model.action_encoder(torch.as_tensor(actions[start:start + 32], device=device))
+            a = torch.as_tensor(actions[start:start + 32], device=device)
             current = z[:, :3]
             teacher, free = [], []
-            for t in range(15):
-                cond = a[:, t:t + 3]
+            for t in range(z.shape[1] - 3):
+                cond = model.action_encoder(a[:, :t + 3])[:, -3:]
                 teacher.append(model.predict(z[:, t:t + 3], cond)[:, -1])
                 predicted = model.predict(current, cond)[:, -1:]
                 free.append(predicted[:, 0])
@@ -543,7 +543,7 @@ def jpeg_scores(decode, entries, context, state, eps, masks):
 
 
 def conditional_spread(fit, z, a, ep, teacher, jpeg):
-    fz, fa, _, fit_ep, _ = contexts(fit, all_fit_windows=True)
+    fz, fa, _, fit_ep, _ = contexts(fit, all_windows=True)
     query_context, bank_context = z[:, :3].reshape(len(z), -1), fz[:, :3].reshape(len(fz), -1)
     query_action, bank_action = a[:, 2], fa[:, 2]
 
@@ -551,8 +551,6 @@ def conditional_spread(fit, z, a, ep, teacher, jpeg):
         query, bank = query.astype(np.float64), bank.astype(np.float64)
         return np.maximum(np.square(query).sum(1)[:, None] + np.square(bank).sum(1) - 2 * (query @ bank.T), 0)
 
-    latent_distance = squared_dist(query_context, bank_context)
-    action_distance = squared_dist(query_action, bank_action)
     mask = np.ones(len(ep), dtype=bool)
 
     def rms(square):
@@ -561,22 +559,31 @@ def conditional_spread(fit, z, a, ep, teacher, jpeg):
     def describe(indices):
         neighbors = fz[indices, 3].astype(np.float64)
         spread = np.square(neighbors - neighbors.mean(axis=1, keepdims=True)).sum(-1).mean(-1)
-        rows = np.arange(len(indices))[:, None]
-        return {"rms_radius": rms(spread), "rms_context_distance": rms(latent_distance[rows, indices].mean(1)),
-                "rms_action_distance": rms(action_distance[rows, indices].mean(1)),
+        context_distance = np.square(query_context[:, None] - bank_context[indices]).sum(-1)
+        action_distance = np.square(query_action[:, None] - bank_action[indices]).sum(-1)
+        return {"rms_radius": rms(spread), "rms_context_distance": rms(context_distance.mean(1)),
+                "rms_action_distance": rms(action_distance.mean(1)),
                 "mean_distinct_fit_episodes": float(np.mean([len(np.unique(fit_ep[ix])) for ix in indices]))}
 
-    order = np.argsort(latent_distance + action_distance, axis=1)
-    distinct = np.array([row[np.sort(np.unique(fit_ep[row], return_index=True)[1])[:10]] for row in order])
-    equal = np.argsort(latent_distance / query_context.shape[1] + action_distance / query_action.shape[1], axis=1)
+    selections = {name: [] for name in ("joint_euclidean", "one_per_episode", "equal_block_weight")}
+    for start in range(0, len(ep), 128):
+        window = slice(start, start + 128)
+        latent_distance = squared_dist(query_context[window], bank_context)
+        action_distance = squared_dist(query_action[window], bank_action)
+        order = np.argsort(latent_distance + action_distance, axis=1)
+        distinct = np.array([row[np.sort(np.unique(fit_ep[row], return_index=True)[1])[:10]] for row in order])
+        equal = np.argsort(latent_distance / query_context.shape[1] + action_distance / query_action.shape[1], axis=1)
+        selections["joint_euclidean"].append(order[:, :10].copy())
+        selections["one_per_episode"].append(distinct)
+        selections["equal_block_weight"].append(equal[:, :10].copy())
     one_step = rms(np.square(z[:, 3] - z[:, 2]).sum(-1))
     error = rms(np.square(teacher[:, 0] - z[:, 3]).sum(-1))
     noise = jpeg["shift_l2"]["rms"]
     result = {"neighbors": 10, "fit_windows": len(fz), "fit_episodes": len(np.unique(fit_ep)),
-              "test_anchors": len(z), "test_episodes": len(np.unique(ep)), "jpeg_rms_l2": noise,
+              "test_windows": len(z), "test_episodes": len(np.unique(ep)), "jpeg_rms_l2": noise,
               "observed_five_step_rms_l2": one_step, "official_one_step_rmse_l2": error}
-    for name, indices in (("joint_euclidean", order[:, :10]), ("one_per_episode", distinct), ("equal_block_weight", equal[:, :10])):
-        row = describe(indices)
+    for name, indices in selections.items():
+        row = describe(np.concatenate(indices))
         row.update({"over_jpeg": row["rms_radius"] / noise, "over_one_step_motion": row["rms_radius"] / one_step,
                     "over_predictor_error": row["rms_radius"] / error})
         result[name] = row
@@ -663,7 +670,11 @@ def analyze():
     jpeg["representation_reencoded"] = altered_gates["representation"]
     update_result(checks=checks, climatology=dict(zip(HORIZONS, reference_ids)), forecasts=scores, verdicts=gates, jpeg=jpeg)
     print("Verdicts", gates, flush=True)
-    spread = conditional_spread(fit, z, a, ep, teacher, jpeg)
+    anchors_spread = conditional_spread(fit, z, a, ep, teacher, jpeg)
+    test_z, test_a, _, test_ep, _ = contexts(test, all_windows=True)
+    one_step, _ = forecasts(test_z, test_a)
+    all_spread = conditional_spread(fit, test_z, test_a, test_ep, one_step, jpeg)
+    spread = {"all_crop_windows": all_spread, "registered_anchors": anchors_spread}
     update_result(conditional_spread=spread)
     print("Conditional spread", spread, flush=True)
 
