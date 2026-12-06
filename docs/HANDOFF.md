@@ -27,3 +27,9 @@ zsh: unmatched globs error (use bash -c), `ls` is aliased to lsd (use `command l
 - RESUME: `nohup src/run_heads.sh &` (resumable: skips finished arms; ~25 min per 30k-update arm, ~10 min per 10k). Run it as a background job and do NOT run other GPU jobs concurrently (concurrent GPU use + long foreground calls coincided with the crashes). Logs: results/heads_*.log. Results go to results/heads_main.json and results/heads_aleatoric.json.
 - Codex window resets ~05:53 (weekly ~63% used). Brief 23 text is the spec; it can be used to have Codex independently replicate/verify src/heads.py arms.
 - No registered experiment is currently running.
+
+## PAUSED 2026-12-07 ~04:35 at user's request (resume in the morning)
+- Nothing is running. Flow arm training was started and stopped at ~1-2k/30k updates (flow.pt is a partial best-val checkpoint; no flow_last.pt, so the resumable runner retrains it from scratch).
+- Laptop hard-reset twice (03:55, 04:25) under combined GPU+CPU load, no kernel error logged (thermal/power/driver suspected, unproven). Run ONE GPU job at a time.
+- Resume: `nohup src/run_heads.sh &` (skips det; trains flow 30k, detc 10k, detr 10k, then eval + aleatoric test per docs/codex/BRIEF23.md). Check G1 (DET competence) first. Codex window resets ~05:53 (access may end ~2026-12-08): use it to independently replicate/verify src/heads.py.
+- Shell gotcha: never `pkill -f <script name>` from the tool shell (it kills the shell); kill by PID.
