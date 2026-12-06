@@ -1,0 +1,6 @@
+# Brief 8 (HIGH effort; new training code): comparators ONLY, per advisor. Do not repeat Gates 1-7. Read docs/05_report.md (stochastic sections), src/codex_stoch.py, src/codex_gate6.py, src/codex_gate7.py.
+Train, on the SAME config/data/optimizer budget as the existing flow x-pred checkpoints (ckpt/gate5-flow-seed*.pt are the baseline: do not retrain it):
+ (S) JEDI-style random switching: per batch, with prob 0.5 replace the latest context frame by the model's own one-step sample (no grad), as in JEDI (uniform random switching between denoiser output and encoder/true output as next-step conditioning).
+ (R) short self-rollout training (Self-/Resampling-Forcing style): train with 2-4 step self-generated context (stop-grad through generated frames) mixed with teacher-forced batches.
+Evaluate baseline, S, R on identical held-out paths, 3 seeds, K=3 and K=64: tail fraction (<0.02) at h8/h16/h24, mean speed deficit, CRPS at h24, and one-step slow-bin inflow on true contexts (Gate 7 metric). Report mean+-sd over seeds; report clearly if neither beats the baseline. Save all new checkpoints under ckpt/.
+Rules: CPU, jobs <10 min each, parallel via OMP_NUM_THREADS=1; new code src/codex_gate8.py; write docs/codex/gate8.md incrementally; no git; do not edit other files.
