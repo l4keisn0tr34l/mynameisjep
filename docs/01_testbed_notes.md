@@ -1,0 +1,7 @@
+# Testbed notes (src/testbed.py)
+Env: 2 bouncing Gaussian blobs, 24x24, 2 channels, ground-truth positions. Encoder: small CNN -> D=16. Context = 2 latents.
+Predictor: one MLP x-predictor shared by all variants (mode det | diff | short).
+- det  (A): direct regression next latent. JAM/LeWM-style *stand-in* (no action/language, no SIGReg; VICReg-like var/cov reg used for ALL models to prevent collapse -> deviation from JEDI which has no R1 term).
+- diff (B): flow-matching x-prediction, Euler K=4. "JEDI-like" only in spirit: JEDI uses EDM preconditioning; here flow x-pred; random context switching (--switch) as in JEDI. NOT a faithful JEDI reproduction.
+- short (C): DreamerV4-style shortcut forcing (x-pred, bootstrap, ramp weight 0.9*tau+0.1, K=4 sampling). Per-frame noise levels are NOT implemented: only a single context-noise fraction (--cn train range, --cn_eval at inference). The interpretation of DreamerV4's tau_ctx=0.1 as "10% noise" is UNVERIFIED (their tau=0 is full noise, which would mean 90% noise); ramp-weight placement also unverified against the PDF.
+Target: sg(encoder(x_{t+1})), as in JEDI.
