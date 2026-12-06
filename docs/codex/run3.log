@@ -1,0 +1,318 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24c6d-18f4-7bf3-baea-9b71e5150a6f
+--------
+user
+Follow docs/codex/BRIEF3.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF3.md` and check which workspace instructions apply before proceeding.
+mcp: node_repl/js started
+2026-12-06T17:36:03.312999Z ERROR codex_memories_write::phase2::agent: memory consolidation artifacts are invalid: read consolidated memory artifact /home/paprika/.codex/memories/MEMORY.md
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The brief requires a one-step pass on a single seed before any rollouts or additional seeds. I’ll use the ponytail skill to keep the runner focused and the brief’s gate protocol to judge the results.
+exec
+/usr/bin/zsh -lc "pwd && rg --files -g '"'!**/.git/**'"' -g '"'!**/__pycache__/**'"' -g '*.py' -g '*stoch*' -g 'gate*.md' -g 'pyproject.toml' -g 'AGENTS.md' -g 'graph.json'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/jepresearch
+docs/06_stochastic_gates.md
+src/oracle_tsf.py
+src/agg.py
+src/ctxlen.py
+src/summarize.py
+src/agg_man.py
+src/manifold.py
+src/testbed.py
+src/codex_eiv.py
+src/oracle.py
+src/codex_path_score.py
+src/run_stoch.sh
+src/tsf.py
+src/stoch.py
+results/stoch_summary.txt
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "sed -n '1,140p' src/run_stoch.sh && sed -n '1,110p' README.md && rg -n -i 'shortcut|conditional spread|gate 1' docs --glob '*.md'" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "env OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 venv/bin/python -c 'import sys,torch,numpy,os; print(sys.version.split()[0],torch.__version__,numpy.__version__,len(os.sched_getaffinity(0)))' && cat /sys/fs/cgroup/cpu.max" in /home/paprika/jepresearch
+ succeeded in 0ms:
+#!/bin/bash
+cd "$(dirname "$0")/.."
+for m in det diff; do for s in 1 2 3; do OMP_NUM_THREADS=1 ./venv/bin/python src/stoch.py --seed $s --mode $m > results/STO_${m}_s$s.json 2> results/STO_${m}_s$s.err < /dev/null & done; done; wait
+# Long-horizon consistency in latent (diffusion) world models: research log
+Status: PARTIAL. No positive method yet; a set of falsified hypotheses and one live lead. Details: docs/05_report.md.
+
+## One-paragraph state
+In a toy bouncing-ball latent world model (JEPA-style encoder + predictor; deterministic, flow x-pred, DreamerV4-style shortcut variants), free-run error grows ~linearly with horizon and exceeds the mean-predictor level by 32 steps, with no latent collapse. Context noise, JEDI-style switching, shortcut forcing, temporal shortcut forcing, manifold projection and longer context did NOT fix it. Error at short/medium horizons tracks encoder precision relative to per-step motion (correlational). Live lead: errors-in-variables view of noisy latent targets, calibrated from replicated views (JAM is multi-view). Not yet validated on learned encoders; novelty unestablished.
+
+## Key findings so far (see docs/05_report.md for numbers and caveats)
+- Oracle test (exact positions, no encoder): a deterministic predictor still loses track; error follows the H^1.5 law of neutrally stable inertial dynamics (independent one-step velocity errors integrated twice; one fitted sigma matches h4/h8/h16). Wall bounces about double error at short horizons.
+- Isotropic context noise HURTS (it erases velocity, which lives in small frame differences); residual parameterizations, manifold projection, longer context, speed-invariant projection did not help. Stride-8 chained prediction gave a modest 16-26% gain (prior-art overlap).
+- Stochastic-future testbed with gated plan: docs/06_stochastic_gates.md (diffusion arm of the first run was invalid and is discarded).
+
+## Map
+- docs/00 plan & problem model; 01 testbed deviations; 03 frozen TSF proposal; 04 Codex review; 05 full report (all experiments, caveats)
+- docs/codex/ : Codex literature + proposal (ideas.md), briefs, outputs
+- src/testbed.py (baselines), tsf.py, manifold.py, ctxlen.py, codex_path_score.py; results/ raw JSON + summaries
+- Repro: python3 -m venv venv; venv/bin/pip install torch numpy (CPU); venv/bin/python src/ctxlen.py --L 2 --seed 1 --steps 3000
+
+## Caveats
+Tiny CPU models, one toy domain, 3 seeds, probe floor ~ per-step motion limits diagnostics. JAM was not modified (code unreleased). Several paper details came from fetched summaries and are flagged unverified in docs/01.
+docs/06_stochastic_gates.md:5:Gate 1 (one step, clean context, no rollouts): targets normalized to unit std per coordinate; K=64. PASS iff mean sample speed within 3% of true AND fraction of samples turning >30deg from context velocity within a factor 1.5 of the true fraction (~5% + wall frames) AND sample-to-sample spread > 0.5x the true conditional spread. FAIL => fix training (more high-noise tau, longer), no downstream runs.
+docs/06_stochastic_gates.md:6:Gate 2 (validated model only): K in {1,2,4,8,16,64}; report speed deficit at h1, speed at h16/h24, CRPS; shortcut-forcing K=4 comparator. Mechanism supported iff deficit shrinks monotonically with K. If not: few-step bias is NOT the mechanism; stop this line, record.
+docs/02_prelim_results.md:17:No effect of DreamerV4-style tricks was demonstrated; in this run shortcut/ctx-noise variants were worse at h=32, which may well be artifact.
+docs/05_report.md:8:- DreamerV4 (2509.24527): shortcut forcing, x-prediction, per-frame noise levels, context corruption at inference to mitigate error accumulation.
+docs/05_report.md:15:2. In this testbed, DreamerV4-style ingredients (shortcut forcing, context noise) and JEDI-style random switching did NOT improve h=16/32 error over plain deterministic or plain x-pred flow predictors; context noise/switching raised the teacher-forced error. Caveats: small MLP predictor, 2-frame context, my context-noise interpretation (10% noise) is unverified vs the DreamerV4 paper, no per-frame noise levels, single hyperparameter setting. This is NOT evidence against those methods at scale.
+docs/05_report.md:16:3. TSF (temporal shortcut forcing, hypothesis in docs/03): direct-only variant looked good on seed 1 (h32 0.259) but 3-seed mean is 0.435±0.277 (jump 8): no reliable gain. With the semigroup consistency loss, training diverged (values to inf): self-referential bootstrap without stabilization (EMA target, warmup, latent clamp) — an implementation failure, not a test of the idea.
+docs/05_report.md:17:Hypothesis TSF: NOT SUPPORTED. Plus an independent Codex review (docs/04) found it overlaps Deep-OSG, TAWM, Semigroup-JEPA, H-JEPA, TAP, KEYIN, Shortcut Models: NOVELTY NOT ESTABLISHED (links from the reviewer partly verified by search; Deep-OSG/H-JEPA/KEYIN ids unverified).
+docs/05_report.md:44:Hypotheses tested and not supported: contraction/collapse (rank stays high), context noise / switching / shortcut forcing as improvements (toy), temporal shortcut forcing, manifold projection as a sufficient fix, longer context. Remaining live candidate: limited encoder/measurement precision relative to per-step motion (probe floor ~ per-step displacement), making small one-step biases invisible in training loss yet linearly accumulating. Experiment 6 (4x longer training, floor check) is running; see results/ if finished.
+docs/05_report.md:59:Falsified in the toy: collapse/contraction, context noise, JEDI switching, shortcut forcing, TSF, manifold projection (as sufficient), longer context, target-noise as the growth law. Remaining unexplained: why free-run error passes the mean-predictor level by h~16-32 (predictions leave the manifold AND stay wrong). Untried: stochastic/multimodal futures at bounces (deterministic predictor averages), richer state, planning-based metrics, real multi-view data.
+docs/05_report.md:68:5. MEASURED (oracle only): coarse-stride chained prediction (temporal shortcut, direct targets only) at stride 8: h8/16/24/32 = .053/.104/.168/.222 vs dedicated stride-1 .060/.141/.212/.265 with 4 vs 32 sequential calls: ~16-26% lower at h16-h32 at 1/8 of the calls. A real but modest effect; the learned-latent TSF test earlier was confounded by encoder noise. My 'stride 1' row in the same multi-task model (.205 at h8) is NOT a fair baseline (stride (1,1) was 1/16 of its training mix); use the dedicated baseline above. Prior art overlap remains (docs/04).
+docs/codex/BRIEF.md:4:Established so far (measured, toy): no latent collapse; error grows ~linearly with horizon; manifold projection and longer context do NOT fix it; error scales with encoder probe floor (precision) relative to per-step motion; DreamerV4-style context noise/shortcut did not help in the toy.
+docs/codex/BRIEF.md:7:2. Propose up to 3 genuinely novel mechanisms (not incremental to noise-augmented context / shortcut / Semigroup-JEPA / TAWM / manifold projection) with a short derivation (error recursion / bound) and a predicted signature that would falsify each.
+docs/codex/ideas.md:13:**Closest world-model work.** JEDI trains joint-embedding conditional denoising with stop-gradient targets and switches between predicted and encoded contexts. JAM combines multi-view observations into one scene token, trains transition and action objectives, and has a displacement-to-image-motion alignment term in the supplied paper. Processed views are fused into the token in JAM. Dreamer 4's shortcut forcing learns denoiser updates at varying noise and shortcut step sizes and permits noisy context in the dynamics model. Semigroup-JEPA differentiates through multistep latent rollouts and studies local law-conditioned error versus recursive amplification. TAWM conditions the forecast on the elapsed physical step size. These are strong comparators for representation, rollout, and sampling changes. The experiments in these sources do not establish that measurement error at the encoder sets the observed toy growth rate. [JEDI, arXiv:2605.13013](https://arxiv.org/html/2605.13013v1), [JAM project and linked paper](https://mengmouxu.github.io/Jam/), [Dreamer 4, arXiv:2509.24527](https://arxiv.org/html/2509.24527v1), [Semigroup-JEPA, arXiv:2609.10464](https://arxiv.org/html/2609.10464v1), [TAWM, arXiv:2506.08441](https://arxiv.org/html/2506.08441v1).
+docs/codex/ideas.md:25:**Novelty and hard failure cases.** The identification and proper-score arguments use established statistics. The proposed JEPA contribution is applying this channel calibration to forecast-relevant temporal contrasts of entire imagined paths using training replicas, with one causal context and one ordinary sampler at inference. It targets motion law and phase coherence through the target objective. It requires no shortcut, semigroup constraint, change to physical step size, or manifold projection. A calibrated joint Gaussian or standard conditional latent measurement likelihood may already capture the benefit. A stable common encoder bias cancels in replicate differences and therefore remains invisible to calibration, and missing state cannot be recovered this way. An additive symmetric, context-stable channel in learned latent coordinates and usable higher-order joint frequencies remain unverified. At scale, estimate attenuation on small aligned projected subspaces and test view residuals using an external reference or a third view before treating the calibration as evidence about encoder precision. [Repeated measurements, arXiv:0804.0713](https://arxiv.org/abs/0804.0713), [error-corrected proper scores](https://rmets.onlinelibrary.wiley.com/doi/abs/10.1002/qj.3115), [Consistent Diffusion, arXiv:2404.10177](https://arxiv.org/abs/2404.10177), [JAM](https://mengmouxu.github.io/Jam/).
+docs/codex/BRIEF3.md:2:Fix the diffusion arm so Gate 1 can pass: normalize targets (per-coordinate unit std of the next-step displacement), keep x-prediction flow matching, sample K=64 for the gate. Do NOT run seeds/rollouts until Gate 1 passes on a single seed; write the Gate-1 numbers (speed, turn-fraction, spread, true values) to docs/codex/gate1.md first.
+docs/codex/BRIEF3.md:3:If Gate 1 passes: run Gate 2 (K sweep + shortcut-forcing K=4 comparator, 3 seeds, rollouts to h24, speed and CRPS per K) and write docs/codex/gate2.md. If it fails after at most 3 principled fixes, write why and stop.
+docs/04_codex_review_of_TSF.md:5:Frans’s *Shortcut Models* supply the doubling rule. Flow-map self-distillation generalizes it, and Dreamer 4 applies shortcuts to denoising. Diffusion Forcing and Rolling Diffusion vary noise across sequence positions. JEDI addresses rollout context with random switching, LeHami constrains dynamics via symplectic integration, and Sub-JEPA regularizes representations. [Shortcuts](https://arxiv.org/abs/2410.12557), [Flow maps](https://arxiv.org/abs/2505.18825), [Consistency Models](https://arxiv.org/abs/2303.01469), [Dreamer 4](https://arxiv.org/abs/2509.24527), [Diffusion Forcing](https://arxiv.org/abs/2407.01392), [Rolling Diffusion](https://arxiv.org/abs/2402.09470), [JEDI](https://arxiv.org/abs/2605.13013), [LeHami](https://arxiv.org/abs/2610.15267), [Sub-JEPA](https://arxiv.org/abs/2605.09241)
+docs/03_proposal_TSF_frozen.md:1:# Frozen proposal (before TSF results): Temporal Shortcut Forcing (TSF)
+docs/03_proposal_TSF_frozen.md:7:self-consistency bootstrap f(.;2D) ~ f(f(.;D);D) (the DreamerV4 shortcut idea applied to *physical time* instead of diffusion time), then rolled out
+docs/00_request_and_plan.md:5:(shortcut forcing, x-prediction, per-frame noise levels, context noise).
+docs/00_request_and_plan.md:21:Baselines: (A) deterministic JEPA predictor, (B) JEDI-style EDM denoiser w/ random context switching, (C) DreamerV4-style shortcut/x-pred + context noise.
+docs/01_testbed_notes.md:6:- short (C): DreamerV4-style shortcut forcing (x-pred, bootstrap, ramp weight 0.9*tau+0.1, K=4 sampling). Per-frame noise levels are NOT implemented: only a single context-noise fraction (--cn train range, --cn_eval at inference). The interpretation of DreamerV4's tau_ctx=0.1 as "10% noise" is UNVERIFIED (their tau=0 is full noise, which would mean 90% noise); ramp-weight placement also unverified against the PDF.
+
+ exited 1 in 1235ms:
+3.12.3 2.15.0+cpu 2.5.4 16
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+
+exec
+/usr/bin/zsh -lc "rg -n 'shortcut|bootstrap|tau' src/testbed.py src/oracle.py src/tsf.py | head -80" in /home/paprika/jepresearch
+ succeeded in 0ms:
+src/tsf.py:26:        if cons > 0:  # semigroup bootstrap for Delta in {1,2,4}
+src/testbed.py:1:"""Toy testbed: bouncing balls -> encoder -> latent predictor (det / diffusion / shortcut).
+src/testbed.py:11:KMAX = 8    # shortcut max 1/d
+src/testbed.py:57:    """x-predicting denoiser of next latent given 2 context latents; det mode ignores z_tau."""
+src/testbed.py:63:    def forward(s, zt, tau, d, c):
+src/testbed.py:64:        return s.n(torch.cat([zt, c, temb(tau), temb(d)], -1))
+src/testbed.py:68:    """c: (B,2D) context. returns next latent. tau=1 clean, 0 noise."""
+src/testbed.py:76:        tau = torch.full((B,), i * d)
+src/testbed.py:77:        xh = P(z, tau, torch.full((B,), d if mode == "short" else 0.0), c)
+src/testbed.py:78:        v = (xh - z) / (1 - tau[:, None]).clamp_min(1e-3)
+src/testbed.py:125:            tau = (torch.rand(bs) * ngrid).floor() / ngrid
+src/testbed.py:127:            zt = (1 - tau[:, None]) * z0 + tau[:, None] * tgt
+src/testbed.py:128:            xh = P(zt, tau, d if mode == "short" else torch.zeros(bs), c)
+src/testbed.py:129:            w = (0.9 * tau + 0.1)[:, None]
+src/testbed.py:134:                    x1 = P(zt, tau, h, c); b1 = (x1 - zt) / (1 - tau[:, None])
+src/testbed.py:135:                    z_ = zt + b1 * h[:, None]; t2 = tau + h
+src/testbed.py:138:                vh = (xh - zt) / (1 - tau[:, None])
+src/testbed.py:139:                l_big = ((1 - tau[:, None]) ** 2) * (vh - bt) ** 2
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_stoch.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_stoch.py
+exec
+/usr/bin/zsh -lc 'env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= timeout 590s venv/bin/python -u src/codex_stoch.py --seed 1 --steps 10000 --checkpoint /tmp/jepresearch-brief3-gate1.pt' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '55,88p' src/testbed.py && sed -n '108,151p' src/testbed.py && ls -l src/codex_stoch.py" in /home/paprika/jepresearch
+ succeeded in 0ms:
+
+class Pred(nn.Module):
+    """x-predicting denoiser of next latent given 2 context latents; det mode ignores z_tau."""
+    def __init__(s, h=256):
+        super().__init__()
+        s.n = nn.Sequential(nn.Linear(D + 2 * D + 32, h), nn.GELU(), nn.Linear(h, h), nn.GELU(),
+                            nn.Linear(h, h), nn.GELU(), nn.Linear(h, D))
+
+    def forward(s, zt, tau, d, c):
+        return s.n(torch.cat([zt, c, temb(tau), temb(d)], -1))
+
+
+def sample(P, c, mode, K=4):
+    """c: (B,2D) context. returns next latent. tau=1 clean, 0 noise."""
+    B = c.shape[0]
+    if mode == "det":
+        z = torch.zeros(B, D)
+        return P(z, torch.zeros(B), torch.ones(B), c)
+    z = torch.randn(B, D)
+    d = 1.0 / K
+    for i in range(K):
+        tau = torch.full((B,), i * d)
+        xh = P(z, tau, torch.full((B,), d if mode == "short" else 0.0), c)
+        v = (xh - z) / (1 - tau[:, None]).clamp_min(1e-3)
+        z = z + v * d
+    return z
+
+
+def noisy(z, a):  # a: noise fraction (B,1)
+    return (1 - a) * z + a * torch.randn_like(z)
+
+
+def varreg(z):
+    z = z.reshape(-1, D)
+            with torch.no_grad():
+                zp = sample(P, torch.cat([z[:, 0], z[:, 1]], -1).detach(), mode)
+            m = (torch.rand(bs, 1) < switch).float()
+            z2 = m * zp + (1 - m) * z2
+        c1, c2 = z[:, 1], z2
+        if cn_max > 0:
+            a = torch.rand(bs, 1) * cn_max
+            c1, c2 = noisy(c1, a), noisy(c2, a)
+        c = torch.cat([c1, c2], -1)
+        if mode == "det":
+            loss = F.mse_loss(P(torch.zeros(bs, D), torch.zeros(bs), torch.ones(bs), c), tgt)
+        else:
+            lv = int(math.log2(KMAX))
+            k = torch.randint(0, lv + 1, (bs,)) if mode == "short" else torch.full((bs,), lv)
+            d = 2.0 ** (-k.float())
+            dmin = (k == lv)
+            ngrid = (1 / d).long()
+            tau = (torch.rand(bs) * ngrid).floor() / ngrid
+            z0 = torch.randn(bs, D)
+            zt = (1 - tau[:, None]) * z0 + tau[:, None] * tgt
+            xh = P(zt, tau, d if mode == "short" else torch.zeros(bs), c)
+            w = (0.9 * tau + 0.1)[:, None]
+            l_small = ((xh - tgt) ** 2)
+            if mode == "short" and (~dmin).any():
+                with torch.no_grad():
+                    h = d / 2
+                    x1 = P(zt, tau, h, c); b1 = (x1 - zt) / (1 - tau[:, None])
+                    z_ = zt + b1 * h[:, None]; t2 = tau + h
+                    x2 = P(z_, t2, h, c); b2 = (x2 - z_) / (1 - t2[:, None])
+                    bt = (b1 + b2) / 2
+                vh = (xh - zt) / (1 - tau[:, None])
+                l_big = ((1 - tau[:, None]) ** 2) * (vh - bt) ** 2
+                l = torch.where(dmin[:, None], l_small, l_big)
+            else:
+                l = l_small
+            loss = (w * l).mean()
+        loss = loss + 1.0 * varreg(z)
+        opt.zero_grad(); loss.backward(); opt.step()
+    return E, P
+
+
+def eff_rank(Z):
+    s = torch.linalg.svdvals(Z - Z.mean(0))
+    p = s / s.sum()
+-rw-rw-r-- 1 paprika paprika 9609 Dec  6 23:08 src/codex_stoch.py
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate1.md
+ succeeded in 47753ms:
+{"seed": 1, "cases": 8192, "members": 32, "scale": [[0.025064095854759216, 0.02521904744207859], [0.025267140939831734, 0.02517775632441044]], "speed": 0.0343669168651104, "true_speed": 0.0344402679991313, "turn_fraction": 0.0870513916015625, "true_turn_fraction": 0.09428051710128782, "spread": 0.01078370213508606, "true_spread_lower": 0.01103883198830505, "true_spread_upper": 0.011697711447115296, "observed_speed": 0.03445469215512276, "observed_turn": 0.096435546875, "passed": true}
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate1.md
+codex
+Gate 1 passed on seed 1, and I’ve written the results to `docs/codex/gate1.md`. At 64 Euler steps, speed was 0.21% below the simulator reference, the turn rate was 0.92× reference, and spread was 0.92× the conservative reference bound. I’ll proceed with Gate 2.
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_stoch.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_stoch_rollout.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+exec
+/usr/bin/zsh -lc 'env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= timeout 590s venv/bin/python -u src/codex_stoch_rollout.py --seed 3 --validated /tmp/jepresearch-brief3-gate1.pt' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= timeout 590s venv/bin/python -u src/codex_stoch_rollout.py --seed 1 --validated /tmp/jepresearch-brief3-gate1.pt' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= timeout 590s venv/bin/python -u src/codex_stoch_rollout.py --seed 2 --validated /tmp/jepresearch-brief3-gate1.pt' in /home/paprika/jepresearch
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+exec
+/usr/bin/zsh -lc "env PYTHONDONTWRITEBYTECODE=1 venv/bin/python -c 'import ast,pathlib; files=sorted(pathlib.Path(\"src\").glob(\"codex_stoch*.py\")); assert len(files)==2; [ast.parse(p.read_text(),filename=str(p)) for p in files]; print(\"Parsed\", *(str(p) for p in files))' && rg -n 'PASS|"'^## |''^'"\\| 1 \\|' docs/codex/gate1.md docs/codex/gate2.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+Parsed src/codex_stoch.py src/codex_stoch_rollout.py
+docs/codex/gate2.md:18:## Per-seed Gate 1 confirmation
+docs/codex/gate2.md:22:| 1 | 0.034367 / 0.034440 | 8.705% / 9.428% | 0.010784 / [0.011039, 0.011698] | Pass |
+docs/codex/gate2.md:24:## Realized reference speed
+docs/codex/gate2.md:28:| 1 | 0.034171 | 0.034310 | 0.034355 |
+docs/codex/gate2.md:30:## Per-seed rollouts
+docs/codex/gate2.md:34:| 1 | Flow | 1 | 0.032417 | 0.012352 | 0.005289 | 5.134261 | 0.002505 | 0.145345 | 0.215864 |
+docs/codex/gate2.md:35:| 1 | Flow | 2 | 0.033047 | 0.017261 | 0.011196 | 3.289947 | 0.001766 | 0.113133 | 0.168755 |
+docs/codex/gate2.md:36:| 1 | Flow | 4 | 0.033699 | 0.024761 | 0.020946 | 1.381052 | 0.001652 | 0.099253 | 0.142180 |
+docs/codex/gate2.md:37:| 1 | Flow | 8 | 0.033900 | 0.028676 | 0.026625 | 0.793924 | 0.001661 | 0.095587 | 0.135285 |
+docs/codex/gate2.md:38:| 1 | Flow | 16 | 0.034090 | 0.031388 | 0.030367 | 0.238564 | 0.001681 | 0.094312 | 0.132776 |
+docs/codex/gate1.md:11:## Attempt 1
+docs/codex/gate1.md:15:**PASS on the first attempt.** The held-out sample covered 8,192 contexts and 262,144 joint next-step draws.
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+codex
+All three models passed the one-step validation. The h1 speed deficit has decreased at every sampled K through 16 on all three seeds. The K=64 rollouts and shortcut comparators are still running.
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+ succeeded in 168119ms:
+{"stage": "validation", "seed": 3, "cases": 8192, "members": 32, "scale": [[0.025144554674625397, 0.025363193824887276], [0.025187214836478233, 0.025200610980391502]], "speed": 0.03459044173359871, "true_speed": 0.03451660142728594, "turn_fraction": 0.09003448486328125, "true_turn_fraction": 0.09760169982910155, "spread": 0.011097602546215057, "true_spread_lower": 0.01105120685996436, "true_spread_upper": 0.011790035244142833, "observed_speed": 0.034511953592300415, "observed_turn": 0.0970458984375, "passed": true}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 1, "metrics": {"1": {"speed": 0.03292926773428917, "true_speed": 0.03456319496035576, "deficit_pct": 4.727361657221552, "crps": 0.0024692672304809093}, "16": {"speed": 0.0145570682361722, "true_speed": 0.03465518727898598, "deficit_pct": 57.99454748582693, "crps": 0.140966534614563}, "24": {"speed": 0.008413434028625488, "true_speed": 0.034562673419713974, "deficit_pct": 75.65745587311366, "crps": 0.20941758155822754}}}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 2, "metrics": {"1": {"speed": 0.033411379903554916, "true_speed": 0.03456319496035576, "deficit_pct": 3.3324901188156453, "crps": 0.0017945824656635523}, "16": {"speed": 0.01649678871035576, "true_speed": 0.03465518727898598, "deficit_pct": 52.39734652838251, "crps": 0.11273933947086334}, "24": {"speed": 0.010261771269142628, "true_speed": 0.034562673419713974, "deficit_pct": 70.309671521852, "crps": 0.17015573382377625}}}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 4, "metrics": {"1": {"speed": 0.034227173775434494, "true_speed": 0.03456319496035576, "deficit_pct": 0.9721936450223567, "crps": 0.0016508946428075433}, "16": {"speed": 0.026548361405730247, "true_speed": 0.03465518727898598, "deficit_pct": 23.39282084379761, "crps": 0.09439996629953384}, "24": {"speed": 0.023210730403661728, "true_speed": 0.034562673419713974, "deficit_pct": 32.84451662115144, "crps": 0.13668732345104218}}}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 8, "metrics": {"1": {"speed": 0.03432188555598259, "true_speed": 0.03456319496035576, "deficit_pct": 0.6981686868067438, "crps": 0.0016623971750959754}, "16": {"speed": 0.028554031625390053, "true_speed": 0.03465518727898598, "deficit_pct": 17.60531721984232, "crps": 0.0932767242193222}, "24": {"speed": 0.026632633060216904, "true_speed": 0.034562673419713974, "deficit_pct": 22.94394378350926, "crps": 0.1339879035949707}}}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 16, "metrics": {"1": {"speed": 0.034495316445827484, "true_speed": 0.03456319496035576, "deficit_pct": 0.19638958321455124, "crps": 0.0016741212457418442}, "16": {"speed": 0.031638454645872116, "true_speed": 0.03465518727898598, "deficit_pct": 8.704995903869007, "crps": 0.09156551212072372}, "24": {"speed": 0.030791768804192543, "true_speed": 0.034562673419713974, "deficit_pct": 10.91033835759525, "crps": 0.13093850016593933}}}
+{"stage": "rollout", "seed": 3, "model": "flow", "steps": 64, "metrics": {"1": {"speed": 0.034660033881664276, "true_speed": 0.03456319496035576, "deficit_pct": -0.28017931044741484, "crps": 0.0017276268918067217}, "16": {"speed": 0.03389999270439148, "true_speed": 0.03465518727898598, "deficit_pct": 2.1791674894581448, "crps": 0.09228385239839554}, "24": {"speed": 0.03305403143167496, "true_speed": 0.034562673419713974, "deficit_pct": 4.364945875912807, "crps": 0.13119149208068848}}}
+{"stage": "rollout", "seed": 3, "model": "shortcut", "steps": 4, "metrics": {"1": {"speed": 0.03438503295183182, "true_speed": 0.03456319496035576, "deficit_pct": 0.515467417662907, "crps": 0.0016980047803372145}, "16": {"speed": 0.028858600184321404, "true_speed": 0.03465518727898598, "deficit_pct": 16.726463048663064, "crps": 0.09279756993055344}, "24": {"speed": 0.026644857600331306, "true_speed": 0.034562673419713974, "deficit_pct": 22.90857458632375, "crps": 0.13216076791286469}}}
+
+ succeeded in 167974ms:
+{"stage": "validation", "seed": 2, "cases": 8192, "members": 32, "scale": [[0.02509528025984764, 0.025245163589715958], [0.025147389620542526, 0.025184502825140953]], "speed": 0.03446132689714432, "true_speed": 0.03452354185981297, "turn_fraction": 0.08974075317382812, "true_turn_fraction": 0.09435886144638062, "spread": 0.01107683777809143, "true_spread_lower": 0.011061072761371695, "true_spread_upper": 0.011744362611319921, "observed_speed": 0.0345199778676033, "observed_turn": 0.09600830078125, "passed": true}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 1, "metrics": {"1": {"speed": 0.03275749087333679, "true_speed": 0.03444380313158035, "deficit_pct": 4.895836420274502, "crps": 0.0024397121742367744}, "16": {"speed": 0.013664493337273598, "true_speed": 0.03461718186736107, "deficit_pct": 60.526846495967334, "crps": 0.14683285355567932}, "24": {"speed": 0.006927466485649347, "true_speed": 0.03449513018131256, "deficit_pct": 79.91755227698128, "crps": 0.21376265585422516}}}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 2, "metrics": {"1": {"speed": 0.03335560858249664, "true_speed": 0.03444380313158035, "deficit_pct": 3.1593333202104557, "crps": 0.001714702695608139}, "16": {"speed": 0.017158880829811096, "true_speed": 0.03461718186736107, "deficit_pct": 50.432473401338875, "crps": 0.1144653856754303}, "24": {"speed": 0.010918384417891502, "true_speed": 0.03449513018131256, "deficit_pct": 68.34804112782724, "crps": 0.16876842081546783}}}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 4, "metrics": {"1": {"speed": 0.034069858491420746, "true_speed": 0.03444380313158035, "deficit_pct": 1.0856659432498916, "crps": 0.0015975519781932235}, "16": {"speed": 0.02623622678220272, "true_speed": 0.03461718186736107, "deficit_pct": 24.21039100545721, "crps": 0.09834142029285431}, "24": {"speed": 0.022738292813301086, "true_speed": 0.03449513018131256, "deficit_pct": 34.08260037348878, "crps": 0.13895127177238464}}}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 8, "metrics": {"1": {"speed": 0.03417563810944557, "true_speed": 0.03444380313158035, "deficit_pct": 0.778558108436378, "crps": 0.0016194130294024944}, "16": {"speed": 0.028626255691051483, "true_speed": 0.03461718186736107, "deficit_pct": 17.306221515270572, "crps": 0.09572231769561768}, "24": {"speed": 0.026415232568979263, "true_speed": 0.03449513018131256, "deficit_pct": 23.423299375488405, "crps": 0.1344466358423233}}}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 16, "metrics": {"1": {"speed": 0.034318216145038605, "true_speed": 0.03444380313158035, "deficit_pct": 0.36461416894640886, "crps": 0.0016265667509287596}, "16": {"speed": 0.03119889833033085, "true_speed": 0.03461718186736107, "deficit_pct": 9.874528637621882, "crps": 0.09289517253637314}, "24": {"speed": 0.029661832377314568, "true_speed": 0.03449513018131256, "deficit_pct": 14.011536638920674, "crps": 0.13086019456386566}}}
+{"stage": "rollout", "seed": 2, "model": "flow", "steps": 64, "metrics": {"1": {"speed": 0.034436263144016266, "true_speed": 0.03444380313158035, "deficit_pct": 0.021890694053972037, "crps": 0.0016709566116333008}, "16": {"speed": 0.03220324218273163, "true_speed": 0.03461718186736107, "deficit_pct": 6.973241478404201, "crps": 0.09401705861091614}, "24": {"speed": 0.030479539185762405, "true_speed": 0.03449513018131256, "deficit_pct": 11.641037370908569, "crps": 0.13237270712852478}}}
+{"stage": "rollout", "seed": 2, "model": "shortcut", "steps": 4, "metrics": {"1": {"speed": 0.034121859818696976, "true_speed": 0.03444380313158035, "deficit_pct": 0.9346915369754849, "crps": 0.0016526416875422}, "16": {"speed": 0.02786845713853836, "true_speed": 0.03461718186736107, "deficit_pct": 19.49530367515493, "crps": 0.09649553894996643}, "24": {"speed": 0.02529134601354599, "true_speed": 0.03449513018131256, "deficit_pct": 26.68140145982879, "crps": 0.13522791862487793}}}
+
+ succeeded in 179237ms:
+{"stage": "validation", "seed": 1, "cases": 8192, "members": 32, "scale": [[0.025064095854759216, 0.02521904744207859], [0.025267140939831734, 0.02517775632441044]], "speed": 0.0343669168651104, "true_speed": 0.0344402679991313, "turn_fraction": 0.0870513916015625, "true_turn_fraction": 0.09428051710128782, "spread": 0.01078370213508606, "true_spread_lower": 0.01103883198830505, "true_spread_upper": 0.011697711447115296, "observed_speed": 0.03445469215512276, "observed_turn": 0.096435546875, "passed": true}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 1, "metrics": {"1": {"speed": 0.03241686522960663, "true_speed": 0.03417130932211876, "deficit_pct": 5.134260662866952, "crps": 0.002504659816622734}, "16": {"speed": 0.012352053076028824, "true_speed": 0.03431015834212303, "deficit_pct": 63.99884561050233, "crps": 0.1453445702791214}, "24": {"speed": 0.005289496388286352, "true_speed": 0.034355323761701584, "deficit_pct": 84.60356122685432, "crps": 0.2158636897802353}}}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 2, "metrics": {"1": {"speed": 0.03304709121584892, "true_speed": 0.03417130932211876, "deficit_pct": 3.2899474107717097, "crps": 0.0017660805024206638}, "16": {"speed": 0.017261311411857605, "true_speed": 0.03431015834212303, "deficit_pct": 49.690376710778196, "crps": 0.1131330281496048}, "24": {"speed": 0.011196073144674301, "true_speed": 0.034355323761701584, "deficit_pct": 67.4109514370073, "crps": 0.16875477135181427}}}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 4, "metrics": {"1": {"speed": 0.033699385821819305, "true_speed": 0.03417130932211876, "deficit_pct": 1.3810518521571002, "crps": 0.001652092207223177}, "16": {"speed": 0.02476079761981964, "true_speed": 0.03431015834212303, "deficit_pct": 27.832458909347313, "crps": 0.09925274550914764}, "24": {"speed": 0.02094586007297039, "true_speed": 0.034355323761701584, "deficit_pct": 39.031690639107616, "crps": 0.14218011498451233}}}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 8, "metrics": {"1": {"speed": 0.03390001505613327, "true_speed": 0.03417130932211876, "deficit_pct": 0.7939241175341283, "crps": 0.001661362242884934}, "16": {"speed": 0.02867640182375908, "true_speed": 0.03431015834212303, "deficit_pct": 16.4200831199526, "crps": 0.09558653831481934}, "24": {"speed": 0.0266246497631073, "true_speed": 0.034355323761701584, "deficit_pct": 22.502113652650934, "crps": 0.13528533279895782}}}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 16, "metrics": {"1": {"speed": 0.03408978879451752, "true_speed": 0.03417130932211876, "deficit_pct": 0.238564249419837, "crps": 0.0016807543579488993}, "16": {"speed": 0.03138751536607742, "true_speed": 0.03431015834212303, "deficit_pct": 8.51830220922485, "crps": 0.09431196004152298}, "24": {"speed": 0.03036654368042946, "true_speed": 0.034355323761701584, "deficit_pct": 11.610369644423823, "crps": 0.13277634978294373}}}
+{"stage": "rollout", "seed": 1, "model": "flow", "steps": 64, "metrics": {"1": {"speed": 0.03413059934973717, "true_speed": 0.03417130932211876, "deficit_pct": 0.11913495031119492, "crps": 0.0017209741054102778}, "16": {"speed": 0.03109586238861084, "true_speed": 0.03431015834212303, "deficit_pct": 9.368350683377514, "crps": 0.09586088359355927}, "24": {"speed": 0.02948228269815445, "true_speed": 0.034355323761701584, "deficit_pct": 14.184238510886837, "crps": 0.13458862900733948}}}
+{"stage": "rollout", "seed": 1, "model": "shortcut", "steps": 4, "metrics": {"1": {"speed": 0.03385021537542343, "true_speed": 0.03417130932211876, "deficit_pct": 0.9396594776878708, "crps": 0.0016964854439720511}, "16": {"speed": 0.027785368263721466, "true_speed": 0.03431015834212303, "deficit_pct": 19.01707947057474, "crps": 0.0960676372051239}, "24": {"speed": 0.025508617982268333, "true_speed": 0.034355323761701584, "deficit_pct": 25.750610999321534, "crps": 0.13601011037826538}}}
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate2.md
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+**Both gates passed.** The results support few-step sampling bias as a cause of speed contraction in this testbed. The effect was clearest at one step, and a speed deficit persisted at h24.
+
+- **Gate 1** passed on the first attempt. At K=64, mean speed was 0.21% below the simulator reference, the turn rate was 0.92× the reference, and conditional spread was 0.92× the conservative reference bound. [Gate 1 report](/home/paprika/jepresearch/docs/codex/gate1.md)
+- **Gate 2** showed a monotonic decrease in signed h1 speed deficit on all three seeds. The mean went from 4.92% at K=1 to a 0.05% speed overshoot at K=64. At K=4, shortcut forcing reduced the h1 deficit from 1.15% to 0.80% and lowered h24 CRPS from 0.1393 to 0.1345. At K=64, h24 speed was still 10.06% below the reference. [Gate 2 report](/home/paprika/jepresearch/docs/codex/gate2.md)
+tokens used
+83,597
+**Both gates passed.** The results support few-step sampling bias as a cause of speed contraction in this testbed. The effect was clearest at one step, and a speed deficit persisted at h24.
+
+- **Gate 1** passed on the first attempt. At K=64, mean speed was 0.21% below the simulator reference, the turn rate was 0.92× the reference, and conditional spread was 0.92× the conservative reference bound. [Gate 1 report](/home/paprika/jepresearch/docs/codex/gate1.md)
+- **Gate 2** showed a monotonic decrease in signed h1 speed deficit on all three seeds. The mean went from 4.92% at K=1 to a 0.05% speed overshoot at K=64. At K=4, shortcut forcing reduced the h1 deficit from 1.15% to 0.80% and lowered h24 CRPS from 0.1393 to 0.1345. At K=64, h24 speed was still 10.06% below the reference. [Gate 2 report](/home/paprika/jepresearch/docs/codex/gate2.md)

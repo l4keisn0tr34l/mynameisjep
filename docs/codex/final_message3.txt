@@ -1,0 +1,4 @@
+**Both gates passed.** The results support few-step sampling bias as a cause of speed contraction in this testbed. The effect was clearest at one step, and a speed deficit persisted at h24.
+
+- **Gate 1** passed on the first attempt. At K=64, mean speed was 0.21% below the simulator reference, the turn rate was 0.92× the reference, and conditional spread was 0.92× the conservative reference bound. [Gate 1 report](/home/paprika/jepresearch/docs/codex/gate1.md)
+- **Gate 2** showed a monotonic decrease in signed h1 speed deficit on all three seeds. The mean went from 4.92% at K=1 to a 0.05% speed overshoot at K=64. At K=4, shortcut forcing reduced the h1 deficit from 1.15% to 0.80% and lowered h24 CRPS from 0.1393 to 0.1345. At K=64, h24 speed was still 10.06% below the reference. [Gate 2 report](/home/paprika/jepresearch/docs/codex/gate2.md)
