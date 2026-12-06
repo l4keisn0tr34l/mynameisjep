@@ -171,5 +171,29 @@
    "nn_true_median": 3.83774733543396,
    "spearman_nnratio_vs_err": -0.05469171865873973
   }
+ },
+ "d8": {
+  "bank_transitions": 90067,
+  "d4": {
+   "tangent_energy_fraction": 0.3194424619471813,
+   "null": 0.020833333333333332,
+   "spearman_tan": 0.3324271098515779,
+   "spearman_norm": 0.4117377158846631,
+   "diff": -0.07931060603308521
+  },
+  "d8": {
+   "tangent_energy_fraction": 0.4872691222192964,
+   "null": 0.041666666666666664,
+   "spearman_tan": 0.3877060695069132,
+   "spearman_norm": 0.3752373902152244,
+   "diff": 0.012468679291688822
+  },
+  "d16": {
+   "tangent_energy_fraction": 0.6435246582867002,
+   "null": 0.08333333333333333,
+   "spearman_tan": 0.41817476306051504,
+   "spearman_norm": 0.3069923334144648,
+   "diff": 0.11118242964605024
+  }
  }
 }
