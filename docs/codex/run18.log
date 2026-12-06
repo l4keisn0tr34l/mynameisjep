@@ -3216,3 +3216,37 @@ ckpt/gate18-a3-f0-seed5-u30000.pt
 3 [-0.1266956265028336, -0.11703440509202068, -0.08446809233535446, -0.13301018649590168] fail
 Verified failed competence gate; best (skill, attempt, seed): (-0.08446809233535446, 3, 4)
 
+exec
+/usr/bin/zsh -lc "cat >> docs/codex/gate18.md <<'EOF'
+
+## Verification and reproduction
+
+All 12 checkpoints completed on the RTX 3050 Laptop GPU and passed the position probe. Recomputing skill and the all-seed decision from the checkpoint energy scores reproduced every report row. An independent CUDA replay rebuilt the Brief 17 holdout and recomputed the best score with pairwise distances in float64. It reproduced seed 4's h15 skill within 0.00002 percentage points. The predictor self-check covered output shape, clamp bounds, and equivariance to swapping the two balls in the shared predictor.
+
+Run from the repository root. The run command uses completed checkpoints and resumes training from the latest partial checkpoint. Training saves at every 500 updates and on a handled stop.
+
+"'```sh
+venv_gpu/bin/python -B src/codex_gate18.py check
+venv_gpu/bin/python -B src/codex_gate18.py run
+```
+EOF
+rg -n '"'"'^## (Decision|Verification)|Best h15|All 12'"' docs/codex/gate18.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+48:## Decision
+50:Best h15 K=3 skill was **-8.4468%** (attempt 3, seed 4). The learned-latent toy cannot answer the question in this regime.
+52:## Verification and reproduction
+54:All 12 checkpoints completed on the RTX 3050 Laptop GPU and passed the position probe. Recomputing skill and the all-seed decision from the checkpoint energy scores reproduced every report row. An independent CUDA replay rebuilt the Brief 17 holdout and recomputed the best score with pairwise distances in float64. It reproduced seed 4's h15 skill within 0.00002 percentage points. The predictor self-check covered output shape, clamp bounds, and equivariance to swapping the two balls in the shared predictor.
+
+codex
+F0 failed the Brief 18 competence gate on all three attempts. The best h15 latent skill at K=3 was **−8.45% versus climatology**, from the shared per-ball predictor after 30,000 updates on seed 4. All 12 position probes met the 0.004 RMSE ceiling, and no seed reached the required +10% skill.
+
+The learned-latent toy cannot answer the question in this regime. The failed gate stopped the drift, geometry, and F1 switching follow-ups.
+
+[Verified results and reproduction commands](/home/paprika/jepresearch/docs/codex/gate18.md)
+tokens used
+1,16,271
+F0 failed the Brief 18 competence gate on all three attempts. The best h15 latent skill at K=3 was **−8.45% versus climatology**, from the shared per-ball predictor after 30,000 updates on seed 4. All 12 position probes met the 0.004 RMSE ceiling, and no seed reached the required +10% skill.
+
+The learned-latent toy cannot answer the question in this regime. The failed gate stopped the drift, geometry, and F1 switching follow-ups.
+
+[Verified results and reproduction commands](/home/paprika/jepresearch/docs/codex/gate18.md)

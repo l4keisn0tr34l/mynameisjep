@@ -38,3 +38,8 @@ web search: scoringrules Python arxiv Pic scoringrules variogram energy score fr
  succeeded in 1055ms:
 Cloning into '/home/paprika/ext_repos/Fast-LeWorldModel'...
 
+exec
+/usr/bin/zsh -lc 'for repo in frazane/scoringrules buoyancy99/diffusion-forcing ziplab/History-Forcing guandeh17/Self-Forcing ellakemperman/adaptive-second-order-diffusion-solvers brandstetter-johannes/MP-Neural-PDE-Solvers alexscheinker/round-trip-consistency; do git -c core.hooksPath=/dev/null clone --depth 1 "https://github.com/$repo.git" "/home/paprika/ext_repos/${repo##*/}" || exit 1; done' in /home/paprika/jepresearch
+web search: 
+web search: https://arxiv.org/abs/2506.08009
+mcp: node_repl/js started

@@ -1,0 +1,5 @@
+F0 failed the Brief 18 competence gate on all three attempts. The best h15 latent skill at K=3 was **−8.45% versus climatology**, from the shared per-ball predictor after 30,000 updates on seed 4. All 12 position probes met the 0.004 RMSE ceiling, and no seed reached the required +10% skill.
+
+The learned-latent toy cannot answer the question in this regime. The failed gate stopped the drift, geometry, and F1 switching follow-ups.
+
+[Verified results and reproduction commands](/home/paprika/jepresearch/docs/codex/gate18.md)

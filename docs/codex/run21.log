@@ -912,3 +912,280 @@ Mon Dec  7 03:07:55 2026
 
  succeeded in 400ms:
 [{"type":"file","oid":"bed0738c7eeb449bca98b5d2f33c89a1ee56349a","size":2504,"path":".gitattributes"},{"type":"file","oid":"afa431023f1f27fd7378e79a1f740f0f889814be","size":136,"path":"README.md"},{"type":"file","oid":"0f7c50ecb25af70ac9633acdae9288a201dead28","size":13136247974,"lfs":{"oid":"7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318","size":13136247974,"pointerSize":136},"xetHash":"a8dcf14ef922f03e388acda1ac87a643d0684d17ef0374f6f08bc963f3c7e58f","path":"pusht_expert_train.h5.zst"}]{"version":40}
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -m pip --version
+command -v uv
+python -B -c 'import importlib.util as u; print({x:bool(u.find_spec(x)) for x in (\"lance\",\"pyarrow\",\"polars\",\"PIL\",\"sklearn\")})'
+ls -la .research /home/paprika/ext_repos/LeWorldModel /home/paprika/ext_repos/lewm_cache
+sed -n '1,260p' /home/paprika/ext_repos/LeWorldModel/jepa.py
+sed -n '210,285p' src/codex_gate20.py" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 20 'https://huggingface.co/api/datasets/fracapuano/lewm-pusht/tree/ef7966e5f19b8fb1368ac6dab77a6cdd57696153/train.lance/data?limit=100' | python -c 'import json,sys; a=json.load(sys.stdin); print(len(a),sum(x[\"size\"] for x in a),a[0])'
+curl -sSL --connect-timeout 10 --max-time 20 -D /tmp/gate21_range_headers -r 0-31 -o /tmp/gate21_range_test 'https://huggingface.co/datasets/fracapuano/lewm-pusht/resolve/ef7966e5f19b8fb1368ac6dab77a6cdd57696153/viewer/train-00000-of-00054.parquet?gate21_range=first'
+rg -i 'HTTP/|content-range:|content-length:' /tmp/gate21_range_headers
+wc -c /tmp/gate21_range_test" in /home/paprika/jepresearch
+ succeeded in 208ms:
+pip 24.0 from /home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/pip (python 3.12)
+{'lance': False, 'pyarrow': False, 'polars': False, 'PIL': True, 'sklearn': False}
+ls: cannot access '.research': No such file or directory
+/home/paprika/ext_repos/lewm_cache:
+total 9628
+drwxrwxr-x 2 paprika paprika    4096 Dec  7 02:53 .
+drwxrwxr-x 6 paprika paprika    4096 Dec  7 03:08 ..
+-rw-rw-r-- 1 paprika paprika 9849728 Dec  7 02:53 gate20_pusht_latents_fp16.npy
+
+/home/paprika/ext_repos/LeWorldModel:
+total 72
+drwxrwxr-x 5 paprika paprika 4096 Dec  7 02:37 .
+drwxrwxr-x 6 paprika paprika 4096 Dec  7 03:08 ..
+drwxrwxr-x 2 paprika paprika 4096 Dec  7 02:37 assets
+drwxrwxr-x 4 paprika paprika 4096 Dec  7 02:37 config
+-rw-rw-r-- 1 paprika paprika 5781 Dec  7 02:37 eval.py
+drwxrwxr-x 8 paprika paprika 4096 Dec  7 02:37 .git
+-rw-rw-r-- 1 paprika paprika 5398 Dec  7 02:37 jepa.py
+-rw-rw-r-- 1 paprika paprika 1067 Dec  7 02:37 LICENSE
+-rw-rw-r-- 1 paprika paprika 8433 Dec  7 02:37 module.py
+-rw-rw-r-- 1 paprika paprika 7837 Dec  7 02:37 README.md
+-rw-rw-r-- 1 paprika paprika 5376 Dec  7 02:37 train.py
+-rw-rw-r-- 1 paprika paprika 2087 Dec  7 02:37 utils.py
+"""JEPA Implementation"""
+
+import torch
+import torch.nn.functional as F
+from einops import rearrange
+from torch import nn
+
+def detach_clone(v):
+    return v.detach().clone() if torch.is_tensor(v) else v
+
+class JEPA(nn.Module):
+
+    def __init__(
+        self,
+        encoder,
+        predictor,
+        action_encoder,
+        projector=None,
+        pred_proj=None,
+    ):
+        super().__init__()
+
+        self.encoder = encoder
+        self.predictor = predictor
+        self.action_encoder = action_encoder
+        self.projector = projector or nn.Identity()
+        self.pred_proj = pred_proj or nn.Identity()
+
+    def encode(self, info):
+        """Encode observations and actions into embeddings.
+        info: dict with pixels and action keys
+        """
+
+        pixels = info['pixels'].float()
+        b = pixels.size(0)
+        pixels = rearrange(pixels, "b t ... -> (b t) ...") # flatten for encoding
+        output = self.encoder(pixels, interpolate_pos_encoding=True)
+        pixels_emb = output.last_hidden_state[:, 0]  # cls token
+        emb = self.projector(pixels_emb)
+        info["emb"] = rearrange(emb, "(b t) d -> b t d", b=b)
+
+        if "action" in info:
+            info["act_emb"] = self.action_encoder(info["action"])
+
+        return info
+
+    def predict(self, emb, act_emb):
+        """Predict next state embedding
+        emb: (B, T, D)
+        act_emb: (B, T, A_emb)
+        """
+        preds = self.predictor(emb, act_emb)
+        preds = self.pred_proj(rearrange(preds, "b t d -> (b t) d"))
+        preds = rearrange(preds, "(b t) d -> b t d", b=emb.size(0))
+        return preds
+
+    ####################
+    ## Inference only ##
+    ####################
+
+    def rollout(self, info, action_sequence, history_size: int = 3):
+        """Rollout the model given an initial info dict and action sequence.
+        pixels: (B, S, T, C, H, W)
+        action_sequence: (B, S, T, action_dim)
+         - S is the number of action plan samples
+         - T is the time horizon
+        """
+
+        assert "pixels" in info, "pixels not in info_dict"
+        H = info["pixels"].size(2)
+        B, S, T = action_sequence.shape[:3]
+        act_0, act_future = torch.split(action_sequence, [H, T - H], dim=2)
+        info["action"] = act_0
+        n_steps = T - H
+
+        # copy and encode initial info dict
+        _init = {k: v[:, 0] for k, v in info.items() if torch.is_tensor(v)}
+        _init = self.encode(_init)
+        emb = info["emb"] = _init["emb"].unsqueeze(1).expand(B, S, -1, -1)
+        _init = {k: detach_clone(v) for k, v in _init.items()}
+
+        # flatten batch and sample dimensions for rollout
+        emb = rearrange(emb, "b s ... -> (b s) ...").clone()
+        act = rearrange(act_0, "b s ... -> (b s) ...")
+        act_future = rearrange(act_future, "b s ... -> (b s) ...")
+
+        # rollout predictor autoregressively for n_steps
+        HS = history_size
+        for t in range(n_steps):
+            act_emb = self.action_encoder(act)
+            emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+            act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+            pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+            emb = torch.cat([emb, pred_emb], dim=1)  # (BS, T+1, D)
+
+            next_act = act_future[:, t : t + 1, :]  # (BS, 1, action_dim)
+            act = torch.cat([act, next_act], dim=1)  # (BS, T+1, action_dim)
+
+        # predict the last state
+        act_emb = self.action_encoder(act)  # (BS, T, A_emb)
+        emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+        act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+        pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+        emb = torch.cat([emb, pred_emb], dim=1)
+
+        # unflatten batch and sample dimensions
+        pred_rollout = rearrange(emb, "(b s) ... -> b s ...", b=B, s=S)
+        info["predicted_emb"] = pred_rollout
+
+        return info
+
+    def criterion(self, info_dict: dict):
+        """Compute the cost between predicted embeddings and goal embeddings."""
+        pred_emb = info_dict["predicted_emb"]  # (B,S, T-1, dim)
+        goal_emb = info_dict["goal_emb"]  # (B, S, T, dim)
+
+        goal_emb = goal_emb[..., -1:, :].expand_as(pred_emb)
+
+        # return last-step cost per action candidate
+        cost = F.mse_loss(
+            pred_emb[..., -1:, :],
+            goal_emb[..., -1:, :].detach(),
+            reduction="none",
+        ).sum(dim=tuple(range(2, pred_emb.ndim)))  # (B, S)
+
+        return cost
+
+    def get_cost(self, info_dict: dict, action_candidates: torch.Tensor):
+        """ Compute the cost of action candidates given an info dict with goal and initial state."""
+
+        assert "goal" in info_dict, "goal not in info_dict"
+
+        device = next(self.parameters()).device
+        for k in list(info_dict.keys()):
+            if torch.is_tensor(info_dict[k]):
+                info_dict[k] = info_dict[k].to(device)
+
+        goal = {k: v[:, 0] for k, v in info_dict.items() if torch.is_tensor(v)}
+        goal["pixels"] = goal["goal"]
+
+        for k in info_dict:
+            if k.startswith("goal_"):
+                goal[k[len("goal_") :]] = goal.pop(k)
+
+        goal.pop("action")
+        goal = self.encode(goal)
+
+        info_dict["goal_emb"] = goal["emb"]
+        info_dict = self.rollout(info_dict, action_candidates)
+
+        cost = self.criterion(info_dict)
+        
+        return cost
+    labels = np.column_stack((state[:, :4], np.sin(state[:, 4]), np.cos(state[:, 4])))
+    episodes = np.random.Generator(np.random.PCG64(2001)).permutation(EPISODE_COUNT)
+    groups = dict(zip(("fit", "val", "test"), np.split(episodes, [144, 175])))
+    frame_episode = np.repeat(np.arange(EPISODE_COUNT), lengths)
+    rows = {name: np.flatnonzero(np.isin(frame_episode, ids)) for name, ids in groups.items()}
+    assert np.array_equal(np.sort(np.concatenate(list(rows.values()))), np.arange(FRAME_COUNT))
+    return labels, groups, rows
+
+
+def physical_errors(prediction, target):
+    xy = np.linalg.norm((prediction[:, :4] - target[:, :4]).reshape(-1, 2, 2), axis=-1)
+    angle = np.arctan2(prediction[:, 4], prediction[:, 5]) - np.arctan2(target[:, 4], target[:, 5])
+    wrapped_deg = (np.rad2deg(angle) + 180) % 360 - 180
+    return np.column_stack((xy, wrapped_deg))
+
+
+def rmse(prediction, target):
+    values = np.sqrt(np.square(physical_errors(prediction, target)).mean(axis=0))
+    return dict(zip(TARGETS, values.tolist()))
+
+
+def validation_loss(prediction, target):
+    return float(np.square(physical_errors(prediction, target) / 20).sum(axis=1).mean())
+
+
+def ridge(x, labels, rows):
+    train_x, train_y = x[rows["fit"]], labels[rows["fit"]]
+    # Fit-standardized input is zero-mean, so centering the targets gives an unpenalized intercept.
+    intercept = train_y.mean(axis=0)
+    gram = train_x.T @ train_x
+    rhs = train_x.T @ (train_y - intercept)
+    validation = {}
+    models = {}
+    for alpha in (0.01, 0.1, 1, 10):
+        models[alpha] = np.linalg.solve(gram + alpha * np.eye(WIDTH), rhs)
+        prediction = x[rows["val"]] @ models[alpha] + intercept
+        validation[alpha] = validation_loss(prediction, labels[rows["val"]])
+    alpha = min(validation, key=validation.get)
+    return x[rows["test"]] @ models[alpha] + intercept, {"alpha": alpha, "validation_loss": validation}
+
+
+def mlp(x, labels, rows, device, hidden, epochs):
+    torch.manual_seed(2001)
+    dimensions = (WIDTH, *hidden, labels.shape[1])
+    layers = []
+    for width, next_width in zip(dimensions, dimensions[1:]):
+        layers.extend((nn.Linear(width, next_width), nn.GELU()))
+    model = nn.Sequential(*layers[:-1]).to(device)
+    optim = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4, fused=device.type == "cuda")
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optim, epochs, eta_min=1e-5)
+    x = torch.as_tensor(x, dtype=torch.float32, device=device)
+    fit, val, test = (x[rows[name]] for name in ("fit", "val", "test"))
+    fit_y, val_y = labels[rows["fit"]], labels[rows["val"]]
+    mean, scale = fit_y.mean(axis=0), fit_y.std(axis=0)
+    train_y = torch.as_tensor((fit_y - mean) / scale, device=device, dtype=torch.float32)
+    best_loss = math.inf
+    for epoch in range(1, epochs + 1):
+        for ids in torch.randperm(len(fit), device=device).split(512):
+            optim.zero_grad(set_to_none=True)
+            F.mse_loss(model(fit[ids]), train_y[ids]).backward()
+            optim.step()
+        schedule.step()
+        with torch.no_grad():
+            val_pred = model(val).cpu().numpy() * scale + mean
+        loss = validation_loss(val_pred, val_y)
+        assert math.isfinite(loss), f"nonfinite probe loss at epoch {epoch}"
+        if loss < best_loss:
+            best_loss, best_epoch = loss, epoch
+            best = {key: weight.detach().clone() for key, weight in model.state_dict().items()}
+        if epoch % 40 == 0:
+            free_bytes(ROOT)
+            print(f"MLP {hidden} epoch {epoch}/{epochs}, best validation loss {best_loss:.5f}", flush=True)
+    model.load_state_dict(best)
+    with torch.no_grad():
+        prediction = model(test).cpu().numpy() * scale + mean
+    return prediction, {"hidden": list(hidden), "epochs": epochs, "best_epoch": best_epoch, "validation_loss": best_loss}
+
+ succeeded in 2261ms:
+38 14279050736 {'type': 'file', 'oid': 'e6c5fbead44c54e2a49a1e354cc8db2970afe1c1', 'size': 473528932, 'lfs': {'oid': 'a654cd42fb3e418d2ad3812c74bc8de0661ecd7ea276a77674972d33c17ba6f3', 'size': 473528932, 'pointerSize': 134}, 'xetHash': 'ab1ade4d5c6122eda1d046acd83f021162e26e24b53e5b2b9e3bac7428053e8b', 'path': 'train.lance/data/000100111010011110010011c52eec4fb0adefba37918c31ff.lance'}
+HTTP/2 302 
+content-length: 1096
+HTTP/2 206 
+content-length: 32
+content-range: bytes 0-31/72601744
+32 /tmp/gate21_range_test
+
+exec
+/usr/bin/zsh -lc 'venv_gpu/bin/python -m pip install --no-cache-dir --only-binary=:all: pylance Pillow' in /home/paprika/jepresearch

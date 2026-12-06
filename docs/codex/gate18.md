@@ -48,3 +48,14 @@ Attempt 3 competence gate **failed**.
 ## Decision
 
 Best h15 K=3 skill was **-8.4468%** (attempt 3, seed 4). The learned-latent toy cannot answer the question in this regime.
+
+## Verification and reproduction
+
+All 12 checkpoints completed on the RTX 3050 Laptop GPU and passed the position probe. Recomputing skill and the all-seed decision from the checkpoint energy scores reproduced every report row. An independent CUDA replay rebuilt the Brief 17 holdout and recomputed the best score with pairwise distances in float64. It reproduced seed 4's h15 skill within 0.00002 percentage points. The predictor self-check covered output shape, clamp bounds, and equivariance to swapping the two balls in the shared predictor.
+
+Run from the repository root. The run command uses completed checkpoints and resumes training from the latest partial checkpoint. Training saves at every 500 updates and on a handled stop.
+
+```sh
+venv_gpu/bin/python -B src/codex_gate18.py check
+venv_gpu/bin/python -B src/codex_gate18.py run
+```
