@@ -20,6 +20,8 @@
 - My replication: Brief 15's V1 seed-2 K=3 h24 drift ratio reproduced exactly (3.4725) on the GPU.
 - JEDI-fidelity audit of our learned-latent code (docs/01): no encoder LR 0.3x, context L=2 not 4, flow-matching MLP not EDM UNet; so S3's probe-gate failure is not evidence about JEDI itself.
 
+- Brief 17 (JEDI-faithful switching on learned latents, 4 seeds, pre-registered): FAILED. Switching raised h15 K=3 drift by 15-49% and lowered latent skill vs climatology by 35-50 points, in contrast to the exact-position testbed where it helped at K=3. Our toy is not JEDI's setting (flow-matching MLP, not EDM UNet), so this is a negative result about the mechanism in our testbed, not about JEDI.
+
 ## In flight / next
 - Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
 - Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).

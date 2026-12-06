@@ -16,5 +16,7 @@ Learned latents: slow-tail signature 1.7x vs 5x (1 seed) NOT transferred; probe-
 
 Skill check (Brief 16): all learned-latent variants are below climatology at h15 (latent skill -4 to -14%) and h24 (decoded CRPS 0.166-0.239 vs climatology ~0.16); one-step predicted displacements already carry 1.9-10.8x the reference normal-to-tangent fraction on true contexts (one-step off-manifold defect).
 
+Switching on learned latents (Brief 17, JEDI-faithful: clamp, encoder LR 0.3x, L=4, 4 seeds): pre-registered fix criterion failed; drift +15-49%, latent skill -35 to -50 pts vs the no-switching baseline.
+
 ## 4. What would make this a paper
 (i) the leak on learned latents at scale (real video / JEPA encoders), (ii) a support-prior-free fix (learn the support) meeting the gate at both K, (iii) novelty vs Tyche (2605.06916), Self-Forcing/DMD, energy-score training, JEDI switching. None done.

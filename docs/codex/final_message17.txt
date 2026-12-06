@@ -1,0 +1,7 @@
+**F1 missed both preregistered thresholds on all four seeds.** At h15 and K=3, switching increased the 1-NN drift ratio by **15.2–49.1%** and lowered latent skill against climatology by **34.9–50.3 percentage points**.
+
+All eight CUDA runs completed 10,000 joint updates and passed the 0.004 probe gate. The report includes drift, latent skill against both references, and tangent and normal fractions at h8, h15, and h24 for K=3 and K=64.
+
+The result applies to the V1 flow-matching testbed, where F1 uses a fresh, stopped-gradient Euler sample as the newest frame in the next conditioning window within the batch.
+
+[Report](/home/paprika/jepresearch/docs/codex/gate17.md) · [Runner](/home/paprika/jepresearch/src/codex_gate17.py) · [Checkpoints](/home/paprika/jepresearch/ckpt)
