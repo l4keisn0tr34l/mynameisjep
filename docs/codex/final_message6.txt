@@ -1,0 +1,11 @@
+**Brief 6 supports Rule A.** The drift accounting reproduced the **10.05%** K=64 speed deficit at h24 within **0.000001 percentage points**. At h24, **22.23%** of rollout speeds fell below 0.02, versus **1.73%** in the simulator. The excess shortfall below 0.02 accounted for **6.87 percentage points**, or **68.3%** of the deficit. Incoming speeds below 0.02 recovered on average even as the slow tail grew.
+
+| Sampler | Mean h24 speed | Speed deficit | Position CRPS |
+|---|---:|---:|---:|
+| K=64 flow Euler | 0.031005 | 10.05% | 0.132718 |
+| K=3 Euler, churn off | 0.023143 | 32.86% | 0.193440 |
+| K=3 Euler, churn 1 | 0.020555 | 40.37% | 0.158813 |
+
+Churn improved CRPS by **17.9%** and increased the speed deficit by **7.51 percentage points** relative to the paired K=3 control. The comparison used DIAMOND’s public sampler for numerical details beyond those reported by JEDI. [JEDI paper](https://arxiv.org/html/2605.13013) · [DIAMOND sampler](https://github.com/eloialonso/diamond/blob/main/src/models/diffusion/diffusion_sampler.py)
+
+[Full report](/home/paprika/jepresearch/docs/codex/gate6.md) · [CPU inference script](/home/paprika/jepresearch/src/codex_gate6.py)
