@@ -1189,3 +1189,1541 @@ content-range: bytes 0-31/72601744
 
 exec
 /usr/bin/zsh -lc 'venv_gpu/bin/python -m pip install --no-cache-dir --only-binary=:all: pylance Pillow' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg -n 'StandardScaler|isnan|action_block|frameskip' /home/paprika/ext_repos/LeWorldModel/{eval.py,train.py,config}
+curl -fsSL --max-time 15 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/data/formats/lance.py | rg -n -i 'quality|jpeg|pixels|episode'
+curl -fsSL --max-time 15 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/envs/pusht/env.py | rg -n 'action|target|render|224' " in /home/paprika/jepresearch
+ succeeded in 662ms:
+/home/paprika/ext_repos/LeWorldModel/train.py:92:    effective_act_dim = cfg.data.dataset.frameskip * cfg.wm.action_dim
+/home/paprika/ext_repos/LeWorldModel/config/train/data/tworoom.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/dmc.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/pusht.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/ogb.yaml:4:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/eval.py:53:        cfg.plan_config.horizon * cfg.plan_config.action_block <= cfg.eval.eval_budget
+/home/paprika/ext_repos/LeWorldModel/eval.py:75:        processor = preprocessing.StandardScaler()
+/home/paprika/ext_repos/LeWorldModel/eval.py:77:        col_data = col_data[~np.isnan(col_data).any(axis=1)]
+/home/paprika/ext_repos/LeWorldModel/config/eval/tworoom.yaml:25:  action_block: 5 # frameskip
+/home/paprika/ext_repos/LeWorldModel/config/eval/reacher.yaml:25:  action_block: 5 # frameskip
+/home/paprika/ext_repos/LeWorldModel/config/eval/pusht.yaml:26:  action_block: 5 # frameskip
+/home/paprika/ext_repos/LeWorldModel/config/eval/cube.yaml:31:  action_block: 5 # frameskip
+1:"""Lance format: LanceDB table with episode-contiguous flat rows.
+3:Image columns (``pixels`` or ``pixels_<view>``) are stored as JPEG blobs in
+5:float32. Two index columns — ``episode_idx`` and ``step_idx`` — let the reader
+6:recover episode boundaries by scanning a single column.
+8:Episode-scoped data (the :data:`~stable_worldmodel.data.EPISODE_DATA_KEY`
+9:entry of an episode dict — values constant within an episode, e.g. a scene
+10:XML) is stored in a ``<table>_episodes`` side table with one row per
+11:episode: ``episode_idx`` plus one column per key (str → ``pa.string``,
+44:    split_episode_data,
+49:# JPEG blobs from Lance are immutable `bytes`; we wrap them in a
+61:# Optional fast-path: torchvision's libjpeg-turbo-backed batch decoder.
+63:# malformed (decode_jpeg is stricter about JPEG conformance than PIL).
+67:        decode_jpeg as _tv_decode_jpeg,
+72:    _tv_decode_jpeg = None
+76:_DEFAULT_JPEG_QUALITY = 95
+84:    return name == 'pixels' or name.startswith('pixels_')
+87:def _encode_frame(frame: np.ndarray, jpeg_quality: int) -> bytes:
+94:        buf, format='JPEG', quality=jpeg_quality
+99:def _settle_episode_keys(
+106:    episodes_table_name: str,
+108:    """Enforce a fixed episode-data key set per table; return it settled.
+110:    The first episode of a fresh table fixes the key set (possibly empty);
+111:    every later episode — including across append sessions, where the caller
+121:            f"{writer_name}: table '{table_name}' has no episode-data side "
+122:            f"table ('{episodes_table_name}') but the incoming episode "
+123:            f'carries episode data {sorted(keys)}. Regenerate the dataset '
+124:            'in the episode-data layout before appending.'
+127:        f'{writer_name}: episode-data key mismatch — every episode of '
+133:def _episode_schema(row: dict) -> pa.Schema:
+134:    """Infer the ``<table>_episodes`` side-table schema from one row."""
+135:    fields = [pa.field('episode_idx', pa.int32())]
+136:    for key in sorted(k for k in row if k != 'episode_idx'):
+152:                'unsupported episode-data type '
+160:def _episode_value_array(field: pa.Field, vals: list) -> pa.Array:
+179:def _episode_rows_table(
+185:        schema = _episode_schema(rows[0])
+187:        _episode_value_array(field, [row[field.name] for row in rows])
+315:        episode_index_column: episode index column name.
+333:        episode_index_column: str = 'episode_idx',
+347:        self._episodes_table_name = f'{resolved_name}_episodes'
+349:        self._index_columns = (episode_index_column, step_index_column)
+370:                'Per-step strings are no longer supported: episode-scoped '
+371:                f"values now live in a '{self._episodes_table_name}' side "
+372:                'table. Regenerate the dataset in the episode-data layout.'
+375:        self._episode_columns: list[str] = []
+376:        self._episode_data_cache: dict[str, list] | None = None
+377:        self._episode_row_order_cache: np.ndarray | None = None
+378:        if self._episodes_table_name in db.list_tables().tables:
+379:            ep_schema = db.open_table(self._episodes_table_name).schema
+380:            self._episode_columns = [
+381:                n for n in ep_schema.names if n != 'episode_idx'
+411:        lengths, offsets = self._compute_episode_structure(table)
+437:    def episode_column_names(self) -> list[str]:
+438:        return list(self._episode_columns)
+440:    #: Episode-data columns of these types hold arbitrary user payloads
+443:    #: episodes actually touched — not by ``n_episodes x payload size``.
+445:    def _is_heavy_episode_type(ptype) -> bool:
+454:    def get_episode_data(
+455:        self, episodes_idx: np.ndarray | list[int] | None = None
+457:        if not self._episode_columns:
+459:        order = self._episode_row_order()
+460:        if episodes_idx is None:
+463:            idxs = np.asarray(episodes_idx, dtype=np.int64).reshape(-1)
+467:            .open_table(self._episodes_table_name)
+473:            for c in self._episode_columns
+474:            if not self._is_heavy_episode_type(schema.field(c).type)
+476:        heavy = [c for c in self._episode_columns if c not in light]
+480:            # Cheap scalar/string columns: load once, cache in episode
+481:            # order (a few bytes per episode).
+482:            if self._episode_data_cache is None:
+483:                tbl = ds.to_table(columns=['episode_idx', *light])
+489:                        self._decode_episode_value(raw[int(i)], col.type)
+492:                self._episode_data_cache = cache
+496:                    for k, vals in self._episode_data_cache.items()
+500:            # Payload columns: fetch exactly the requested episodes' rows.
+507:                    self._decode_episode_value(v, col.type) for v in raw
+511:    def _episode_row_order(self) -> np.ndarray:
+512:        """Physical side-table row per ordinal episode (validated once)."""
+513:        if self._episode_row_order_cache is None:
+515:            ds = db.open_table(self._episodes_table_name).to_lance()
+517:                ds.to_table(columns=['episode_idx'])
+518:                .column('episode_idx')
+526:                    f"Lance episode-data table '{self._episodes_table_name}'"
+528:                    'episodes — the dataset is inconsistent (partial '
+531:            self._episode_row_order_cache = np.argsort(ep_ids)
+532:        return self._episode_row_order_cache
+535:    def _decode_episode_value(value, ptype) -> Any:
+547:        # Episode blobs (e.g. scene XMLs) can be large; workers reload the
+549:        state['_episode_data_cache'] = None
+550:        state['_episode_row_order_cache'] = None
+582:        # Directory holding a single *.lance subdir. `_episodes` /
+589:                if not t.stem.endswith(('_episodes', '_videos'))
+604:    def _compute_episode_structure(
+620:                'episode-contiguous (episode_idx decreases). Rebuild it.'
+720:        """Decode a list of JPEG blobs into a stacked ``(N, C, H, W)`` uint8 tensor.
+722:        Fast path: ``torchvision.io.decode_jpeg`` when available —
+723:        libjpeg-turbo with internal SIMD, GIL-released, supports CUDA
+732:        if _tv_decode_jpeg is not None:
+741:                decoded = _tv_decode_jpeg(byte_tensors, mode=_TV_RGB)
+782:        tabular / JPEG decode path verbatim.
+937:    """Append episodes to a Lance table.
+943:    Image columns (``pixels`` / ``pixels_<view>``, or any uint8 HxWxC array)
+944:    are JPEG-encoded into ``pa.binary``. Other tabular columns become
+949:    Episode-scoped data (the ``EPISODE_DATA_KEY`` entry of an episode dict)
+950:    goes to a ``<table>_episodes`` side table, one row per episode, flushed
+952:    episode of the table — including across append sessions.
+955:      * :meth:`write_episode` — push one episode; one ``table.add`` per call,
+957:      * :meth:`write_episodes` — pull from a caller-provided iterable and
+969:        jpeg_quality: int = _DEFAULT_JPEG_QUALITY,
+990:        self.jpeg_quality = jpeg_quality
+1005:        self._episodes_table_name = f'{self.table_name}_episodes'
+1023:                if self._episodes_table_name in tables:
+1024:                    self._db.drop_table(self._episodes_table_name)
+1027:        elif self._episodes_table_name in tables:
+1032:                "LanceWriter: dropping orphaned episode-data table '%s' "
+1034:                self._episodes_table_name,
+1036:            self._db.drop_table(self._episodes_table_name)
+1045:    def write_episode(self, ep_data: dict) -> None:
+1048:        self._consume_episodes([ep_data])
+1050:    def write_episodes(self, episodes) -> None:
+1053:        self._consume_episodes(episodes)
+1055:    def _consume_episodes(self, episodes) -> None:
+1059:        peek the first episode here, run the standard schema-init / append-
+1061:        stream the remaining episodes through the same generator.
+1063:        iterator = iter(episodes)
+1069:        first_steps, first_extra = split_episode_data(first_ep)
+1073:        # batch reader (`_batch_from_episode` re-checks each episode).
+1074:        self._check_episode_keys(first_extra)
+1080:            self._validate_episode_against_existing(first_steps)
+1083:            yield self._batch_from_episode(first_steps, first_extra)
+1085:                yield self._batch_from_episode(*split_episode_data(ep))
+1100:        self._flush_episode_rows()
+1102:    def _batch_from_episode(
+1105:        self._check_episode_keys(ep_extra)
+1110:                {'episode_idx': self._ep_idx, **ep_extra}
+1116:    def _check_episode_keys(self, ep_extra: dict) -> None:
+1117:        self._ep_keys = _settle_episode_keys(
+1123:            episodes_table_name=self._episodes_table_name,
+1126:    def _flush_episode_rows(self) -> None:
+1130:        tbl, self._ep_schema = _episode_rows_table(rows, self._ep_schema)
+1133:        elif self._episodes_table_name in self._db.list_tables().tables:
+1134:            self._ep_table = self._db.open_table(self._episodes_table_name)
+1138:                self._episodes_table_name, data=tbl, schema=self._ep_schema
+1147:            if f.name in ('episode_idx', 'step_idx'):
+1158:                    'episode-scoped values now live in a '
+1159:                    f"'{self._episodes_table_name}' side table. Regenerate "
+1160:                    'the dataset in the episode-data layout.'
+1171:        if self._episodes_table_name in self._db.list_tables().tables:
+1172:            self._ep_table = self._db.open_table(self._episodes_table_name)
+1175:                sorted(n for n in self._ep_schema.names if n != 'episode_idx')
+1180:        existing = self._table.to_lance().to_table(columns=['episode_idx'])
+1181:        ep_col = existing.column('episode_idx').to_numpy()
+1190:    def _validate_episode_against_existing(self, ep_data: dict) -> None:
+1191:        reserved = {'episode_idx', 'step_idx'}
+1217:                'per-step strings are not supported; put episode-constant '
+1218:                'values in the episode data instead.',
+1255:            if f.name not in ('episode_idx', 'step_idx')
+1267:        reserved = {'episode_idx', 'step_idx'}
+1303:                'per-step strings are not supported; put episode-constant '
+1304:                'values in the episode data instead.',
+1322:            pa.field('episode_idx', pa.int32()),
+1337:        episode_idx = np.full(ep_len, self._ep_idx, dtype=np.int32)
+1341:            pa.array(episode_idx, type=pa.int32()),
+1348:                    _encode_frame(np.asarray(v), self.jpeg_quality)
+1367:    supports_episode_data = True
+23:        'render_modes': ['human', 'rgb_array'],
+25:        'render_fps': 10,
+33:        render_action=False,
+34:        resolution=224,
+35:        with_target=True,
+36:        render_mode='rgb_array',
+42:        self.render_size = resolution
+44:        self.action_scale = 100
+47:        self.control_hz = self.metadata['render_fps']
+79:        self.action_space = spaces.Box(
+202:                'rendering': swm_spaces.Dict(
+203:                    {'render_goal': swm_spaces.Discrete(2, init_value=1)}
+211:                'rendering',
+221:        self.render_action = render_action
+222:        self.render_mode = render_mode
+225:        If human-rendering is used, `self.window` will be a reference
+227:        to ensure that the environment is rendered at the correct framerate in
+236:        self.render_buffer = None
+237:        self.latest_action = None
+239:        self.with_target = with_target
+288:        self._goal = self.render()
+318:    def step(self, action):
+322:        self.latest_action = action
+325:            action = self.agent.position + action * self.action_scale
+326:            # action = np.clip(action, 0, self.window_size)
+331:                action - self.agent.position
+374:    def render(self):
+375:        return self._render_frame(self.render_mode)
+422:    def _render_frame(self, mode):
+440:        render_goal = (
+441:            bool(self.variation_space['rendering']['render_goal'].value)
+442:            and self.with_target
+444:        if render_goal:
+497:        img = cv2.resize(img, (self.render_size, self.render_size))
+498:        if self.render_action:
+499:            if self.render_action and (self.latest_action is not None):
+500:                action = np.array(self.latest_action)
+501:                coord = (action / 512 * 96).astype(np.int32)
+502:                marker_size = int(8 / 96 * self.render_size)
+503:                thickness = int(1 / 96 * self.render_size)
+554:        self.render_buffer = []
+
+ succeeded in 13296ms:
+Collecting pylance
+  Downloading pylance-15.0.0-cp310-abi3-manylinux_2_28_x86_64.whl.metadata (2.5 kB)
+Collecting Pillow
+  Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+Collecting pyarrow>=14 (from pylance)
+  Downloading pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+Collecting lance-namespace<0.14,>=0.13.0 (from pylance)
+  Downloading lance_namespace-0.13.0-py3-none-any.whl.metadata (1.6 kB)
+Collecting lance-namespace-urllib3-client==0.13.0 (from lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading lance_namespace_urllib3_client-0.13.0-py3-none-any.whl.metadata (31 kB)
+Collecting pydantic>=2 (from lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 6.5 MB/s eta 0:00:00
+Collecting python-dateutil>=2.8.2 (from lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+Requirement already satisfied: typing-extensions>=4.7.1 in ./venv_gpu/lib/python3.12/site-packages (from lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance) (4.16.0)
+Requirement already satisfied: urllib3<3.0.0,>=1.25.3 in ./venv_gpu/lib/python3.12/site-packages (from lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance) (2.8.0)
+Collecting annotated-types>=0.6.0 (from pydantic>=2->lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting pydantic-core==2.50.5 (from pydantic>=2->lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+Collecting typing-inspection>=0.4.4 (from pydantic>=2->lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting tzdata (from python-dateutil>=2.8.2->lance-namespace-urllib3-client==0.13.0->lance-namespace<0.14,>=0.13.0->pylance)
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+Downloading pylance-15.0.0-cp310-abi3-manylinux_2_28_x86_64.whl (96.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 96.3/96.3 MB 27.9 MB/s eta 0:00:00
+Downloading pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.1/7.1 MB 31.7 MB/s eta 0:00:00
+Downloading lance_namespace-0.13.0-py3-none-any.whl (13 kB)
+Downloading lance_namespace_urllib3_client-0.13.0-py3-none-any.whl (406 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 406.8/406.8 kB 36.0 MB/s eta 0:00:00
+Downloading pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl (55.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 55.0/55.0 MB 28.2 MB/s eta 0:00:00
+Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 23.0 MB/s eta 0:00:00
+Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 36.7 MB/s eta 0:00:00
+Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 92.9/92.9 kB 144.6 MB/s eta 0:00:00
+Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 43.7 MB/s eta 0:00:00
+Installing collected packages: tzdata, typing-inspection, pydantic-core, pyarrow, Pillow, annotated-types, python-dateutil, pydantic, lance-namespace-urllib3-client, lance-namespace, pylance
+Successfully installed Pillow-13.0.0 annotated-types-0.8.0 lance-namespace-0.13.0 lance-namespace-urllib3-client-0.13.0 pyarrow-26.0.1 pydantic-2.14.4 pydantic-core-2.50.5 pylance-15.0.0 python-dateutil-4.0.0 typing-inspection-0.4.5 tzdata-2026.6
+
+exec
+/usr/bin/zsh -lc "timeout 45 venv_gpu/bin/python -I -B -u - <<'PY'
+import lance
+p='hf://datasets/fracapuano/lewm-pusht@ef7966e5f19b8fb1368ac6dab77a6cdd57696153/train.lance'
+d=lance.dataset(p,version=40)
+print(d.version,d.count_rows(),d.schema)
+print(d.take([0,4,5,9,10,14], columns=['episode_idx','step_idx','action','state','proprio']).to_pylist())
+print(len(d.take([5],columns=['pixels'])['pixels'][0].as_py()))
+PY" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 15 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/data/formats/lance.py | sed -n '390,435p;590,655p;770,840p'
+curl -fsSL --max-time 15 'https://huggingface.co/api/datasets/fracapuano/lewm-pusht/commits/ef7966e5f19b8fb1368ac6dab77a6cdd57696153' | python -c 'import json,sys; print([(x.get(\"title\"),x.get(\"message\")) for x in json.load(sys.stdin)[:8]])'
+ls -la docs/codex/gate21.md" in /home/paprika/jepresearch
+ succeeded in 430ms:
+                'Lance table has no data columns (only index columns).'
+            )
+
+        self._keys = keys_to_load or available
+        missing = [k for k in self._keys if k not in available]
+        if missing:
+            raise KeyError(
+                f"Columns {missing} missing from Lance table '{resolved_name}'"
+            )
+
+        binary_cols = {
+            f.name
+            for f in table.schema
+            if pa.types.is_binary(f.type) or pa.types.is_large_binary(f.type)
+        }
+        self.image_columns = (
+            binary_cols & set(self._keys)
+            if image_columns is None
+            else {c for c in image_columns if c in self._keys}
+        )
+
+        lengths, offsets = self._compute_episode_structure(table)
+
+        if keys_to_cache:
+            logging.warning(
+                'LanceDataset: keys_to_cache=%s is not required — Lance '
+                'has efficient random access via batched __getitems__.',
+                keys_to_cache,
+            )
+            for key in keys_to_cache:
+                if key not in self._keys:
+                    raise KeyError(f"Cannot cache missing column '{key}'")
+                self._cache[key] = self._load_full_column(table, key)
+
+        self._update_fetch_columns()
+
+        super().__init__(lengths, offsets, frameskip, num_steps, transform)
+
+        if keys_to_merge:
+            for target, source in keys_to_merge.items():
+                self.merge_col(source, target)
+
+    @property
+    def column_names(self) -> list[str]:
+        return list(self._keys)
+
+            )
+            if len(tables) == 1:
+                return str(p), tables[0].stem
+            if len(tables) > 1:
+                raise ValueError(
+                    f'Ambiguous Lance dataset: multiple *.lance dirs in {p}. '
+                    'Pass `table_name` explicitly.'
+                )
+
+        raise ValueError(
+            f'LanceDataset: cannot infer table from {loc!r}. Pass '
+            '`table_name=` explicitly or point to a `*.lance` directory.'
+        )
+
+    def _compute_episode_structure(
+        self, table
+    ) -> tuple[np.ndarray, np.ndarray]:
+        ep_col, _ = self._index_columns
+        reader = table.to_lance().scanner(columns=[ep_col]).to_reader()
+        chunks = [
+            batch.column(batch.schema.get_field_index(ep_col)).to_numpy()
+            for batch in reader
+        ]
+        if not chunks:
+            return np.array([], dtype=np.int64), np.array([], dtype=np.int64)
+
+        ep_ids = np.concatenate(chunks)
+        if len(ep_ids) > 1 and (np.diff(ep_ids) < 0).any():
+            raise ValueError(
+                f"Lance table '{self.table_name}' at '{self.uri}' is not "
+                'episode-contiguous (episode_idx decreases). Rebuild it.'
+            )
+
+        change_positions = np.flatnonzero(np.diff(ep_ids) != 0) + 1
+        offsets = np.concatenate([[0], change_positions]).astype(np.int64)
+        lengths = np.diff(np.concatenate([offsets, [len(ep_ids)]])).astype(
+            np.int64
+        )
+        return lengths, offsets
+
+    def _load_full_column(self, table, key: str) -> np.ndarray:
+        data: list[np.ndarray] = []
+        reader = table.to_lance().scanner(columns=[key]).to_reader()
+        for batch in reader:
+            values = self._batch_column_pylist(batch, key)
+            if not values:
+                continue
+            data.append(self._pylist_to_numpy(values, key))
+        if not data:
+            return np.array([], dtype=np.float32)
+        return np.concatenate(data, axis=0)
+
+    def _update_fetch_columns(self) -> None:
+        cached = set(self._cache.keys())
+        self._fetch_columns = [k for k in self._keys if k not in cached]
+        if not self._fetch_columns:
+            self._perm = None
+
+    def _ensure_open(self) -> None:
+        if not self._fetch_columns:
+            return
+        if self._perm is None:
+            table = self._connect_table()
+            self._perm = (
+                Permutation.identity(table)
+                .select_columns(self._fetch_columns)
+        for col in self._keys:
+            if col in decoded_images:
+                steps[col] = decoded_images[col]
+            else:
+                steps[col] = self._process_col(col, batch, g_start, g_end)
+        return steps
+
+    def _process_col(self, col: str, batch, g_start: int, g_end: int) -> Any:
+        """Decode a single window column into its tensor / scalar value.
+
+        Split out from :meth:`_process_batch` so subclasses (e.g. the
+        video-blob reader) can intercept select columns while reusing the
+        tabular / JPEG decode path verbatim.
+        """
+        if col in self._cache:
+            values = self._cache[col][g_start:g_end]
+        elif batch is None:
+            raise KeyError(f"Column '{col}' not cached and no batch provided")
+        else:
+            values = self._extract_column(batch, col)
+
+        if col in self.image_columns:
+            blobs = values[:: self.frameskip]
+            if isinstance(blobs, np.ndarray):
+                blobs = blobs.tolist()
+            return self._decode_images(blobs)
+
+        data = (
+            values
+            if isinstance(values, np.ndarray)
+            else self._pylist_to_numpy(values, col)
+        )
+        return self._prepare_numeric_tensor(data, downsample=col != 'action')
+
+    def _load_slice(self, ep_idx: int, start: int, end: int) -> dict:
+        g_start = int(self.offsets[ep_idx] + start)
+        rows = list(range(g_start, g_start + (end - start)))
+        batch = self._fetch_rows(rows)
+        steps = self._process_batch(
+            ep_idx, g_start, batch, g_end=g_start + (end - start)
+        )
+        return self.transform(steps) if self.transform else steps
+
+    def __getitems__(self, indices: list[int]) -> list[dict]:
+        all_rows: list[int] = []
+        row_offsets: list[int] = []
+        sample_meta: list[tuple[int, int]] = []
+        for idx in indices:
+            ep_idx, start = self.clip_indices[idx]
+            g_start = int(self.offsets[ep_idx] + start)
+            row_offsets.append(len(all_rows))
+            all_rows.extend(range(g_start, g_start + self.span))
+            sample_meta.append((ep_idx, g_start))
+
+        big_batch = None
+        unique_pos: dict[int, int] | None = None
+        decoded_images: dict[str, torch.Tensor] = {}
+        if self._fetch_columns and all_rows:
+            self._ensure_open()
+            unique_rows = sorted(set(all_rows))
+            unique_batch = self._perm.__getitems__(unique_rows)
+            unique_pos = {row: i for i, row in enumerate(unique_rows)}
+            if len(unique_rows) == len(all_rows) and all_rows == unique_rows:
+                big_batch = unique_batch
+            else:
+                gather = pa.array(
+                    [unique_pos[r] for r in all_rows], type=pa.int64()
+                )
+                big_batch = unique_batch.take(gather)
+
+            # Decode each fetched image column once over the deduped rows;
+[('Commit via OpenDAL', ''), ('Commit via OpenDAL', ''), ('Correct validation summary', ''), ('Add Hub viewer mirror', ''), ('Publish indexed Lance trajectories and viewer mirror', ''), ('Add dataset card', ''), ('Add indexed Lance training table', ''), ('initial commit', '')]
+-rw-rw-r-- 1 paprika paprika 1400 Dec  7 03:07 docs/codex/gate21.md
+
+ succeeded in 8703ms:
+40 2336736 episode_idx: int32
+step_idx: int32
+action: fixed_size_list<item: float>[2]
+  child 0, item: float
+pixels: binary
+proprio: fixed_size_list<item: float>[4]
+  child 0, item: float
+state: fixed_size_list<item: float>[7]
+  child 0, item: float
+[{'episode_idx': 0, 'step_idx': 0, 'action': [0.14000000059604645, -0.25], 'state': [423.0, 182.0, 192.6706085205078, 335.1567687988281, 2.947699785232544, 0.0, 0.0], 'proprio': [423.0, 182.0, 0.0, 0.0]}, {'episode_idx': 0, 'step_idx': 4, 'action': [-0.5102261304855347, -0.04200561344623566], 'state': [427.02264404296875, 171.2005615234375, 192.6706085205078, 335.1567687988281, 2.947699785232544, -38.71836853027344, 17.033870697021484], 'proprio': [427.02264404296875, 171.2005615234375, -38.71836853027344, 17.033870697021484]}, {'episode_idx': 0, 'step_idx': 5, 'action': [-0.46777769923210144, 0.015315704047679901], 'state': [410.77777099609375, 170.4684295654297, 192.6706085205078, 335.1567687988281, 2.947699785232544, -190.64620971679688, -15.827913284301758], 'proprio': [410.77777099609375, 170.4684295654297, -190.64620971679688, -15.827913284301758]}, {'episode_idx': 0, 'step_idx': 9, 'action': [-0.3794882297515869, 0.14726150035858154], 'state': [321.9488220214844, 183.2738494873047, 192.6706085205078, 335.1567687988281, 2.947699785232544, -189.5666046142578, 47.42416763305664], 'proprio': [321.9488220214844, 183.2738494873047, -189.5666046142578, 47.42416763305664]}, {'episode_idx': 0, 'step_idx': 10, 'action': [-0.4105435311794281, 0.1395256072282791], 'state': [305.0543518066406, 189.04745483398438, 192.6706085205078, 335.1567687988281, 2.947699785232544, -140.74252319335938, 54.786808013916016], 'proprio': [305.0543518066406, 189.04745483398438, -140.74252319335938, 54.786808013916016]}, {'episode_idx': 0, 'step_idx': 14, 'action': [-0.2883366346359253, 0.05700027570128441], 'state': [250.83364868164062, 207.29998779296875, 192.6706085205078, 335.1567687988281, 2.947699785232544, -116.67789459228516, 30.988759994506836], 'proprio': [250.83364868164062, 207.29998779296875, -116.67789459228516, 30.988759994506836]}]
+5858
+
+web search: 
+exec
+/usr/bin/zsh -lc "sed -n '60,90p' /home/paprika/ext_repos/LeWorldModel/eval.py
+curl -fsSL --max-time 10 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/data/dataset.py | rg -n -A20 'def _prepare_numeric_tensor'" in /home/paprika/jepresearch
+web search: https://galilai-group.github.io/stable-envs/tutorials/lewm/
+ exited 1 in 561ms:
+    # create the transform
+    transform = {
+        "pixels": img_transform(cfg),
+        "goal": img_transform(cfg),
+    }
+
+    dataset = get_dataset(cfg, cfg.eval.dataset_name)
+    stats_dataset = dataset  # get_dataset(cfg, cfg.dataset.stats)
+    col_name = "episode_idx" if "episode_idx" in dataset.column_names else "ep_idx"
+    ep_indices, _ = np.unique(stats_dataset.get_col_data(col_name), return_index=True)
+
+    process = {}
+    for col in cfg.dataset.keys_to_cache:
+        if col in ["pixels"]:
+            continue
+        processor = preprocessing.StandardScaler()
+        col_data = stats_dataset.get_col_data(col)
+        col_data = col_data[~np.isnan(col_data).any(axis=1)]
+        processor.fit(col_data)
+        process[col] = processor
+
+        if col != "action":
+            process[f"goal_{col}"] = process[col]
+
+    # -- run evaluation
+    policy = cfg.get("policy", "random")
+
+    if policy != "random":
+        model = swm.policy.AutoCostModel(cfg.policy)
+        model = model.to("cuda")
+        model = model.eval()
+
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 15 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/envs/pusht/env.py | sed -n '422,502p'
+curl -fsSL --max-time 15 https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/85d325cc77449c3889e52b03ee7e561cb2fc0383?recursive=1 | python -c 'import json,sys; print(\"\\n\".join(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if \"dataset\" in x[\"path\"] or \"pusht\" in x[\"path\"]))'
+df -h ." in /home/paprika/jepresearch
+ succeeded in 172ms:
+    def _render_frame(self, mode):
+        if self.window is None and mode == 'human':
+            pygame.init()
+            pygame.display.init()
+            self.window = pygame.display.set_mode(
+                (self.window_size, self.window_size)
+            )
+        if self.clock is None and mode == 'human':
+            self.clock = pygame.time.Clock()
+
+        canvas = pygame.Surface((self.window_size, self.window_size))
+        canvas.fill(self.variation_space['background']['color'].value)
+
+        self.screen = canvas
+
+        draw_options = DrawOptions(canvas)
+
+        # Draw goal pose (optional).
+        render_goal = (
+            bool(self.variation_space['rendering']['render_goal'].value)
+            and self.with_target
+        )
+        if render_goal:
+            goal_body = self._get_goal_pose_body(self.goal_pose)
+            for shape in self.block.shapes:
+                if isinstance(shape, pymunk.Circle):
+                    center_pg = pymunk.pygame_util.to_pygame(
+                        goal_body.local_to_world(shape.offset),
+                        draw_options.surface,
+                    )
+                    pygame.draw.circle(
+                        canvas,
+                        self.variation_space['goal']['color'].value,
+                        (int(center_pg[0]), int(center_pg[1])),
+                        int(shape.radius),
+                    )
+
+                else:
+                    goal_points = [
+                        pymunk.pygame_util.to_pygame(
+                            goal_body.local_to_world(v), draw_options.surface
+                        )
+                        for v in shape.get_vertices()
+                    ]
+                    goal_points += [goal_points[0]]
+                    pygame.draw.polygon(
+                        canvas,
+                        self.variation_space['goal']['color'].value,
+                        goal_points,
+                    )
+
+        # change agent color
+        self._set_body_color(
+            self.agent, self.variation_space['agent']['color'].value.tolist()
+        )
+
+        # change block color
+        self._set_body_color(
+            self.block, self.variation_space['block']['color'].value.tolist()
+        )
+
+        # Draw agent and block.
+        self.space.debug_draw(draw_options)
+
+        if mode == 'human':
+            # The following line copies our drawings from `canvas` to the visible window
+            self.window.blit(canvas, canvas.get_rect())
+            pygame.event.pump()
+            pygame.display.update()
+
+            # the clock is already ticked during in step for "human"
+
+        img = np.transpose(
+            np.array(pygame.surfarray.pixels3d(canvas)), axes=(1, 0, 2)
+        )
+        img = cv2.resize(img, (self.render_size, self.render_size))
+        if self.render_action:
+            if self.render_action and (self.latest_action is not None):
+                action = np.array(self.latest_action)
+                coord = (action / 512 * 96).astype(np.int32)
+                marker_size = int(8 / 96 * self.render_size)
+zsh:2: no matches found: https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/85d325cc77449c3889e52b03ee7e561cb2fc0383?recursive=1
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p6   96G   85G  6.1G  94% /
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate21.py
+exec
+/usr/bin/zsh -lc 'OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py prepare && OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py encode' in /home/paprika/jepresearch
+codex
+The pinned Lance table exposes the expected six fields and reports 2.34 million rows. The run is scanning the episode index and full action column, then it will fetch pixels only for the 96 selected trajectories.
+exec
+/usr/bin/zsh -lc "sed -n '1,145p' /home/paprika/ext_repos/LeWorldModel/train.py
+curl -fsSL --max-time 10 'https://api.github.com/repos/galilai-group/stable-worldmodel/git/trees/85d325cc77449c3889e52b03ee7e561cb2fc0383?recursive=1' | python -c 'import json,sys; print(\"\\n\".join(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if \"dataset\" in x[\"path\"] or \"pusht\" in x[\"path\"]))'
+rg -n '\"history_size\"|\"num_frames\"|\"action_dim\"' /home/paprika/ext_repos/lewm_pusht_ckpt/config.json" in /home/paprika/jepresearch
+ succeeded in 609ms:
+import os
+from functools import partial
+from pathlib import Path
+
+import hydra
+import lightning as pl
+import stable_pretraining as spt
+import stable_worldmodel as swm
+import torch
+from lightning.pytorch.loggers import WandbLogger
+from omegaconf import OmegaConf, open_dict
+
+from jepa import JEPA
+from module import ARPredictor, Embedder, MLP, SIGReg
+from utils import get_column_normalizer, get_img_preprocessor, ModelObjectCallBack
+
+
+def lejepa_forward(self, batch, stage, cfg):
+    """encode observations, predict next states, compute losses."""
+
+    ctx_len = cfg.wm.history_size
+    n_preds = cfg.wm.num_preds
+    lambd = cfg.loss.sigreg.weight
+
+    # Replace NaN values with 0 (occurs at sequence boundaries)
+    batch["action"] = torch.nan_to_num(batch["action"], 0.0)
+
+    output = self.model.encode(batch)
+
+    emb = output["emb"]  # (B, T, D)
+    act_emb = output["act_emb"]
+
+    ctx_emb = emb[:, :ctx_len]
+    ctx_act = act_emb[:, : ctx_len]
+
+    tgt_emb = emb[:, n_preds:] # label
+    pred_emb = self.model.predict(ctx_emb, ctx_act) # pred
+
+    # LeWM loss
+    output["pred_loss"] = (pred_emb - tgt_emb).pow(2).mean()
+    output["sigreg_loss"]= self.sigreg(emb.transpose(0, 1))
+    output["loss"] = output["pred_loss"] + lambd * output["sigreg_loss"]  
+
+    losses_dict = {f"{stage}/{k}": v.detach() for k, v in output.items() if "loss" in k}
+    self.log_dict(losses_dict, on_step=True, sync_dist=True)
+    return output
+
+@hydra.main(version_base=None, config_path="./config/train", config_name="lewm")
+def run(cfg):
+    #########################
+    ##       dataset       ##
+    #########################
+
+    dataset = swm.data.HDF5Dataset(**cfg.data.dataset, transform=None)
+    transforms = [get_img_preprocessor(source='pixels', target='pixels', img_size=cfg.img_size)]
+    
+    with open_dict(cfg):
+        for col in cfg.data.dataset.keys_to_load:
+            if col.startswith("pixels"):
+                continue
+
+            normalizer = get_column_normalizer(dataset, col, col)
+            transforms.append(normalizer)
+
+            setattr(cfg.wm, f"{col}_dim", dataset.get_dim(col))
+
+    transform = spt.data.transforms.Compose(*transforms)
+    dataset.transform = transform
+
+    rnd_gen = torch.Generator().manual_seed(cfg.seed)
+    train_set, val_set = spt.data.random_split(
+        dataset, lengths=[cfg.train_split, 1 - cfg.train_split], generator=rnd_gen
+    )
+
+    train = torch.utils.data.DataLoader(train_set, **cfg.loader,shuffle=True, drop_last=True, generator=rnd_gen)
+    val = torch.utils.data.DataLoader(val_set, **cfg.loader, shuffle=False, drop_last=False)
+    
+    ##############################
+    ##       model / optim      ##
+    ##############################
+
+    encoder = spt.backbone.utils.vit_hf(
+        cfg.encoder_scale,
+        patch_size=cfg.patch_size,
+        image_size=cfg.img_size,
+        pretrained=False,
+        use_mask_token=False,
+    )
+
+    hidden_dim = encoder.config.hidden_size
+    embed_dim = cfg.wm.get("embed_dim", hidden_dim)
+    effective_act_dim = cfg.data.dataset.frameskip * cfg.wm.action_dim
+
+    predictor = ARPredictor(
+        num_frames=cfg.wm.history_size,
+        input_dim=embed_dim,
+        hidden_dim=hidden_dim,
+        output_dim=hidden_dim,
+        **cfg.predictor,
+    )
+
+    action_encoder = Embedder(input_dim=effective_act_dim, emb_dim=embed_dim)
+    
+    projector = MLP(
+        input_dim=hidden_dim,
+        output_dim=embed_dim,
+        hidden_dim=2048,
+        norm_fn=torch.nn.BatchNorm1d,
+    )
+
+    predictor_proj = MLP(
+        input_dim=hidden_dim,
+        output_dim=embed_dim,
+        hidden_dim=2048,
+        norm_fn=torch.nn.BatchNorm1d,
+    )
+
+    world_model = JEPA(
+        encoder=encoder,
+        predictor=predictor,
+        action_encoder=action_encoder,
+        projector=projector,
+        pred_proj=predictor_proj,
+    )
+
+    optimizers = {
+        'model_opt': {
+            "modules": 'model',
+            "optimizer": dict(cfg.optimizer),
+            "scheduler": {"type": "LinearWarmupCosineAnnealingLR"},
+            "interval": "epoch",
+        },
+    }
+
+    data_module = spt.data.DataModule(train=train, val=val)
+    world_model = spt.Module(
+        model = world_model,
+        sigreg = SIGReg(**cfg.loss.sigreg.kwargs),
+        forward=partial(lejepa_forward, cfg=cfg),
+        optim=optimizers,
+    )
+
+    ##########################
+    ##       training       ##
+    ##########################
+docs/api/dataset.md
+docs/assets/pusht.gif
+docs/assets/pusht_fov.gif
+docs/envs/pusht.md
+scripts/data/collect_pusht_fov.py
+scripts/data/collect_pusht_toy.py
+scripts/data/collect_weak_discrete_pusht.py
+scripts/data/collect_weak_pusht.py
+scripts/plan/config/pusht.yaml
+scripts/train/config/data/pusht.yaml
+scripts/visualization/configs/config_datasets.yaml
+scripts/visualization/visualize_dataset.py
+stable_worldmodel/data/dataset.py
+stable_worldmodel/envs/pusht
+stable_worldmodel/envs/pusht/__init__.py
+stable_worldmodel/envs/pusht/env.py
+stable_worldmodel/envs/pusht/env_discrete.py
+stable_worldmodel/envs/pusht/expert_policy.py
+tests/data/test_cli_datasets.py
+tests/data/test_datasets.py
+tests/envs/test_pusht_env.py
+tests/envs/test_pusht_policy.py
+13:        "num_frames": 3,
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate21.md
+ succeeded in 87883ms:
+Selection {'rows': 2336736, 'episodes': 18685, 'eligible': 15756, 'dropped': 2929, 'min_length': 49, 'max_length': 246, 'mean_length': 125.05945945945946, 'selected_rows': 12638, 'splits': {'fit': {'episodes': 48, 'crop_frames': 5631, 'anchors': 380}, 'val': {'episodes': 16, 'crop_frames': 1938, 'anchors': 128}, 'test': {'episodes': 32, 'crop_frames': 3855, 'anchors': 256}}}
+Full mirror scaler {'n_samples_seen': 2336736, 'nan_rows': 0, 'mean': [-0.007812564379916172, 0.0068606872294530285], 'var': [0.043458674726339776, 0.04274499450737979], 'scale': [0.20846744284501542, 0.2067486263736226], 'minimum': [-1.4947075843811035, -1.4655311107635498], 'maximum': [2.0426697731018066, 1.7920565605163574], 'source': 'full mirror action column', 'ddof': 0}
+Encoded through 8/96 manifest entries
+Encoded through 16/96 manifest entries
+Encoded through 24/96 manifest entries
+Encoded through 32/96 manifest entries
+Encoded through 40/96 manifest entries
+Encoded through 48/96 manifest entries
+Encoded through 56/96 manifest entries
+Encoded through 64/96 manifest entries
+Encoded through 72/96 manifest entries
+Encoded through 80/96 manifest entries
+Encoded through 88/96 manifest entries
+Encoded through 96/96 manifest entries
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate21.py
+exec
+/usr/bin/zsh -lc "ls -l /home/paprika/ext_repos/lewm_cache/gate21
+ls /home/paprika/ext_repos/lewm_cache/gate21/episodes | wc -l
+sed -n '1,170p' results/gate21.json
+venv_gpu/bin/python -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path(\"src/codex_gate21.py\").read_text())'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+total 36
+-rw-rw-r-- 1 paprika paprika   441 Dec  7 03:11 action_scaler.json
+drwxrwxr-x 2 paprika paprika  4096 Dec  7 03:12 episodes
+-rw-rw-r-- 1 paprika paprika 26558 Dec  7 03:11 manifest.json
+96
+{
+  "mirror": {
+    "source": "hf://datasets/fracapuano/lewm-pusht@ef7966e5f19b8fb1368ac6dab77a6cdd57696153/train.lance",
+    "source_archive_sha256": "7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318",
+    "lance_version": 40,
+    "schema": "episode_idx: int32\nstep_idx: int32\naction: fixed_size_list<item: float>[2]\n  child 0, item: float\npixels: binary\nproprio: fixed_size_list<item: float>[4]\n  child 0, item: float\nstate: fixed_size_list<item: float>[7]\n  child 0, item: float"
+  },
+  "selection": {
+    "rows": 2336736,
+    "episodes": 18685,
+    "eligible": 15756,
+    "dropped": 2929,
+    "min_length": 49,
+    "max_length": 246,
+    "mean_length": 125.05945945945946,
+    "selected_rows": 12638,
+    "splits": {
+      "fit": {
+        "episodes": 48,
+        "crop_frames": 5631,
+        "anchors": 380
+      },
+      "val": {
+        "episodes": 16,
+        "crop_frames": 1938,
+        "anchors": 128
+      },
+      "test": {
+        "episodes": 32,
+        "crop_frames": 3855,
+        "anchors": 256
+      }
+    }
+  },
+  "action_scaler": {
+    "n_samples_seen": 2336736,
+    "nan_rows": 0,
+    "mean": [
+      -0.007812564379916172,
+      0.0068606872294530285
+    ],
+    "var": [
+      0.043458674726339776,
+      0.04274499450737979
+    ],
+    "scale": [
+      0.20846744284501542,
+      0.2067486263736226
+    ],
+    "minimum": [
+      -1.4947075843811035,
+      -1.4655311107635498
+    ],
+    "maximum": [
+      2.0426697731018066,
+      1.7920565605163574
+    ],
+    "source": "full mirror action column",
+    "ddof": 0
+  },
+  "cache": {
+    "path": "/home/paprika/ext_repos/lewm_cache/gate21",
+    "checkpoint": {
+      "sha256": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607",
+      "checkpoint_tensors": 303,
+      "parameters": 18034478,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "torch": "2.15.0+cu132",
+      "transformers": "4.57.6",
+      "einops": "0.8.2",
+      "numpy": "2.5.5",
+      "vit_attention": "sdpa",
+      "vit_layer_norm_eps": 1e-12
+    },
+    "pillow": "13.0.0",
+    "jpeg_quality": 95,
+    "min_free_bytes": 6384431104,
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU"
+  }
+}
+
+exec
+/usr/bin/zsh -lc 'OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze' in /home/paprika/jepresearch
+ succeeded in 5674ms:
+Probe {'alpha': 1, 'validation_loss': {0.01: 4.954173199798774, 0.1: 4.864403725602014, 1: 4.8366407374839335, 10: 5.812436715058469}, 'fit_frames': 1144, 'validation_frames': 1938} {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674} {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5483137274491134, 'zero_loss': 1.1665517529378717, 'skill': 0.5299705083223036, 'ci95': [0.3349721281460563, 0.6779277545441738]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.985806953679517, 'zero_loss': 2.1743823085452525, 'skill': 0.5466266673503886, 'ci95': [0.2529590266198953, 0.7284600741727925]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.22437913355404862, 'zero_loss': 0.008029385657438885, 'skill': -26.944744856808676, 'ci95': [-53.27125000828645, -14.613361227452321]}}
+JPEG {'shift_l2': {'mean': 0.17502174806212173, 'rms': 0.18613750665586343, 'p05_p50_p95': [0.09666536897420883, 0.16298407316207886, 0.29439077377319334], 'samples': 3855}, 'adjacent_displacement_l2': {'mean': 1.221219059347857, 'rms': 1.4385370657204128, 'p05_p50_p95': [0.2577538937330246, 1.093326210975647, 2.6326066255569454], 'samples': 3823}, 'five_step_displacement_l2': {'mean': 5.218411672904745, 'rms': 5.896003100920144, 'p05_p50_p95': [1.1205658316612244, 4.9227752685546875, 10.220660400390623], 'samples': 3695}, 'mean_shift_over_adjacent': 0.1433172424901271, 'mean_shift_over_five_step': 0.033539275747614346, 'original_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674}, 'reencoded_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.682448227000286, 'block_xy_px': 27.607244440744275, 'block_angle_deg': 26.666740511410694}, 'reencoded_motion': {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5477983478679085, 'zero_loss': 1.1665517529378717, 'skill': 0.5304123057649863, 'ci95': [0.34107442958713846, 0.6747317848513715]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.9746622060618998, 'zero_loss': 2.1743823085452525, 'skill': 0.551752144859021, 'ci95': [0.27369242050743925, 0.7259984949376926]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.2224555788221012, 'zero_loss': 0.008029385657438885, 'skill': -26.705180484886235, 'ci95': [-52.829010402507656, -14.522208303795715]}}}
+Verdicts {'input_mirror': 'PASS', 'input_official_archive': 'INCONCLUSIVE', 'representation': 'FAIL', 'teacher_one_step': 'PASS', 'free_h5': 'PASS', 'free_h10': 'PASS', 'free_h15_if_claimed': 'PASS', 'latent_norm_stability': 'INCONCLUSIVE (descriptive axis)'}
+Conditional spread {'neighbors': 10, 'fit_windows': 4911, 'fit_episodes': 48, 'test_anchors': 256, 'test_episodes': 32, 'jpeg_rms_l2': 0.18613750665586343, 'observed_five_step_rms_l2': 5.34869909286499, 'official_one_step_rmse_l2': 1.2492598295211792, 'joint_euclidean': {'rms_radius': 4.191449038930533, 'rms_context_distance': 20.273307410735697, 'rms_action_distance': 2.7955576196665084, 'mean_distinct_fit_episodes': 1.44921875, 'over_jpeg': 22.518025057033825, 'over_one_step_motion': 0.7836389683094727, 'over_predictor_error': 3.3551459351230775}, 'one_per_episode': {'rms_radius': 11.814933713279402, 'rms_context_distance': 27.574801137016912, 'rms_action_distance': 2.982186004445, 'mean_distinct_fit_episodes': 10.0, 'over_jpeg': 63.47422357560211, 'over_one_step_motion': 2.208935950246328, 'over_predictor_error': 9.457547128372704}, 'equal_block_weight': {'rms_radius': 6.528861212458718, 'rms_context_distance': 22.01913787759115, 'rms_action_distance': 1.680684961988705, 'mean_distinct_fit_episodes': 2.08984375, 'over_jpeg': 35.07547366329276, 'over_one_step_motion': 1.2206447024039977, 'over_predictor_error': 5.226183583411245}}
+
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 10 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/data/formats/hdf5.py | rg -n -A10 -B8 'reshape|frameskip|action'
+curl -fsSL --max-time 10 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/data/dataset.py | rg -n -A13 -B6 'frameskip.*reshape|reshape|rearrange|action'
+wc -c results/gate21.json
+du -sh /home/paprika/ext_repos/lewm_cache/gate21" in /home/paprika/jepresearch
+ succeeded in 969ms:
+30-    For remote paths (``s3://``, ``gs://``, etc.), pass ``storage_options``
+31-    that fsspec recognises for the chosen scheme. The file handle is opened
+32-    lazily per-worker, so DataLoader multiprocessing is supported.
+33-    """
+34-
+35-    def __init__(
+36-        self,
+37-        name: str | None = None,
+38:        frameskip: int = 1,
+39-        num_steps: int = 1,
+40-        transform: Callable[[dict], dict] | None = None,
+41-        keys_to_load: list[str] | None = None,
+42-        keys_to_cache: list[str] | None = None,
+43-        keys_to_merge: dict[str, list[str] | str] | None = None,
+44-        cache_dir: str | Path | None = None,
+45-        path: str | Path | None = None,
+46-        storage_options: dict | None = None,
+47-    ) -> None:
+48-        if path is not None:
+--
+63-            self._keys = keys_to_load or [
+64-                k for k in f.keys() if k not in ('ep_len', 'ep_offset')
+65-            ]
+66-
+67-            for key in keys_to_cache or []:
+68-                self._cache[key] = f[key][:]
+69-                logging.info(f"Cached '{key}' from '{self.h5_path}'")
+70-
+71:        super().__init__(lengths, offsets, frameskip, num_steps, transform)
+72-
+73-        if keys_to_merge:
+74-            for target, source in keys_to_merge.items():
+75-                self.merge_col(source, target)
+76-
+77-    @property
+78-    def column_names(self) -> list[str]:
+79-        return self._keys
+80-
+81-    @staticmethod
+--
+113-        g_start, g_end = (
+114-            self.offsets[ep_idx] + start,
+115-            self.offsets[ep_idx] + end,
+116-        )
+117-        steps = {}
+118-        for col in self._keys:
+119-            src = self._cache if col in self._cache else self.h5_file
+120-            data = src[col][g_start:g_end]
+121:            if col != 'action':
+122:                data = data[:: self.frameskip]
+123-
+124-            if data.dtype == np.object_ or data.dtype.kind in ('S', 'U'):
+125-                val = data[0] if len(data) > 0 else b''
+126-                steps[col] = val.decode() if isinstance(val, bytes) else val
+127-            else:
+128-                steps[col] = torch.from_numpy(data)
+129-                if data.ndim == 4 and data.shape[-1] in (1, 3):
+130-                    steps[col] = steps[col].permute(0, 3, 1, 2)
+131-
+132-        return self.transform(steps) if self.transform else steps
+1:"""Dataset abstractions: the base class plus composition wrappers.
+2-
+3-Concrete readers (HDF5, folder, video, LeRobot) live under ``data.formats``.
+4-This module is the cross-cutting layer:
+5-
+6-  - :class:`Dataset` — the abstract base shared by every reader.
+7-  - :class:`MergeDataset` — horizontal join (columns from N datasets of equal length).
+8-  - :class:`ConcatDataset` — vertical concat (episodes from N datasets stacked).
+9-  - :class:`GoalDataset` — augments any dataset with a sampled goal observation.
+10-"""
+11-
+12-from __future__ import annotations
+13-
+14-from collections.abc import Callable
+--
+91-        """Load one clip of ``num_steps`` observations (``frameskip`` apart).
+92-
+93-        Args:
+94-            idx: Clip index into ``clip_indices``.
+95-
+96-        Returns:
+97:            Dict of per-column tensors for the clip; ``action`` is reshaped
+98:            to ``(num_steps, -1)`` so skipped actions stay grouped per step.
+99-        """
+100-        ep_idx, start = self.clip_indices[idx]
+101-        steps = self._load_slice(ep_idx, start, start + self.span)
+102:        if 'action' in steps:
+103:            steps['action'] = steps['action'].reshape(self.num_steps, -1)
+104-        return steps
+105-
+106-    def load_chunk(
+107-        self, episodes_idx: np.ndarray, start: np.ndarray, end: np.ndarray
+108-    ) -> list[dict]:
+109-        """Load one step-range per episode, in bulk.
+110-
+111-        Args:
+112-            episodes_idx: Episode index for each slice to load.
+113-            start: Start step (inclusive) of each slice, per episode.
+114-            end: End step (exclusive) of each slice, per episode.
+115-
+116-        Returns:
+117-            One dict of per-column tensors per requested slice, in order;
+118:            ``action`` is reshaped to ``((end - start) // frameskip, -1)``.
+119-        """
+120-        chunk = []
+121-        for ep, s, e in zip(episodes_idx, start, end):
+122-            steps = self._load_slice(ep, s, e)
+123:            if 'action' in steps:
+124:                steps['action'] = steps['action'].reshape(
+125-                    (e - s) // self.frameskip, -1
+126-                )
+127-            chunk.append(steps)
+128-        return chunk
+129-
+130-    def load_episode(self, episode_idx: int) -> dict:
+131-        """Load a full episode as a dict of per-column tensors.
+132-
+133-        Args:
+134-            episode_idx: Index of the episode to load.
+135-
+136-        Returns:
+137-            Dict of per-column tensors covering every step of the episode.
+--
+329-        key are filled with ``None``."""
+330-        cols = self.episode_column_names
+331-        if not cols:
+332-            return {}
+333-        if episodes_idx is None:
+334-            episodes_idx = np.arange(int(self._ep_cum[-1]))
+335:        episodes_idx = np.asarray(episodes_idx, dtype=np.int64).reshape(-1)
+336-
+337-        ds_indices = np.searchsorted(
+338-            self._ep_cum[1:], episodes_idx, side='right'
+339-        )
+340-        local_eps = episodes_idx - self._ep_cum[ds_indices]
+341-
+342-        out: dict[str, list] = {k: [None] * len(episodes_idx) for k in cols}
+343-        for ds_idx in range(len(self.datasets)):
+344-            mask = ds_indices == ds_idx
+345-            if not np.any(mask):
+346-                continue
+347-            getter = getattr(self.datasets[ds_idx], 'get_episode_data', None)
+348-            data = getter(local_eps[mask]) if getter is not None else {}
+93249 results/gate21.json
+7.5M	/home/paprika/ext_repos/lewm_cache/gate21
+
+exec
+/usr/bin/zsh -lc "cat > /home/paprika/ext_repos/lewm_cache/gate21/README.md <<'EOF'
+# Gate 21 PushT cache
+
+The pinned source is "'`fracapuano/lewm-pusht` at `ef7966e5f19b8fb1368ac6dab77a6cdd57696153`, Lance table version 40. The source archive checksum and selected source row ranges are in the manifest.
+
+- `/home/paprika/ext_repos/lewm_cache/gate21/manifest.json` records the 48/16/32 split in permutation order, source rows, original episode IDs, lengths, half-open crop bounds, and anchor steps.
+- `/home/paprika/ext_repos/lewm_cache/gate21/action_scaler.json` records the full mirror action-column count, exclusion count, population mean, variance and scale. Each raw command is standardized before grouping the next five consecutive XY pairs into a 10-vector.
+- `/home/paprika/ext_repos/lewm_cache/gate21/episodes/<episode_id>.npz` preserves one complete episode. Arrays are `z` (192-value FP16 embeddings from FP32 inference), `action` (raw FP32 XY pairs), `action_scaled` (FP32), `state`, `proprio`, `episode_idx`, and `step_idx`. `jpeg_z` holds the additional JPEG-encoded test crop in FP16. `jpeg_shift`, `distance_1` and `distance_5` use FP32 encoder outputs. They are empty for fit and validation. Each file includes JPEG sampling, RGB range and sampled image marker locations.
+- `/home/paprika/ext_repos/lewm_cache/gate21/probe.npz` stores the fit-only feature center and scale, the selected ridge weights and the intercept. The six outputs are agent XY, block XY, sine and cosine of block angle.
+- `/home/paprika/ext_repos/lewm_pusht_ckpt/{config.json,weights.pt}` are the checkpoint files used by the Gate 20 loader. The encoder uses native 224 × 224 RGB, division by 255 once and ImageNet channel means `[0.485, 0.456, 0.406]` and standard deviations `[0.229, 0.224, 0.225]`.
+
+Resume analysis from the repository root without fetching the mirror again.
+
+```sh
+OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze
+```
+
+Use `prepare` to regenerate the pinned manifest and scaler and then `encode` to fill missing per-episode cache files. Those two stages use the public mirror. The local reader versions were `pylance==15.0.0`, `pyarrow==26.0.1` and `Pillow==13.0.0`. The repository report and numerical output are `docs/codex/gate21.md` and `results/gate21.json`.
+EOF' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -I -B - <<'PY'
+import json
+r=json.load(open('results/gate21.json'))
+print({k:v for k,v in r['checks'].items() if k not in {'rows_inspected','action_block_example'}})
+for h,row in r['forecasts'].items():
+ print('\\nh=',h, 'norms=',row['norms'])
+ for k in ('latent_mse','physical_loss','block_loss'):
+  print(k,row[k]['all']['losses'])
+  for mode in ('teacher','free'):
+   print(mode,'all', {b:[round(v['skill']*100,1),[round(x*100,1) for x in v['ci95']]] for b,v in row[k]['all']['skill'][mode].items()},'moving persistence', row[k]['moving']['skill'][mode]['persistence'])
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+ succeeded in 0ms:
+{'rgb_range': [42, 255], 'jpeg_sampling_codes': [2], 'jpeg_all_quantization_tables_match_quality_95': True, 'agent_pixel_centroid_comparisons': 288, 'median_pixel_agent_error': 1.6695576755252373, 'median_y_flipped_agent_error': 176.80878251307843, 'median_xy_transposed_agent_error': 192.27820200365267, 'relative_reconstructed_integer_target_fraction': 0.014559265706599146, 'lagged_reconstructed_integer_target_fraction': 0.0, 'reconstructed_target_bounds': [[-53.14887356758118, -22.651812076568604], [519.8332041501999, 521.3003054857254]], 'action_block_exact': True, 'action_block_example_episode': 9154, 'action_block_example_start': 17, 'finite_forecasts': True, 'one_step_fp32_agreement': True, 'one_step_max_abs_difference': 0.0}
+
+h= 1 norms= {'observed': {'mean': 14.001503944396973, 'p05_p50_p95': [12.787567853927612, 14.009790420532227, 15.044512748718262]}, 'teacher': {'mean': 13.969293594360352, 'p05_p50_p95': [12.810958862304688, 13.953614234924316, 15.113807201385498]}, 'free': {'mean': 13.969293594360352, 'p05_p50_p95': [12.810958862304688, 13.953614234924316, 15.113807201385498]}}
+latent_mse {'teacher': 0.008128387853503227, 'free': 0.008128387853503227, 'persistence': 0.1490030437707901, 'climatology': 2.0222744941711426}
+teacher all {'persistence': [94.5, [91.5, 96.4]], 'climatology': [99.6, [99.4, 99.7]]} moving persistence {'skill': 0.9504843950271606, 'ci95': [0.918765538930893, 0.9696562841534615]}
+free all {'persistence': [94.5, [91.5, 96.4]], 'climatology': [99.6, [99.4, 99.7]]} moving persistence {'skill': 0.9504843950271606, 'ci95': [0.918765538930893, 0.9696562841534615]}
+physical_loss {'teacher': 9.007636184498867, 'free': 9.007636184498867, 'persistence': 17.172217844383102, 'true_state_persistence': 7.107153153865026, 'observed_latent_floor': 8.844831128678585, 'climatology': 217.2562610321794}
+teacher all {'persistence': [47.5, [34.6, 60.2]], 'climatology': [95.9, [94.1, 97.5]]} moving persistence {'skill': 0.5826949500060092, 'ci95': [0.413135652223965, 0.7241780416769243]}
+free all {'persistence': [47.5, [34.6, 60.2]], 'climatology': [95.9, [94.1, 97.5]]} moving persistence {'skill': 0.5826949500060092, 'ci95': [0.413135652223965, 0.7241780416769243]}
+block_loss {'teacher': 4.980591523926769, 'free': 4.980591523926769, 'persistence': 5.919821731691394, 'true_state_persistence': 1.1665517529378717, 'observed_latent_floor': 4.790923651691365, 'climatology': 96.6205027937026}
+teacher all {'persistence': [15.9, [0.7, 36.7]], 'climatology': [94.8, [91.7, 97.5]]} moving persistence {'skill': 0.4378080835403966, 'ci95': [0.23542859329929486, 0.6818175808029956]}
+free all {'persistence': [15.9, [0.7, 36.7]], 'climatology': [94.8, [91.7, 97.5]]} moving persistence {'skill': 0.4378080835403966, 'ci95': [0.23542859329929486, 0.6818175808029956]}
+
+h= 2 norms= {'observed': {'mean': 13.894104957580566, 'p05_p50_p95': [12.783589839935303, 13.840501308441162, 15.049885511398315]}, 'teacher': {'mean': 13.867240905761719, 'p05_p50_p95': [12.753483533859253, 13.843647956848145, 15.114232540130615]}, 'free': {'mean': 13.872739791870117, 'p05_p50_p95': [12.65479564666748, 13.875380992889404, 15.144006729125977]}}
+latent_mse {'teacher': 0.0077252695336937904, 'free': 0.02090837061405182, 'persistence': 0.4752535820007324, 'climatology': 1.976515531539917}
+teacher all {'persistence': [98.4, [97.5, 98.9]], 'climatology': [99.6, [99.4, 99.7]]} moving persistence {'skill': 0.9851152896881104, 'ci95': [0.9756077259778977, 0.9905442968010902]}
+free all {'persistence': [95.6, [91.9, 97.8]], 'climatology': [98.9, [98.1, 99.5]]} moving persistence {'skill': 0.9565282464027405, 'ci95': [0.9144061967730522, 0.9807262614369392]}
+physical_loss {'teacher': 7.506762129236112, 'free': 7.637697233121023, 'persistence': 30.603569628210074, 'true_state_persistence': 22.743098415006017, 'observed_latent_floor': 7.574961793843353, 'climatology': 231.84761859487924}
+teacher all {'persistence': [75.5, [66.9, 83.0]], 'climatology': [96.8, [95.5, 97.9]]} moving persistence {'skill': 0.8386178813024707, 'ci95': [0.762294312709925, 0.9008090558640888]}
+free all {'persistence': [75.0, [66.6, 82.5]], 'climatology': [96.7, [95.5, 97.8]]} moving persistence {'skill': 0.8369342109296667, 'ci95': [0.7598968183782545, 0.8968307126703785]}
+block_loss {'teacher': 4.009906159910942, 'free': 4.136100509635243, 'persistence': 7.818180946232306, 'true_state_persistence': 4.6326957724774545, 'observed_latent_floor': 3.9827213973031994, 'climatology': 90.31813837025909}
+teacher all {'persistence': [48.7, [31.9, 67.4]], 'climatology': [95.6, [93.2, 97.6]]} moving persistence {'skill': 0.7601473617882778, 'ci95': [0.6223719209671967, 0.875923207692853]}
+free all {'persistence': [47.1, [30.3, 65.9]], 'climatology': [95.4, [93.0, 97.5]]} moving persistence {'skill': 0.7425212112631092, 'ci95': [0.5939154411226666, 0.8664468953311428]}
+
+h= 5 norms= {'observed': {'mean': 13.874421119689941, 'p05_p50_p95': [12.969465494155884, 13.781378746032715, 15.0303475856781]}, 'teacher': {'mean': 13.835970878601074, 'p05_p50_p95': [12.864930391311646, 13.737612247467041, 15.117478132247925]}, 'free': {'mean': 13.808130264282227, 'p05_p50_p95': [12.496835470199585, 13.801759719848633, 15.288894653320312]}}
+latent_mse {'teacher': 0.00698726624250412, 'free': 0.08515088260173798, 'persistence': 1.4026105403900146, 'climatology': 1.9815473556518555}
+teacher all {'persistence': [99.5, [99.4, 99.6]], 'climatology': [99.6, [99.6, 99.7]]} moving persistence {'skill': 0.9960609078407288, 'ci95': [0.9951605290174484, 0.9967800989747048]}
+free all {'persistence': [93.9, [88.2, 97.4]], 'climatology': [95.7, [92.0, 98.1]]} moving persistence {'skill': 0.9239562153816223, 'ci95': [0.8490050479769706, 0.9709373727440834]}
+physical_loss {'teacher': 5.590830828438092, 'free': 7.715950444905049, 'persistence': 73.64944199561928, 'true_state_persistence': 73.03345304684458, 'observed_latent_floor': 5.655012843564238, 'climatology': 174.50512415330144}
+teacher all {'persistence': [92.4, [87.0, 95.7]], 'climatology': [96.8, [94.9, 98.1]]} moving persistence {'skill': 0.9446603172143949, 'ci95': [0.8929849284199851, 0.974153736050474]}
+free all {'persistence': [89.5, [79.7, 94.7]], 'climatology': [95.6, [92.0, 97.7]]} moving persistence {'skill': 0.9098759675741847, 'ci95': [0.8040728118739202, 0.9651536326263447]}
+block_loss {'teacher': 2.6966222218419746, 'free': 4.700334020909279, 'persistence': 17.433215412775603, 'true_state_persistence': 19.562564195521873, 'observed_latent_floor': 2.6618621404877882, 'climatology': 75.83539690537779}
+teacher all {'persistence': [84.5, [69.2, 93.4]], 'climatology': [96.4, [93.3, 98.4]]} moving persistence {'skill': 0.8910878854311512, 'ci95': [0.7641189156220537, 0.9639372552269101]}
+free all {'persistence': [73.0, [38.7, 90.8]], 'climatology': [93.8, [86.8, 97.8]]} moving persistence {'skill': 0.7611869662276008, 'ci95': [0.41311012070260533, 0.942739915766332]}
+
+h= 8 norms= {'observed': {'mean': 13.93775749206543, 'p05_p50_p95': [12.974317789077759, 13.904577732086182, 15.050104141235352]}, 'teacher': {'mean': 13.907514572143555, 'p05_p50_p95': [12.961668491363525, 13.86594009399414, 15.091059923171997]}, 'free': {'mean': 13.848869323730469, 'p05_p50_p95': [12.787468194961548, 13.808622360229492, 15.286568403244019]}}
+latent_mse {'teacher': 0.006281218491494656, 'free': 0.16428297758102417, 'persistence': 1.7629449367523193, 'climatology': 1.9386205673217773}
+teacher all {'persistence': [99.6, [99.6, 99.7]], 'climatology': [99.7, [99.6, 99.7]]} moving persistence {'skill': 0.9967995882034302, 'ci95': [0.9961281403899193, 0.9973682910203934]}
+free all {'persistence': [90.7, [84.3, 95.1]], 'climatology': [91.5, [86.4, 95.4]]} moving persistence {'skill': 0.8845601081848145, 'ci95': [0.7947225779294967, 0.9503889843821525]}
+physical_loss {'teacher': 5.7957737938356715, 'free': 10.417895937032847, 'persistence': 101.879527463818, 'true_state_persistence': 106.01803472418203, 'observed_latent_floor': 5.475085024725696, 'climatology': 151.292677146279}
+teacher all {'persistence': [94.3, [89.1, 97.2]], 'climatology': [96.2, [93.4, 97.9]]} moving persistence {'skill': 0.9547594839877472, 'ci95': [0.9083133909835146, 0.9797701769632152]}
+free all {'persistence': [89.8, [76.0, 96.3]], 'climatology': [93.1, [86.1, 97.3]]} moving persistence {'skill': 0.8968927456647398, 'ci95': [0.7332045092916105, 0.9705140790044782]}
+block_loss {'teacher': 2.6518149349793876, 'free': 7.075983858728175, 'persistence': 25.73200661468068, 'true_state_persistence': 30.56649529620639, 'observed_latent_floor': 2.5122239178297754, 'climatology': 60.334397955855366}
+teacher all {'persistence': [89.7, [75.6, 96.6]], 'climatology': [95.6, [91.1, 98.4]]} moving persistence {'skill': 0.9045476281429282, 'ci95': [0.7710531549376317, 0.9735881937219607]}
+free all {'persistence': [72.5, [24.8, 94.4]], 'climatology': [88.3, [73.3, 97.4]]} moving persistence {'skill': 0.6734245571389303, 'ci95': [0.10424741989046798, 0.9507249423673896]}
+
+h= 10 norms= {'observed': {'mean': 13.946390151977539, 'p05_p50_p95': [12.999198913574219, 13.841381072998047, 15.13337755203247]}, 'teacher': {'mean': 13.933971405029297, 'p05_p50_p95': [12.92244291305542, 13.868977546691895, 15.098377227783203]}, 'free': {'mean': 13.929168701171875, 'p05_p50_p95': [12.796500444412231, 13.839173793792725, 15.327311754226685]}}
+latent_mse {'teacher': 0.006449287757277489, 'free': 0.21899808943271637, 'persistence': 1.8322101831436157, 'climatology': 1.9826328754425049}
+teacher all {'persistence': [99.6, [99.6, 99.7]], 'climatology': [99.7, [99.6, 99.7]]} moving persistence {'skill': 0.996970534324646, 'ci95': [0.9963845953345298, 0.9974916085600853]}
+free all {'persistence': [88.0, [81.4, 93.0]], 'climatology': [89.0, [83.4, 93.5]]} moving persistence {'skill': 0.8584789633750916, 'ci95': [0.7665974706411361, 0.9285973727703094]}
+physical_loss {'teacher': 6.185465685151351, 'free': 12.10111197029251, 'persistence': 117.38778623836737, 'true_state_persistence': 123.47267399107646, 'observed_latent_floor': 5.759412540035475, 'climatology': 116.30748150825464}
+teacher all {'persistence': [94.7, [89.6, 97.6]], 'climatology': [94.7, [90.8, 97.2]]} moving persistence {'skill': 0.955915190562399, 'ci95': [0.9068316707877022, 0.9810647694011007]}
+free all {'persistence': [89.7, [75.0, 96.7]], 'climatology': [89.6, [78.0, 96.3]]} moving persistence {'skill': 0.8915395311018529, 'ci95': [0.7107536799406087, 0.9728226933459856]}
+block_loss {'teacher': 2.5795695401349414, 'free': 8.455434611978674, 'persistence': 30.283660631964935, 'true_state_persistence': 35.716305682965135, 'observed_latent_floor': 2.422784245343989, 'climatology': 40.82099364334596}
+teacher all {'persistence': [91.5, [78.2, 97.6]], 'climatology': [93.7, [87.3, 97.8]]} moving persistence {'skill': 0.9139917391542577, 'ci95': [0.7839857606573376, 0.9781603790731669]}
+free all {'persistence': [72.1, [18.5, 95.5]], 'climatology': [79.3, [52.6, 95.8]]} moving persistence {'skill': 0.6511078381823328, 'ci95': [-0.010918096101953425, 0.9607459243144195]}
+
+h= 15 norms= {'observed': {'mean': 13.635184288024902, 'p05_p50_p95': [10.809499025344849, 13.699583530426025, 15.202942609786987]}, 'teacher': {'mean': 13.633489608764648, 'p05_p50_p95': [10.919989347457886, 13.702345848083496, 15.079265356063843]}, 'free': {'mean': 13.627564430236816, 'p05_p50_p95': [11.052177906036377, 13.687244415283203, 15.346879959106445]}}
+latent_mse {'teacher': 0.0081174923107028, 'free': 0.3189413845539093, 'persistence': 1.8150429725646973, 'climatology': 1.94391667842865}
+teacher all {'persistence': [99.6, [99.5, 99.6]], 'climatology': [99.6, [99.5, 99.7]]} moving persistence {'skill': 0.995491623878479, 'ci95': [0.99435595870018, 0.9964274182915688]}
+free all {'persistence': [82.4, [75.0, 88.1]], 'climatology': [83.6, [77.3, 88.7]]} moving persistence {'skill': 0.7902376651763916, 'ci95': [0.6837994992733002, 0.874285700917244]}
+physical_loss {'teacher': 6.72644670053329, 'free': 13.77611517830685, 'persistence': 144.16246341744872, 'true_state_persistence': 152.25129970417976, 'observed_latent_floor': 6.318257918394472, 'climatology': 115.32374393262681}
+teacher all {'persistence': [95.3, [90.0, 98.3]], 'climatology': [94.2, [88.9, 97.7]]} moving persistence {'skill': 0.9568861703663432, 'ci95': [0.8959718010389668, 0.9897094900070239]}
+free all {'persistence': [90.4, [77.3, 97.3]], 'climatology': [88.1, [75.0, 96.3]]} moving persistence {'skill': 0.8970645980131784, 'ci95': [0.726056722929199, 0.9815112705331637]}
+block_loss {'teacher': 2.3588936120453994, 'free': 9.373041493974295, 'persistence': 34.131879177928894, 'true_state_persistence': 39.844752520465796, 'observed_latent_floor': 2.2883945378476707, 'climatology': 41.70300348593336}
+teacher all {'persistence': [93.1, [81.4, 98.4]], 'climatology': [94.3, [88.1, 98.4]]} moving persistence {'skill': 0.9252252438291788, 'ci95': [0.795724203367752, 0.9861850855958361]}
+free all {'persistence': [72.5, [17.9, 96.5]], 'climatology': [77.5, [47.6, 96.3]]} moving persistence {'skill': 0.6227050014290212, 'ci95': [-0.13740660368271834, 0.9688375243306128]}
+
+exec
+/usr/bin/zsh -lc "curl -fsSL --max-time 15 https://raw.githubusercontent.com/galilai-group/stable-worldmodel/85d325cc77449c3889e52b03ee7e561cb2fc0383/stable_worldmodel/envs/pusht/env.py | sed -n '23,97p;318,378p'
+curl -fsSL --max-time 15 https://raw.githubusercontent.com/lucas-maes/le-wm/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac/eval.py | sed -n '66,92p'
+curl -fsSL --max-time 15 'https://huggingface.co/api/datasets/fracapuano/lewm-pusht/discussions?p=0' | python -c 'import json,sys; print([(d.get(\"title\"),d.get(\"num\")) for d in json.load(sys.stdin).get(\"discussions\",[])])'" in /home/paprika/jepresearch
+ succeeded in 1122ms:
+        'render_modes': ['human', 'rgb_array'],
+        'video.frames_per_second': 10,
+        'render_fps': 10,
+    }
+    reward_range = (0.0, 1.0)
+
+    def __init__(
+        self,
+        block_cog=None,
+        damping=None,
+        render_action=False,
+        resolution=224,
+        with_target=True,
+        render_mode='rgb_array',
+        relative=True,
+        init_value=None,
+    ):
+        self._seed = None
+        self.window_size = ws = 512  # The size of the PyGame window
+        self.render_size = resolution
+        self.relative = relative
+        self.action_scale = 100
+
+        # physics
+        self.control_hz = self.metadata['render_fps']
+        self.k_p, self.k_v = 100, 20
+        self.dt = 0.01
+
+        self.goal_state = None
+
+        self.shapes = ['o', 'L', 'T', 'Z', 'square', 'I', 'small_tee', '+']
+        self.shape_symmetry_angles = {
+            'square': np.pi / 2,
+            '+': np.pi / 2,
+            'I': np.pi,
+            'Z': np.pi,
+        }
+
+        # Velocities are last two components of proprio and state; they can be negative
+        # (Pymunk). Declaring low=0 made passive_env_checker reject valid observations.
+        self.observation_space = spaces.Dict(
+            {
+                'proprio': spaces.Box(
+                    low=np.array([0, 0, -ws, -ws]),
+                    high=np.array([ws, ws, ws, ws]),
+                    dtype=np.float64,
+                ),
+                'state': spaces.Box(
+                    low=np.array([0, 0, 0, 0, 0, -ws, -ws]),
+                    high=np.array([ws, ws, ws, ws, np.pi * 2, ws, ws]),
+                    dtype=np.float64,
+                ),
+            }
+        )
+
+        # positional goal for agent
+        self.action_space = spaces.Box(
+            low=-1.0, high=1.0, shape=(2,), dtype=np.float32
+        )
+
+        self.variation_space = swm_spaces.Dict(
+            {
+                'agent': swm_spaces.Dict(
+                    {
+                        # "shape": swm_spaces.Categorical(
+                        #     categories=["circle", "square", "triangle"],   SHOULD IMPLEMENT THIS
+                        #     init_value="circle",
+                        # ),
+                        'color': swm_spaces.RGBBox(
+                            init_value=np.array(
+                                pygame.Color('RoyalBlue')[:3], dtype=np.uint8
+                            )
+                        ),
+                        'scale': swm_spaces.Box(
+                            low=20,
+    def step(self, action):
+        self.n_contact_points = 0
+        n_steps = int(1 / (self.dt * self.control_hz))
+
+        self.latest_action = action
+
+        if self.relative:
+            action = self.agent.position + action * self.action_scale
+            # action = np.clip(action, 0, self.window_size)
+
+        for _ in range(n_steps):
+            # Step PD control.
+            acceleration = self.k_p * (
+                action - self.agent.position
+            ) + self.k_v * (Vec2d(0, 0) - self.agent.velocity)
+            self.agent.velocity += acceleration * self.dt
+
+            # Step physics.
+            self.space.step(self.dt)
+
+        # make the observation
+        state = self._get_obs()
+        proprio = np.concatenate((state[:2], state[-2:]))
+        observation = {'proprio': proprio, 'state': state}
+
+        # collect info
+        info = self._get_info()
+
+        # compute reward and termination
+        terminated, distance = self.eval_state(self.goal_state, state)
+        reward = -distance  # the closer the better
+
+        truncated = False
+        return observation, reward, terminated, truncated, info
+
+    def eval_state(self, goal_state, cur_state):
+        # success if position difference is < 20, and angle difference < np.pi/9
+        goal_state = np.asarray(goal_state, dtype=np.float64)
+        cur_state = np.asarray(cur_state, dtype=np.float64)
+        pos_diff = np.linalg.norm(goal_state[:4] - cur_state[:4])
+
+        # Compare angles modulo the block's rotational symmetry: square/+ match
+        # every 90 degrees, and Z/I match every 180 degrees. Other shapes use
+        # a full rotation, preserving the original orientation check.
+        block_shape = self.shapes[
+            int(self.variation_space['block']['shape'].value)
+        ]
+        symmetry = self.shape_symmetry_angles.get(block_shape, 2 * np.pi)
+        angle_diff = np.abs(goal_state[4] - cur_state[4]) % symmetry
+        angle_diff = np.minimum(angle_diff, symmetry - angle_diff)
+
+        success = pos_diff < 20 and angle_diff < np.pi / 9
+        state_dist = np.linalg.norm(goal_state - cur_state)
+
+        return success, state_dist
+
+    def render(self):
+        return self._render_frame(self.render_mode)
+
+    def _get_obs(self):
+        obs = (
+    dataset = get_dataset(cfg, cfg.eval.dataset_name)
+    stats_dataset = dataset  # get_dataset(cfg, cfg.dataset.stats)
+    col_name = "episode_idx" if "episode_idx" in dataset.column_names else "ep_idx"
+    ep_indices, _ = np.unique(stats_dataset.get_col_data(col_name), return_index=True)
+
+    process = {}
+    for col in cfg.dataset.keys_to_cache:
+        if col in ["pixels"]:
+            continue
+        processor = preprocessing.StandardScaler()
+        col_data = stats_dataset.get_col_data(col)
+        col_data = col_data[~np.isnan(col_data).any(axis=1)]
+        processor.fit(col_data)
+        process[col] = processor
+
+        if col != "action":
+            process[f"goal_{col}"] = process[col]
+
+    # -- run evaluation
+    policy = cfg.get("policy", "random")
+
+    if policy != "random":
+        model = swm.wm.utils.load_pretrained(cfg.policy)
+        model = model.to("cuda")
+        model = model.eval()
+        model.requires_grad_(False)
+        model.interpolate_pos_encoding = True
+[('[bot] Conversion to Parquet', 1)]
+
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -I -B - <<'PY'
+import pathlib,numpy as np
+recs=[]
+for p in pathlib.Path('/home/paprika/ext_repos/lewm_cache/gate21/episodes').glob('*.npz'):
+ with np.load(p,allow_pickle=False) as x:
+  s=x['state'].astype(float); a=x['action'].astype(float)
+ start,end=s[1:-2],s[2:-1]
+ pose=start[:,:2]; end_pose=end[:,:2]; vel=start[:,5:]
+ isolated=(np.linalg.norm(start[:,:2]-start[:,2:4],axis=1)>100)&(np.linalg.norm(end[:,:2]-end[:,2:4],axis=1)>100)&((pose>25)&(pose<487)&(end_pose>25)&(end_pose<487)).all(axis=1)
+ variants=[pose + 100*a[1:-2], a[1:-2], pose + 100*a[:-3],pose + 100*a[2:-1],100*a[1:-2]]
+ vals=[]
+ for target in variants:
+  pos=pose.copy(); v=vel.copy()
+  for _ in range(10):
+   v+=(100*(target-pos)-20*v)*0.01
+   pos+=v*0.01
+  vals.append(np.c_[np.linalg.norm(pos-end_pose,axis=1),np.linalg.norm(v-end[:,5:],axis=1)])
+ recs.append(np.stack(vals,axis=1)[isolated])
+a=np.concatenate(recs)
+print(a.shape, np.quantile(a,[.5,.9,.99],axis=0)); print((a[:,0,0]<.001).mean())
+PY" in /home/paprika/jepresearch
+ succeeded in 29ms:
+(5412, 5, 2) [[[1.03462820e-05 2.37210214e-06]
+  [1.15895632e+02 1.46656119e+03]
+  [2.75959874e+00 3.49202552e+01]
+  [2.67979662e+00 3.39105478e+01]
+  [1.15605261e+02 1.46288687e+03]]
+
+ [[2.17148974e-05 7.19223893e-06]
+  [1.48644011e+02 1.88096446e+03]
+  [8.02120306e+00 1.01501558e+02]
+  [7.79452301e+00 9.86331727e+01]
+  [1.47514968e+02 1.86667701e+03]]
+
+ [[2.84970656e-05 1.30936028e-05]
+  [1.74469261e+02 2.20776110e+03]
+  [1.54033960e+01 1.94917048e+02]
+  [1.53609937e+01 1.94380122e+02]
+  [1.75048379e+02 2.21508917e+03]]]
+1.0
+
+codex
+The first evaluation passed the registered forecast thresholds at one step and at horizons 5 and 10. The ridge missed all three static pose thresholds, and another JPEG encode left that verdict unchanged. I’ll cross-check the rollout against the upstream entry point before finalizing the report.
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate21.py
+exec
+/usr/bin/zsh -lc 'OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u - <<'PY'
+import importlib.util,json,pathlib,types
+import lance,numpy as np,torch
+p=pathlib.Path('src/codex_gate21.py').resolve()
+spec=importlib.util.spec_from_file_location('gate21',p)
+g=importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+torch.set_num_threads(4)
+manifest=json.loads((g.CACHE/'manifest.json').read_text())
+scaler=json.loads((g.CACHE/'action_scaler.json').read_text())
+dataset=lance.dataset(manifest['source'],version=40)
+index=dataset.to_table(columns=['episode_idx'])['episode_idx'].to_numpy()
+ids, counts=np.unique(index,return_counts=True)
+eligible=ids[counts>=86]
+r=np.random.Generator(np.random.PCG64(1901)); r.shuffle(eligible)
+assert [e['id'] for e in manifest['episodes']]==eligible[:96].tolist()
+assert len(ids)==18685 and len(eligible)==15756
+column=dataset.to_table(columns=['action']).column(0).combine_chunks().values.to_numpy().astype(np.float64).reshape(-1,2)
+column=column[np.all(~np.isnan(column),axis=1)]
+assert len(column)==scaler['n_samples_seen']
+np.testing.assert_allclose(column.mean(0),scaler['mean'],atol=1e-14,rtol=0)
+np.testing.assert_allclose(column.std(0),scaler['scale'],atol=1e-14,rtol=0)
+print('Independent index, PCG64 selection and full action moments matched.')
+entries=[]
+for pos,ep in enumerate(manifest['episodes']):
+ with np.load(g.CACHE/'episodes'/f\"{ep['id']}.npz\",allow_pickle=False) as arr:
+  item=dict(arr.items())
+ assert item['z'].dtype==np.float16 and len(item['z'])==ep['length'] and np.isfinite(item['z']).all()
+ np.testing.assert_allclose(item['action_scaled'], (item['action']-scaler['mean'])/scaler['scale'],atol=1e-6,rtol=1e-7)
+ if pos in (64,73,95): entries.append((ep,item))
+z,a,_,_,_=g.contexts(entries)
+_,free=g.forecasts(z,a)
+model,_=g.load_gate20().load_model()
+raw=np.stack([item['action_scaled'][t-10:t+75].reshape(17,10) for ep,item in entries for t in ep['anchors']])
+np.testing.assert_array_equal(a,raw)
+# Use the upstream rollout with the identical cached encoder outputs.
+def reuse_encoder(self, info):
+ info['emb']=info['pixels']; return info
+model.encode=types.MethodType(reuse_encoder,model)
+with torch.inference_mode():
+ expected=model.rollout({'pixels':torch.from_numpy(z[:,None,:3])},torch.from_numpy(raw[:,None]))['predicted_emb'][:,0,3:].numpy()
+np.testing.assert_allclose(free,expected,atol=1e-5,rtol=1e-4)
+print('Independent upstream rollout matched for',len(z),'anchors and 15 steps on CPU versus CUDA. Max absolute difference:',np.max(np.abs(free-expected)))
+PY" in /home/paprika/jepresearch
+ succeeded in 6011ms:
+Probe {'alpha': 1, 'validation_loss': {0.01: 4.954173199798774, 0.1: 4.864403725602014, 1: 4.8366407374839335, 10: 5.812436715058469}, 'fit_frames': 1144, 'validation_frames': 1938} {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674} {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5483137274491134, 'zero_loss': 1.1665517529378717, 'skill': 0.5299705083223036, 'ci95': [0.3349721281460563, 0.6779277545441738]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.985806953679517, 'zero_loss': 2.1743823085452525, 'skill': 0.5466266673503886, 'ci95': [0.2529590266198953, 0.7284600741727925]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.22437913355404862, 'zero_loss': 0.008029385657438885, 'skill': -26.944744856808676, 'ci95': [-53.27125000828645, -14.613361227452321]}}
+JPEG {'shift_l2': {'mean': 0.17502174806212173, 'rms': 0.18613750665586343, 'p05_p50_p95': [0.09666536897420883, 0.16298407316207886, 0.29439077377319334], 'max': 0.5227645635604858, 'samples': 3855}, 'adjacent_displacement_l2': {'mean': 1.221219059347857, 'rms': 1.4385370657204128, 'p05_p50_p95': [0.2577538937330246, 1.093326210975647, 2.6326066255569454], 'max': 8.414987564086914, 'samples': 3823}, 'five_step_displacement_l2': {'mean': 5.218411672904745, 'rms': 5.896003100920144, 'p05_p50_p95': [1.1205658316612244, 4.9227752685546875, 10.220660400390623], 'max': 18.63974952697754, 'samples': 3695}, 'mean_shift_over_adjacent': 0.1433172424901271, 'mean_shift_over_five_step': 0.033539275747614346, 'original_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.63213175544337, 'block_xy_px': 27.562393107856575, 'block_angle_deg': 26.52103978223674}, 'reencoded_floor': {'frames': 3855, 'episodes': 32, 'agent_xy_px': 42.682448227000286, 'block_xy_px': 27.607244440744275, 'block_angle_deg': 26.666740511410694}, 'reencoded_motion': {'all': {'anchors': 256, 'episodes': 32, 'decoded_loss': 0.5477983478679085, 'zero_loss': 1.1665517529378717, 'skill': 0.5304123057649863, 'ci95': [0.34107442958713846, 0.6747317848513715]}, 'moving': {'anchors': 133, 'episodes': 27, 'decoded_loss': 0.9746622060618998, 'zero_loss': 2.1743823085452525, 'skill': 0.551752144859021, 'ci95': [0.27369242050743925, 0.7259984949376926]}, 'static': {'anchors': 123, 'episodes': 29, 'decoded_loss': 0.2224555788221012, 'zero_loss': 0.008029385657438885, 'skill': -26.705180484886235, 'ci95': [-52.829010402507656, -14.522208303795715]}}}
+Verdicts {'input_mirror': 'PASS', 'input_official_archive': 'INCONCLUSIVE', 'representation': 'FAIL', 'teacher_one_step': 'PASS', 'free_h5': 'PASS', 'free_h10': 'PASS', 'free_h15_if_claimed': 'PASS', 'latent_norm_stability': 'INCONCLUSIVE (descriptive axis)'}
+Conditional spread {'neighbors': 10, 'fit_windows': 4911, 'fit_episodes': 48, 'test_anchors': 256, 'test_episodes': 32, 'jpeg_rms_l2': 0.18613750665586343, 'observed_five_step_rms_l2': 5.34869909286499, 'official_one_step_rmse_l2': 1.2492598295211792, 'joint_euclidean': {'rms_radius': 4.191449038930533, 'rms_context_distance': 20.273307410735697, 'rms_action_distance': 2.7955576196665084, 'mean_distinct_fit_episodes': 1.44921875, 'over_jpeg': 22.518025057033825, 'over_one_step_motion': 0.7836389683094727, 'over_predictor_error': 3.3551459351230775}, 'one_per_episode': {'rms_radius': 11.814933713279402, 'rms_context_distance': 27.574801137016912, 'rms_action_distance': 2.982186004445, 'mean_distinct_fit_episodes': 10.0, 'over_jpeg': 63.47422357560211, 'over_one_step_motion': 2.208935950246328, 'over_predictor_error': 9.457547128372704}, 'equal_block_weight': {'rms_radius': 6.528861212458718, 'rms_context_distance': 22.01913787759115, 'rms_action_distance': 1.680684961988705, 'mean_distinct_fit_episodes': 2.08984375, 'over_jpeg': 35.07547366329276, 'over_one_step_motion': 1.2206447024039977, 'over_predictor_error': 5.226183583411245}}
+
+ exited 1 in 10714ms:
+Independent index, PCG64 selection and full action moments matched.
+Traceback (most recent call last):
+  File "<stdin>", line 40, in <module>
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 1780, in assert_allclose
+    assert_array_compare(compare, actual, desired, err_msg=str(err_msg),
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 988, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Not equal to tolerance rtol=0.0001, atol=1e-05
+
+Mismatched elements: 1 / 69120 (0.00145%)
+Mismatch at index:
+ [20, 13, 29]: -0.018980911001563072 (ACTUAL), -0.018994562327861786 (DESIRED)
+Max absolute difference among violations: 1.3651326e-05
+Max relative difference among violations: 0.0007187
+ ACTUAL: array([[[ 0.77608 ,  0.165174,  0.03879 , ..., -0.221733, -0.291551,
+         -0.307034],
+        [ 0.620876,  0.146085,  0.203891, ..., -0.344054, -0.404586,...
+ DESIRED: array([[[ 0.77608 ,  0.165174,  0.03879 , ..., -0.221733, -0.291551,
+         -0.307034],
+        [ 0.620876,  0.146085,  0.203891, ..., -0.344054, -0.404587,...
+
+exec
+/usr/bin/zsh -lc "OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u - <<'PY'
+import importlib.util,json,pathlib,types
+import numpy as np,torch
+p=pathlib.Path('src/codex_gate21.py').resolve()
+spec=importlib.util.spec_from_file_location('gate21',p)
+g=importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+torch.set_num_threads(4)
+m=json.loads((g.CACHE/'manifest.json').read_text())
+entries=[]
+for pos in (64,73,95):
+ e=m['episodes'][pos]
+ with np.load(g.CACHE/'episodes'/f\"{e['id']}.npz\",allow_pickle=False) as a: entries.append((e,dict(a.items())))
+z,a,_,_,_=g.contexts(entries)
+_,free=g.forecasts(z,a)
+model,_=g.load_gate20().load_model()
+raw=np.stack([item['action_scaled'][t-10:t+75].reshape(17,10) for ep,item in entries for t in ep['anchors']])
+np.testing.assert_array_equal(a,raw)
+def reuse_encoder(self,info):
+ info['emb']=info['pixels']; return info
+model.encode=types.MethodType(reuse_encoder,model)
+with torch.inference_mode():
+ for device in ('cuda','cpu'):
+  out=model.to(device).rollout({'pixels':torch.from_numpy(z[:,None,:3]).to(device)},torch.from_numpy(raw[:,None]).to(device))['predicted_emb'][:,0,3:].cpu().numpy()
+  print(device,'max difference:',np.max(np.abs(free-out)), 'FP32 tolerance violations:',np.count_nonzero(~np.isclose(free,out,atol=1e-5,rtol=1e-4)))
+  if device=='cuda': np.testing.assert_allclose(free,out,atol=1e-5,rtol=1e-4)
+print('Upstream rollout checked for',len(z),'anchors and 15 steps.')
+PY" in /home/paprika/jepresearch
+ exited 1 in 4546ms:
+cuda max difference: 3.9815903e-05 FP32 tolerance violations: 25
+Traceback (most recent call last):
+  File "<stdin>", line 24, in <module>
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 1780, in assert_allclose
+    assert_array_compare(compare, actual, desired, err_msg=str(err_msg),
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 988, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Not equal to tolerance rtol=0.0001, atol=1e-05
+
+Mismatched elements: 25 / 69120 (0.0362%)
+First 5 mismatches are at indices:
+ [20, 6, 5]: 0.01961512677371502 (ACTUAL), 0.01962871663272381 (DESIRED)
+ [20, 6, 55]: -0.02104289084672928 (ACTUAL), -0.021056629717350006 (DESIRED)
+ [20, 6, 64]: -0.017406867817044258 (ACTUAL), -0.0174193624407053 (DESIRED)
+ [20, 6, 100]: 0.04065071791410446 (ACTUAL), 0.04066694527864456 (DESIRED)
+ [20, 7, 39]: 0.022836942225694656 (ACTUAL), 0.022820789366960526 (DESIRED)
+Max absolute difference among violations: 3.2797456e-05
+Max relative difference among violations: 0.00167095
+ ACTUAL: array([[[ 0.77608 ,  0.165174,  0.03879 , ..., -0.221733, -0.291551,
+         -0.307034],
+        [ 0.620876,  0.146085,  0.203891, ..., -0.344054, -0.404586,...
+ DESIRED: array([[[ 0.77608 ,  0.165174,  0.03879 , ..., -0.221733, -0.291551,
+         -0.307034],
+        [ 0.620876,  0.146085,  0.203891, ..., -0.344054, -0.404586,...
+

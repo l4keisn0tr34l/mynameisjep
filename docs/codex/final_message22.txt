@@ -1,0 +1,5 @@
+Created [mechanisms.md](/home/paprika/jepresearch/docs/codex/mechanisms.md) with 11 mechanism reviews, four source-code deep dives, and three independent proposals. Each review compares the mechanism with the prior attempts and specifies a falsifying experiment on frozen LeWM latents and its estimated cost.
+
+All three supplied arXiv IDs matched. DiffusionRollout was the one paper-only review because I couldn’t verify a public implementation. I selected the adaptive second-order solver for the fourth deep dive because it can test sampler error with frozen weights.
+
+Only the survey file was created in the workspace. The proposed experiments were not run.

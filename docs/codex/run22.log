@@ -43,3 +43,261 @@ exec
 web search: 
 web search: https://arxiv.org/abs/2506.08009
 mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'git -c core.hooksPath=/dev/null clone --depth 1 https://github.com/EastbeanZhang/Connected-Self-Forcing.git /home/paprika/ext_repos/Connected-Self-Forcing' in /home/paprika/jepresearch
+web search: 
+web search: "Dynamics Stable Learning by Invariant Measure" GitHub DySLIM google research swirl dynamics ...
+ succeeded in 1318ms:
+Cloning into '/home/paprika/ext_repos/Connected-Self-Forcing'...
+
+ succeeded in 18823ms:
+Cloning into '/home/paprika/ext_repos/scoringrules'...
+Cloning into '/home/paprika/ext_repos/diffusion-forcing'...
+Cloning into '/home/paprika/ext_repos/History-Forcing'...
+Cloning into '/home/paprika/ext_repos/Self-Forcing'...
+Cloning into '/home/paprika/ext_repos/adaptive-second-order-diffusion-solvers'...
+Cloning into '/home/paprika/ext_repos/MP-Neural-PDE-Solvers'...
+Cloning into '/home/paprika/ext_repos/round-trip-consistency'...
+
+codex
+The three arXiv IDs match the named papers. The scope differs across them: DiffusionRollout and DySLIM study PDEs, while Connected Self Forcing studies video generation. I’ll give the adaptive diffusion solver the fourth deep read because it can isolate sampler error with frozen weights.
+exec
+/usr/bin/zsh -lc 'git -c core.hooksPath=/dev/null clone --depth 1 https://github.com/google-research/swirl-dynamics.git /home/paprika/ext_repos/swirl-dynamics' in /home/paprika/jepresearch
+web search: 
+web search: DiffusionRollout Yoo project page code PDE rollout learning github OCzcGOzgzz
+mcp: node_repl/js started
+ succeeded in 5573ms:
+Cloning into '/home/paprika/ext_repos/swirl-dynamics'...
+
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "rg --files -g '*.py' -g '*.yaml' -g '"'!BitstreamDiffusion/**'"' /home/paprika/ext_repos/{Fast-LeWorldModel,diffusion-forcing,Self-Forcing,adaptive-second-order-diffusion-solvers} | sed 's@/home/paprika/ext_repos/@@' | head -165" in /home/paprika/jepresearch
+web search: 
+web search: 'DiffusionRollout'
+ succeeded in 0ms:
+Fast-LeWorldModel/utils.py
+Fast-LeWorldModel/module.py
+Self-Forcing/setup.py
+Self-Forcing/configs/self_forcing_sid.yaml
+Self-Forcing/configs/default_config.yaml
+Self-Forcing/configs/self_forcing_dmd.yaml
+Fast-LeWorldModel/config/train/data/tworoom.yaml
+Fast-LeWorldModel/config/train/data/dmc.yaml
+Fast-LeWorldModel/config/train/data/pusht.yaml
+Fast-LeWorldModel/config/train/data/ogb.yaml
+Fast-LeWorldModel/config/train/Fast-lewm.yaml
+Fast-LeWorldModel/config/train/launcher/local.yaml
+Self-Forcing/wan/configs/wan_t2v_14B.py
+Self-Forcing/wan/configs/__init__.py
+Self-Forcing/wan/configs/shared_config.py
+Self-Forcing/wan/configs/wan_t2v_1_3B.py
+Self-Forcing/wan/configs/wan_i2v_14B.py
+Self-Forcing/wan/__init__.py
+Fast-LeWorldModel/config/eval/tworoom.yaml
+Fast-LeWorldModel/config/eval/solver/adam.yaml
+Fast-LeWorldModel/config/eval/solver/cem.yaml
+Self-Forcing/wan/modules/xlm_roberta.py
+Self-Forcing/wan/modules/causal_model.py
+Self-Forcing/wan/modules/tokenizers.py
+Self-Forcing/wan/modules/__init__.py
+Self-Forcing/wan/modules/t5.py
+Self-Forcing/wan/modules/attention.py
+Self-Forcing/wan/modules/vae.py
+Self-Forcing/wan/modules/model.py
+Self-Forcing/wan/modules/clip.py
+Fast-LeWorldModel/config/eval/launcher/local.yaml
+Fast-LeWorldModel/config/eval/pusht.yaml
+Fast-LeWorldModel/config/eval/cube.yaml
+Fast-LeWorldModel/config/eval/reacher.yaml
+Fast-LeWorldModel/jepa.py
+Fast-LeWorldModel/eval.py
+Fast-LeWorldModel/train.py
+Self-Forcing/wan/utils/__init__.py
+Self-Forcing/wan/utils/utils.py
+Self-Forcing/wan/utils/fm_solvers_unipc.py
+Self-Forcing/wan/utils/fm_solvers.py
+Self-Forcing/wan/utils/prompt_extend.py
+Self-Forcing/wan/utils/qwen_vl_utils.py
+Self-Forcing/wan/image2video.py
+Self-Forcing/wan/text2video.py
+Self-Forcing/demo.py
+Self-Forcing/utils/wan_wrapper.py
+Self-Forcing/utils/scheduler.py
+Self-Forcing/utils/loss.py
+Self-Forcing/utils/distributed.py
+Self-Forcing/utils/misc.py
+Self-Forcing/utils/lmdb.py
+Self-Forcing/utils/dataset.py
+Self-Forcing/inference.py
+Self-Forcing/wan/distributed/xdit_context_parallel.py
+Self-Forcing/wan/distributed/fsdp.py
+Self-Forcing/wan/distributed/__init__.py
+Self-Forcing/scripts/create_lmdb_iterative.py
+Self-Forcing/scripts/create_lmdb_14b_shards.py
+Self-Forcing/scripts/generate_ode_pairs.py
+Self-Forcing/pipeline/causal_diffusion_inference.py
+Self-Forcing/pipeline/__init__.py
+Self-Forcing/pipeline/self_forcing_training.py
+Self-Forcing/pipeline/bidirectional_diffusion_inference.py
+Self-Forcing/pipeline/causal_inference.py
+Self-Forcing/pipeline/bidirectional_inference.py
+Self-Forcing/train.py
+Self-Forcing/trainer/__init__.py
+Self-Forcing/trainer/diffusion.py
+Self-Forcing/trainer/gan.py
+Self-Forcing/trainer/distillation.py
+Self-Forcing/trainer/ode.py
+Self-Forcing/model/dmd.py
+Self-Forcing/model/sid.py
+Self-Forcing/model/__init__.py
+Self-Forcing/model/diffusion.py
+Self-Forcing/model/base.py
+Self-Forcing/model/ode_regression.py
+Self-Forcing/model/causvid.py
+Self-Forcing/model/gan.py
+Self-Forcing/demo_utils/vae.py
+Self-Forcing/demo_utils/vae_torch2trt.py
+Self-Forcing/demo_utils/constant.py
+Self-Forcing/demo_utils/utils.py
+Self-Forcing/demo_utils/taehv.py
+Self-Forcing/demo_utils/memory.py
+Self-Forcing/demo_utils/vae_block3.py
+diffusion-forcing/datasets/__init__.py
+diffusion-forcing/datasets/offline_rl/maze2d.py
+diffusion-forcing/datasets/offline_rl/__init__.py
+diffusion-forcing/datasets/video/base_video_dataset.py
+diffusion-forcing/datasets/video/minecraft_video_dataset.py
+diffusion-forcing/datasets/video/__init__.py
+diffusion-forcing/datasets/video/dmlab_video_dataset.py
+diffusion-forcing/algorithms/__init__.py
+diffusion-forcing/main.py
+diffusion-forcing/algorithms/common/base_algo.py
+diffusion-forcing/algorithms/common/__init__.py
+diffusion-forcing/algorithms/common/base_pytorch_algo.py
+diffusion-forcing/algorithms/common/metrics/fvd.py
+diffusion-forcing/algorithms/common/metrics/__init__.py
+diffusion-forcing/algorithms/common/metrics/lpips.py
+diffusion-forcing/algorithms/common/metrics/fid.py
+diffusion-forcing/algorithms/common/models/mlp.py
+diffusion-forcing/algorithms/common/models/__init__.py
+diffusion-forcing/algorithms/common/models/cnn.py
+diffusion-forcing/utils/distributed_utils.py
+diffusion-forcing/utils/print_utils.py
+diffusion-forcing/utils/__init__.py
+diffusion-forcing/utils/ckpt_utils.py
+diffusion-forcing/utils/logging_utils.py
+diffusion-forcing/utils/cluster_utils.py
+diffusion-forcing/utils/wandb_utils.py
+diffusion-forcing/experiments/exp_planning.py
+diffusion-forcing/experiments/__init__.py
+diffusion-forcing/experiments/exp_base.py
+diffusion-forcing/experiments/exp_video.py
+diffusion-forcing/debug/example_debug.py
+diffusion-forcing/configurations/dataset/video_minecraft.yaml
+diffusion-forcing/configurations/dataset/maze2d_medium.yaml
+diffusion-forcing/configurations/dataset/base_dataset.yaml
+diffusion-forcing/configurations/dataset/maze2d_umaze.yaml
+diffusion-forcing/configurations/dataset/base_video.yaml
+diffusion-forcing/configurations/dataset/video_dmlab.yaml
+diffusion-forcing/configurations/cluster/mit_vision.yaml
+diffusion-forcing/configurations/dataset/maze2d_large.yaml
+diffusion-forcing/configurations/cluster/mit_satori.yaml
+diffusion-forcing/configurations/cluster/base_slurm.yaml
+diffusion-forcing/configurations/cluster/mit_supercloud.yaml
+diffusion-forcing/algorithms/diffusion_forcing/__init__.py
+diffusion-forcing/configurations/experiment/exp_video.yaml
+diffusion-forcing/algorithms/diffusion_forcing/df_video.py
+diffusion-forcing/configurations/experiment/base_pytorch.yaml
+diffusion-forcing/configurations/experiment/base_experiment.yaml
+diffusion-forcing/algorithms/diffusion_forcing/df_planning.py
+diffusion-forcing/algorithms/diffusion_forcing/df_base.py
+diffusion-forcing/configurations/experiment/exp_planning.yaml
+diffusion-forcing/configurations/config.yaml
+diffusion-forcing/configurations/algorithm/base_algo.yaml
+diffusion-forcing/configurations/algorithm/df_video.yaml
+diffusion-forcing/configurations/algorithm/df_planning.yaml
+diffusion-forcing/configurations/algorithm/df_base.yaml
+diffusion-forcing/configurations/algorithm/base_pytorch_algo.yaml
+diffusion-forcing/algorithms/diffusion_forcing/models/__init__.py
+diffusion-forcing/algorithms/diffusion_forcing/models/utils.py
+diffusion-forcing/algorithms/diffusion_forcing/models/diffusion.py
+diffusion-forcing/algorithms/diffusion_forcing/models/attention.py
+diffusion-forcing/algorithms/diffusion_forcing/models/embeddings.py
+diffusion-forcing/algorithms/diffusion_forcing/models/unet3d.py
+diffusion-forcing/algorithms/diffusion_forcing/models/transformer.py
+diffusion-forcing/algorithms/diffusion_forcing/models/resnet.py
+adaptive-second-order-diffusion-solvers/dataset_tool.py
+adaptive-second-order-diffusion-solvers/pi_solvers/run_nfe_sampler_sweep.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ffhq_config.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_reject_enabled.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_config_no_ode.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_low_sample_pi_schedule_edm.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_language_schedule.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_wall_clock_time.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_no_rtol.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_abs_error.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/ablations/ffhq_low_sample_pi_schedule_heun.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/img_config.py
+adaptive-second-order-diffusion-solvers/pi_solvers/configs/img_config_entropy.py
+adaptive-second-order-diffusion-solvers/pi_solvers/__init__.py
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: 'PDE-Refiner'
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The code confirms an important distinction for the experiments. Fast-LeWM reduces the number of physical transitions composed during planning. The adaptive solver changes the number and placement of denoiser evaluations within a single transition. I’ll compare those on separate budgets.
+web search: 
+web search: hybrid contact dynamics contact modes pushing quasi static Lynch Mason stable pushing robotics contact modes paper ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: 
+web search: 
+web search: Lynch Mason stable pushing mechanics controllability planning contact modes paper pdf ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: https://api2.openreview.net/notes?forum=OCzcGOzgzz
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Created [mechanisms.md](/home/paprika/jepresearch/docs/codex/mechanisms.md) with 11 mechanism reviews, four source-code deep dives, and three independent proposals. Each review compares the mechanism with the prior attempts and specifies a falsifying experiment on frozen LeWM latents and its estimated cost.
+
+All three supplied arXiv IDs matched. DiffusionRollout was the one paper-only review because I couldn’t verify a public implementation. I selected the adaptive second-order solver for the fourth deep dive because it can test sampler error with frozen weights.
+
+Only the survey file was created in the workspace. The proposed experiments were not run.
+tokens used
+1,69,921
+Created [mechanisms.md](/home/paprika/jepresearch/docs/codex/mechanisms.md) with 11 mechanism reviews, four source-code deep dives, and three independent proposals. Each review compares the mechanism with the prior attempts and specifies a falsifying experiment on frozen LeWM latents and its estimated cost.
+
+All three supplied arXiv IDs matched. DiffusionRollout was the one paper-only review because I couldn’t verify a public implementation. I selected the adaptive second-order solver for the fourth deep dive because it can test sampler error with frozen weights.
+
+Only the survey file was created in the workspace. The proposed experiments were not run.
