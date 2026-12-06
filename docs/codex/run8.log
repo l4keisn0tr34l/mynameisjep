@@ -185,3 +185,161 @@ mcp: node_repl/js started
 mcp: node_repl/js (completed)
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+exec
+/usr/bin/bash -c 'export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+pids=()
+for k in 3 64; do
+  for seed in 1 2 3; do
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S --seed "$seed" --k "$k" > "/tmp/jepresearch-gate8.Glnqc1/eval-S-$seed-$k.jsonl" 2>&1 &
+    pids+=("$!")
+  done
+done
+failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+exit "$failed"' in /home/paprika/jepresearch
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/bash -c 'export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+pids=()
+for k in 3 64; do
+  for seed in 1 2 3; do
+    test -s "ckpt/gate8-r-seed$seed.pt" || exit 2
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate R --seed "$seed" --k "$k" > "/tmp/jepresearch-gate8.Glnqc1/eval-R-$seed-$k.jsonl" 2>&1 &
+    pids+=("$!")
+  done
+done
+failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+exit "$failed"' in /home/paprika/jepresearch
+ succeeded in 149414ms:
+ succeeded in 161606ms:
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+All six comparator checkpoints are saved. At K=3, S reduced the h24 slow tail and CRPS on all three seeds, while increasing slow-bin inflow on true contexts. R also reduced the tail, but its mean h24 speed overshot the simulator by about 49%. The K=64 comparator runs are still going.
+exec
+/usr/bin/bash -c "sha256sum -c /tmp/jepresearch-gate8.Glnqc1/baseline.sha256 && env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= venv/bin/python -B - <<'PY'
+import sys
+sys.path.insert(0, \"src\")
+import itertools
+import torch
+from codex_gate8 import SEEDS, TRAIN_K, comparator_path, saved_model
+torch.set_num_threads(1)
+for arm, seed in itertools.product((\"S\", \"R\"), SEEDS):
+    saved = saved_model(arm, seed)
+    baseline = saved_model(\"flow\", seed)
+    assert saved[\"steps\"] == baseline[\"steps\"] == 10000
+    assert saved[\"train_k\"] == TRAIN_K
+    assert set(saved[\"model\"]) == set(baseline[\"model\"])
+    assert all(torch.isfinite(x).all() for x in saved[\"model\"].values())
+    torch.testing.assert_close(saved[\"model\"][\"scale\"], baseline[\"model\"][\"scale\"], rtol=0, atol=0)
+    print(comparator_path(arm, seed).name, \"verified\")
+PY" in /home/paprika/jepresearch
+ succeeded in 3793ms:
+ckpt/gate5-flow-seed1.pt: OK
+ckpt/gate5-flow-seed2.pt: OK
+ckpt/gate5-flow-seed3.pt: OK
+gate8-s-seed1.pt verified
+gate8-s-seed2.pt verified
+gate8-s-seed3.pt verified
+gate8-r-seed1.pt verified
+gate8-r-seed2.pt verified
+gate8-r-seed3.pt verified
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+ succeeded in 136280ms:
+ succeeded in 126570ms:
+exec
+/usr/bin/zsh -lc 'venv/bin/python -B /tmp/jepresearch-gate8.Glnqc1/summarize.py /tmp/jepresearch-gate8.Glnqc1' in /home/paprika/jepresearch
+ succeeded in 0ms:
+## Held-out results
+
+All entries are mean ± sample SD over the three seeds. Each seed contributes 32,768 member-ball displacements per rollout horizon. CRPS is in position coordinate units. The deficit is signed, with positive values indicating slower motion.
+
+| Euler steps | Arm | h8 tail (%) | h16 tail (%) | h24 tail (%) | h24 speed deficit (%) | h24 coordinate CRPS | One-step inflow (%) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | flow | 20.37 ± 1.01 | 35.06 ± 1.26 | 48.52 ± 1.75 | 42.38 ± 1.85 | 0.14353 ± 0.00238 | 2.50 ± 0.21 |
+| 3 | S | 11.76 ± 0.78 | 12.75 ± 0.78 | 12.79 ± 0.72 | 4.92 ± 6.03 | 0.14160 ± 0.00138 | 5.13 ± 0.25 |
+| 3 | R | 11.52 ± 0.61 | 11.49 ± 0.84 | 11.47 ± 0.71 | -49.26 ± 1.75 | 0.18244 ± 0.00270 | 10.26 ± 0.90 |
+| 64 | flow | 12.43 ± 1.01 | 18.00 ± 1.77 | 22.23 ± 2.27 | 10.06 ± 5.10 | 0.13272 ± 0.00172 | 1.40 ± 0.26 |
+| 64 | S | 5.75 ± 0.13 | 4.57 ± 0.33 | 3.80 ± 0.30 | -12579.17 ± 21140.24 | 0.49221 ± 0.56582 | 3.96 ± 0.35 |
+| 64 | R | 2.25 ± 0.15 | 1.41 ± 0.26 | 1.08 ± 0.41 | -856974200719138.88 ± 1484322691767225.50 | 19656726349.07869 ± 34046443891.07340 | 3.55 ± 0.30 |
+
+The simulator tail was 1.58 ± 0.24% at h8, 1.20 ± 0.24% at h16, and 1.73 ± 0.07% at h24. Its h24 mean speed was 0.03447 ± 0.00011. None of the 4,822 eligible simulator successors entered the slow bin.
+
+### Paired differences from the saved flow
+
+Each cell is the mean ± sample SD of the paired difference across seeds. Percentage changes in the table are in percentage points. Negative differences correspond to lower measured values.
+
+| Euler steps | Arm | h8 tail (pp) | h16 tail (pp) | h24 tail (pp) | h24 speed deficit (pp) | h24 coordinate CRPS | One-step inflow (pp) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | S | -8.60 ± 0.25 | -22.31 ± 0.49 | -35.74 ± 1.12 | -37.46 ± 6.01 | -0.00193 ± 0.00160 | 2.64 ± 0.43 |
+| 3 | R | -8.85 ± 0.87 | -23.57 ± 1.59 | -37.05 ± 1.94 | -91.64 ± 2.63 | 0.03891 ± 0.00467 | 7.77 ± 1.11 |
+| 64 | S | -6.67 ± 0.92 | -13.43 ± 1.55 | -18.43 ± 2.07 | -12589.23 ± 21135.32 | 0.35949 ± 0.56712 | 2.55 ± 0.41 |
+| 64 | R | -10.18 ± 0.90 | -16.59 ± 1.54 | -21.15 ± 1.92 | -856974200719149.00 ± 1484322691767220.75 | 19656726348.94598 ± 34046443891.07472 | 2.15 ± 0.08 |
+
+### Per-seed measurements
+
+| Euler steps | Arm | Seed | h8 tail (%) | h16 tail (%) | h24 tail (%) | h24 speed deficit (%) | h24 coordinate CRPS | One-step inflow (%) | Slow draws / eligible draws |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | flow | 1 | 21.38 | 36.13 | 50.12 | 44.46 | 0.14626 | 2.46 | 642 / 26128 |
+| 3 | flow | 2 | 19.36 | 33.68 | 46.64 | 40.91 | 0.14244 | 2.31 | 590 / 25536 |
+| 3 | flow | 3 | 20.36 | 35.36 | 48.82 | 41.77 | 0.14189 | 2.72 | 694 / 25488 |
+| 3 | S | 1 | 12.60 | 13.47 | 13.58 | 7.64 | 0.14269 | 5.36 | 1401 / 26128 |
+| 3 | S | 2 | 11.05 | 11.93 | 12.18 | 9.11 | 0.14208 | 5.17 | 1320 / 25536 |
+| 3 | S | 3 | 11.65 | 12.85 | 12.59 | -2.00 | 0.14004 | 4.87 | 1240 / 25488 |
+| 3 | R | 1 | 12.14 | 12.05 | 11.94 | -48.92 | 0.18004 | 10.65 | 2783 / 26128 |
+| 3 | R | 2 | 11.52 | 11.89 | 11.83 | -47.71 | 0.18537 | 10.91 | 2785 / 25536 |
+| 3 | R | 3 | 10.91 | 10.53 | 10.65 | -51.15 | 0.18191 | 9.23 | 2353 / 25488 |
+| 64 | flow | 1 | 12.91 | 19.26 | 23.51 | 14.18 | 0.13459 | 1.17 | 306 / 26128 |
+| 64 | flow | 2 | 13.11 | 18.76 | 23.58 | 11.64 | 0.13237 | 1.35 | 344 / 25536 |
+| 64 | flow | 3 | 11.27 | 15.98 | 19.61 | 4.36 | 0.13119 | 1.69 | 431 / 25488 |
+| 64 | S | 1 | 5.90 | 4.53 | 3.72 | -587.43 | 0.17902 | 3.65 | 953 / 26128 |
+| 64 | S | 2 | 5.73 | 4.92 | 4.13 | -161.50 | 0.15222 | 4.34 | 1109 / 25536 |
+| 64 | S | 3 | 5.64 | 4.26 | 3.56 | -36988.57 | 1.14538 | 3.88 | 989 / 25488 |
+| 64 | R | 1 | 2.41 | 1.68 | 1.48 | -189992096.04 | 5598.68262 | 3.34 | 873 / 26128 |
+| 64 | R | 2 | 2.23 | 1.38 | 1.10 | -134030.07 | 8.55347 | 3.41 | 871 / 25536 |
+| 64 | R | 3 | 2.10 | 1.17 | 0.66 | -2570922412031290.50 | 58970173440.00000 | 3.90 | 994 / 25488 |
+
+### Verification
+
+The K=64 saved-flow results reproduce Gate 6's per-seed h24 deficits and CRPS and its pooled slow tails to reported precision. The same runs reproduce Gate 7's 1,081 slow draws out of 77,152 eligible model draws. All arms and K values reproduce the same simulator summaries within each seed. The baseline checkpoint hashes match their pre-run values.
+
+codex
+The K=64 results show a sharp tradeoff. Both comparators reduced the slow tail, but every seed produced worse speed error and CRPS than the saved flow. Some rollouts reached extreme speeds under the same raw-position feedback used for the baseline. I’ll report those magnitudes alongside the tail fractions.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc 'venv/bin/python -B /tmp/jepresearch-gate8.Glnqc1/summarize.py /tmp/jepresearch-gate8.Glnqc1 > /tmp/jepresearch-gate8.Glnqc1/results.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+**Random switching (S) beat the saved flow at K=3. Neither comparator beat it at K=64.**
+
+- At K=3, S reduced the mean h24 slow tail from **48.52% to 12.79%**, absolute speed deficit from **42.38% to 6.25%**, and CRPS from **0.14353 to 0.14160**. All three improved on every seed. True-context slow-bin inflow increased from **2.50% to 5.13%**.
+- Short self-rollout (R) missed the joint criterion at both K values. At K=64, both comparators reduced the slow tail while producing extreme speed overshoot and worse CRPS on every seed.
+
+Both comparators used three Euler steps to generate training contexts, and R used teacher forcing on half its batches in expectation. All jobs ran on CPU and finished within three minutes.
+
+The [Gate 8 report](/home/paprika/jepresearch/docs/codex/gate8.md) contains mean ± sample SD and per-seed results for all requested metrics. The [training and evaluation code](/home/paprika/jepresearch/src/codex_gate8.py) and six verified [checkpoints](/home/paprika/jepresearch/ckpt) are saved.
+tokens used
+86,745
+**Random switching (S) beat the saved flow at K=3. Neither comparator beat it at K=64.**
+
+- At K=3, S reduced the mean h24 slow tail from **48.52% to 12.79%**, absolute speed deficit from **42.38% to 6.25%**, and CRPS from **0.14353 to 0.14160**. All three improved on every seed. True-context slow-bin inflow increased from **2.50% to 5.13%**.
+- Short self-rollout (R) missed the joint criterion at both K values. At K=64, both comparators reduced the slow tail while producing extreme speed overshoot and worse CRPS on every seed.
+
+Both comparators used three Euler steps to generate training contexts, and R used teacher forcing on half its batches in expectation. All jobs ran on CPU and finished within three minutes.
+
+The [Gate 8 report](/home/paprika/jepresearch/docs/codex/gate8.md) contains mean ± sample SD and per-seed results for all requested metrics. The [training and evaluation code](/home/paprika/jepresearch/src/codex_gate8.py) and six verified [checkpoints](/home/paprika/jepresearch/ckpt) are saved.

@@ -1,0 +1,8 @@
+**Random switching (S) beat the saved flow at K=3. Neither comparator beat it at K=64.**
+
+- At K=3, S reduced the mean h24 slow tail from **48.52% to 12.79%**, absolute speed deficit from **42.38% to 6.25%**, and CRPS from **0.14353 to 0.14160**. All three improved on every seed. True-context slow-bin inflow increased from **2.50% to 5.13%**.
+- Short self-rollout (R) missed the joint criterion at both K values. At K=64, both comparators reduced the slow tail while producing extreme speed overshoot and worse CRPS on every seed.
+
+Both comparators used three Euler steps to generate training contexts, and R used teacher forcing on half its batches in expectation. All jobs ran on CPU and finished within three minutes.
+
+The [Gate 8 report](/home/paprika/jepresearch/docs/codex/gate8.md) contains mean ± sample SD and per-seed results for all requested metrics. The [training and evaluation code](/home/paprika/jepresearch/src/codex_gate8.py) and six verified [checkpoints](/home/paprika/jepresearch/ckpt) are saved.

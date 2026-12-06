@@ -11,7 +11,8 @@
 
 ## In flight / next
 - Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
-- Then comparators only (no new method claimed): JEDI-style random switching and short self-rollout training, scored on tail fraction, speed and CRPS at h24 for K=3 and K=64.
+- Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).
+- Brief 8 (comparators): JEDI-style random switching cuts the K=3 h24 slow tail 48.5% -> 12.8% and speed deficit 42% -> 6% (3/3 seeds, CRPS slightly better), but overshoots at K=64; short self-rollout training is unstable at K=64. So switching is a real but sampler-step-specific remedy, not a general fix. No new method claimed.
 
 ## Map
 - `docs/00_*` plan; `01` testbed notes (JEDI hyperparameters verified against the PDF); `03/04` frozen TSF proposal and its Codex novelty review; `05` full report; `06` gated stochastic plan; `docs/codex/` Codex briefs and write-ups.
