@@ -26,3 +26,19 @@ Hypothesis TSF: NOT SUPPORTED. Plus an independent Codex review (docs/04) found 
 2. Stabilize consistency (EMA target + warmup) and run Codex's single experiment: direct-H vs chained stride-8 (+/- consistency) vs rollout-trained stride-1 (Semigroup-JEPA-style), at matched FLOPs, with per-hop true-context reset to isolate local error.
 3. Test "drift off-manifold" mechanism directly: measure distance of rollout latents to the data-latent manifold (kNN) and whether a projection/denoise step (cheap, from the diffusion predictor's own x-pred) removes it. This is the mechanism the data actually point to and is untested.
 4. Only then claim novelty; search specifically for manifold-projection/denoising-in-rollout in JEPA world models.
+
+---
+# Update (autonomous follow-up, same session)
+
+## Experiment 4: is the drift "departure from the data-latent manifold"? (src/manifold.py, results/manifold_summary.txt; det predictor, 3 seeds)
+- MEASURED: yes, rollout latents leave the manifold: kNN distance to a bank of real latents is 0.82 (h=1) -> 2.6 (h=8) -> 3.1 (h=32) vs 0.77 for real held-out latents.
+- But projecting back is NOT sufficient. Oracle kNN-snap (not a deployable method): pos-err h8/h16/h32 = 0.149/0.266/0.375 vs 0.180/0.335/0.394 unprocessed. A learned latent denoising autoencoder applied every step, blended 50/50 ("dae_half"): 0.120/0.237/0.365 (vs 0.180/0.335/0.394), a modest gain at h<=16, within noise at h=32 (sd 0.035).
+- Conclusion: off-manifold drift is a SYMPTOM / contributor, not the dominant error. Most error is on-manifold (wrong position/velocity along the manifold). Projection-style fixes (incl. noise-augmented context, which acts similarly) have a ceiling here. Hypothesis "projection fixes long-horizon consistency": REFUTED as a sufficient fix in this testbed.
+
+## Experiment 5: is velocity unobservable from a 2-frame latent context? (src/ctxlen.py, results/ctxlen_summary.txt)
+- Free-run error grows ~linearly (~0.021/step) to h=16, comparable to per-step ball motion (~0.035), and the probe floor (~0.033-0.046) is similar to per-step motion.
+- Test: context L in {2,4,8}. If velocity SNR were the bottleneck, longer context should help sharply. MEASURED: h32 = 0.360 / 0.426 (sd .11) / 0.363; h16 = 0.318 / 0.292 / 0.282. Essentially no benefit. Hypothesis REFUTED (in this setup).
+- Important caveat on my own diagnostic: because the probe floor is about the size of one step of motion, the "teacher-forced error at the floor" test cannot resolve per-step predictor errors smaller than ~0.03. So "compounding, not model error" (Experiment 1 claim) is weaker than I stated: teacher-forced error is resolution-limited. A tighter-resolution testbed is needed.
+
+## Where this leaves the research question (honest)
+Hypotheses tested and not supported: contraction/collapse (rank stays high), context noise / switching / shortcut forcing as improvements (toy), temporal shortcut forcing, manifold projection as a sufficient fix, longer context. Remaining live candidate: limited encoder/measurement precision relative to per-step motion (probe floor ~ per-step displacement), making small one-step biases invisible in training loss yet linearly accumulating. Experiment 6 (4x longer training, floor check) is running; see results/ if finished.

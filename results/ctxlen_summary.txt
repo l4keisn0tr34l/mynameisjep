@@ -1,0 +1,4 @@
+Context-length test (det predictor, 3 seeds, position RMS; mean-pred baseline 0.256)
+L=2: probe_real 0.033 tf 0.036 | h1 0.028±0.014  h4 0.079±0.021  h8 0.180±0.028  h16 0.318±0.007  h32 0.360±0.015
+L=4: probe_real 0.032 tf 0.034 | h1 0.028±0.012  h4 0.069±0.010  h8 0.160±0.016  h16 0.292±0.005  h32 0.426±0.114
+L=8: probe_real 0.040 tf 0.044 | h1 0.040±0.014  h4 0.079±0.012  h8 0.174±0.024  h16 0.282±0.013  h32 0.363±0.016

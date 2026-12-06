@@ -1,0 +1,21 @@
+3 seeds; kNN dist of REAL held-out latents to bank: 0.771
+none
+  h 1: pos-err 0.025±0.012   knn_dist 0.822
+  h 8: pos-err 0.180±0.011   knn_dist 2.583
+  h16: pos-err 0.335±0.015   knn_dist 3.022
+  h32: pos-err 0.394±0.005   knn_dist 3.061
+knn_snap
+  h 1: pos-err 0.029±0.011   knn_dist 0.579
+  h 8: pos-err 0.149±0.008   knn_dist 0.413
+  h16: pos-err 0.266±0.003   knn_dist 0.381
+  h32: pos-err 0.375±0.016   knn_dist 0.367
+dae
+  h 1: pos-err 0.027±0.012   knn_dist 0.812
+  h 8: pos-err 0.144±0.022   knn_dist 0.944
+  h16: pos-err 0.274±0.007   knn_dist 0.913
+  h32: pos-err 0.390±0.025   knn_dist 0.916
+dae_half
+  h 1: pos-err 0.024±0.012   knn_dist 0.804
+  h 8: pos-err 0.120±0.026   knn_dist 1.013
+  h16: pos-err 0.237±0.016   knn_dist 1.013
+  h32: pos-err 0.365±0.035   knn_dist 0.953
