@@ -1,0 +1,5 @@
+Completed Brief 15. All six new checkpoints passed the 0.004 probe gate, and all 48 rollout measurements are in the [report](/home/paprika/jepresearch/docs/codex/gate15.md). The [runner](/home/paprika/jepresearch/src/codex_gate15.py) reuses the Brief 12 training loop.
+
+- **H1 met.** With the trained clamp, h24 K=3 latent drift was **2.491×–3.576×** the matched real-latent reference. All four V1 seeds exceeded 2×, and every generated V1 latent stayed within ±3.
+- **H2’s all-seed criterion was unmet.** The clamp reduced h24 K=64 drift versus V0 on all four seeds. Within V1, K=64 drift was at most K=3 drift only on seeds 3 and 4.
+- **Decoded h24 position CRPS worsened** by **8.7%–25.8%** across all eight paired comparisons. The position and slow-tail measurements depend on the render-grid decoder.
