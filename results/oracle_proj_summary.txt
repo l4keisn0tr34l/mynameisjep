@@ -1,0 +1,2 @@
+ORACLE + speed-conservation projection each step (known invariant, upper bound). 3 seeds; unprojected: h8 .060 h16 .141 h24 .212 h32 .265
+tf=0.0069 | h1 0.001±0.000  h4 0.021±0.001  h8 0.086±0.002  h16 0.192±0.004  h24 0.251±0.003  h32 0.266±0.006
