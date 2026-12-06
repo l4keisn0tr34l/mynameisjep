@@ -128,10 +128,35 @@ def d7(entries, g21):
         s = state[test][:, 2 + h, :5].astype(np.float64)
         res["attribution_test_anchors"][h] = {"free_run_decoded": err(decode(free[test][:, h - 1]), s), "true_latent_decoded_floor": err(decode(z[test][:, 2 + h]), s), "persistence_state": err(state[test][:, 2, :5].astype(np.float64), s)}
     print("D7", json.dumps(res, indent=1)); save("d7", res)
+def d8(z, epi):
+    dev = torch.device("cuda"); man = json.loads((POOL / "manifest.json").read_text()); sp = {e["id"]: e["split"] for e in man["episodes"]}
+    bx, bv = [], []
+    for f in sorted(glob.glob(str(POOL / "chunk_*.npz"))):
+        with np.load(f) as d:
+            zz, ee, ss = d["z"].astype(np.float32), d["episode"], d["step"]
+            ok = np.flatnonzero((ee[:-5] == ee[5:]) & (np.array([sp[i] == "train" for i in ee[:-5]])))
+            bx.append(zz[ok]); bv.append(zz[ok + 5] - zz[ok])
+    bx, bv = np.concatenate(bx), np.concatenate(bv); B = torch.as_tensor(bx, device=dev); V = torch.as_tensor(bv, device=dev)
+    d = np.load(Path.home() / "ext_repos/lewm_cache/diag_jac.npz"); tf = torch.as_tensor(d["tf"], device=dev); free = d["free"]
+    N = len(z); zt = torch.as_tensor(z, device=dev); res = {"bank_transitions": int(len(bx))}
+    for dd in (4, 8, 16):
+        et, en = np.zeros((N, 10)), np.zeros((N, 10))
+        for k in range(10):
+            c = zt[:, 2 + k]; nn = torch.cat([torch.cdist(c[i:i + 256], B).topk(64, largest=False).indices for i in range(0, N, 256)])
+            for i in range(0, N, 256):
+                v = V[nn[i:i + 256]]; U = torch.linalg.svd(v, full_matrices=False).Vh[:, :dd]     # (b,dd,192)
+                e = tf[i:i + 256, k]; proj = (U @ e[:, :, None])[..., 0]; tan2 = (proj ** 2).sum(-1); tot = (e ** 2).sum(-1)
+                et[i:i + 256, k] = tan2.cpu().numpy(); en[i:i + 256, k] = (tot - tan2).cpu().numpy()
+        E10 = (np.linalg.norm(free[:, 9], axis=-1)) ** 2; F = et.sum() / (et.sum() + en.sum())
+        st, sn = spear(E10, et.sum(1)), spear(E10, en.sum(1))
+        res[f"d{dd}"] = {"tangent_energy_fraction": float(F), "null": dd / 192, "spearman_tan": st, "spearman_norm": sn, "diff": st - sn}
+        print("D8 d", dd, res[f"d{dd}"])
+    save("d8", res)
 def main():
     g21, entries, z, a, state, epi, test = setup(); w = sys.argv[1:]
     if "d4" in w: d4(z, epi)
     if "d5" in w: d5(z, a, epi)
     if "d6" in w: d6(z, a, test, epi)
     if "d7" in w: d7(entries, g21)
+    if "d8" in w: d8(z, epi)
 if __name__ == "__main__": main()
