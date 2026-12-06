@@ -1,0 +1,5 @@
+S16 still overshot at K=64 on all three seeds. It reduced the h24 slow tail on 3/3 seeds, but every seed missed the ±5% speed tolerance and had worse CRPS than the matched baseline. **Rule 1 failed and Rule 2 was met.** The result supports learned, miscalibrated recovery with finer training contexts. Training at K=16 still leaves a step-count gap to K=64 inference.
+
+At K=3, S16 reduced the slow tail and absolute speed deficit on all three seeds, while CRPS worsened. The reconciled K=3 baseline deficits are **+32.86% for DIAMOND/Karras with churn off** and **+42.38% for uniform flow Euler**, both using signed pooled h24 speed deficit.
+
+All three seeds completed 10,000 CPU updates, and every job finished in under 100 seconds. The [Gate 11 report](/home/paprika/jepresearch/docs/codex/gate11.md) contains the per-seed results, checkpoint links, and suggested README wording.

@@ -21,7 +21,8 @@ BATCH = 384
 
 
 def comparator_path(arm, seed):
-    return CHECKPOINTS / f"gate8-{arm.lower()}-seed{seed}.pt"
+    gate = 11 if arm == "S16" else 8
+    return CHECKPOINTS / f"gate{gate}-{arm.lower()}-seed{seed}.pt"
 
 
 def saved_model(arm, seed):
@@ -35,12 +36,12 @@ def saved_model(arm, seed):
 
 
 @torch.no_grad()
-def generate_context(model, prefix, depth, generator):
+def generate_context(model, prefix, depth, generator, steps=TRAIN_K):
     context = prefix
     for _ in range(depth):
         current = context[:, 1]
         noise = torch.randn(current.shape, generator=generator)
-        position = current + sample(model, context, noise, TRAIN_K)
+        position = current + sample(model, context, noise, steps)
         context = torch.stack((current, position), dim=1)
     return context
 
@@ -52,6 +53,7 @@ def train(arm, seed):
         raise SystemExit(f"Checkpoint already exists: {output}")
     baseline = saved_model("flow", seed)
     updates = baseline["steps"]
+    train_k = 16 if arm == "S16" else TRAIN_K
     torch.manual_seed(seed)
     data_rng = np.random.default_rng(seed)
     exposure_rng = np.random.default_rng(seed + 7000)
@@ -69,13 +71,13 @@ def train(arm, seed):
         offsets = data_rng.integers(0, TRAIN_FRAMES - 2, BATCH)
         depth = 0
         if exposure_rng.random() < 0.5:
-            depth = 1 if arm == "S" else int(exposure_rng.integers(2, 5))
+            depth = 1 if arm in ("S", "S16") else int(exposure_rng.integers(2, 5))
             early = offsets < depth
             offsets[early] = exposure_rng.integers(depth, TRAIN_FRAMES - 2, int(early.sum()))
         depth_counts[depth] += 1
 
         w = torch.from_numpy(windows(paths[rows], offsets - depth, depth + 3))
-        context = generate_context(model, w[:, :2], depth, rollout_rng)
+        context = generate_context(model, w[:, :2], depth, rollout_rng, train_k)
         target = (w[:, -1] - context[:, 1]) / scale
         tau = torch.rand(BATCH)
         tau[:BATCH // 2] = tau[:BATCH // 2].square()
@@ -94,7 +96,7 @@ def train(arm, seed):
 
     assert sum(depth_counts) == updates and not context.requires_grad
     saved = dict(model=model.state_dict(), arm=arm, seed=seed, steps=updates,
-                 train_k=TRAIN_K, depth_counts=depth_counts)
+                 train_k=train_k, depth_counts=depth_counts)
     save_checkpoint(output, lambda file: torch.save(saved, file))
     emit("trained", seed, arm=arm, steps=updates, depth_counts=depth_counts,
          checkpoint=output.name, seconds=monotonic() - started)
@@ -156,8 +158,8 @@ def evaluate(arm, seed, k):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--train", choices=("S", "R"))
-    action.add_argument("--evaluate", choices=("flow", "S", "R"))
+    action.add_argument("--train", choices=("S", "R", "S16"))
+    action.add_argument("--evaluate", choices=("flow", "S", "R", "S16"))
     parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
     parser.add_argument("--k", type=int, choices=(3, 64))
     args = parser.parse_args()

@@ -1,0 +1,2308 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a24ca9-3f7e-7880-9b63-9d23f333674a
+--------
+user
+Follow docs/codex/BRIEF11.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF11.md` and check the workspace instructions before starting.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF11.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 11 (MEDIUM effort; reuse src/codex_gate8.py with a flag, no new design): is the K=64 overshoot of random switching just a train/test sampler mismatch?
+Brief 8's S and R generated training contexts with the 3-step sampler; those contexts are slow, so the model may have learned a speed-up that overshoots when evaluated at K=64.
+Arm S16: SAME switching as S, but generate training contexts with K=16 Euler steps. 3 seeds, same init/data/optimizer/10k updates, evaluate at K=3 AND K=64 on the Brief 8 paths. Save checkpoints under ckpt/.
+Pre-registered rules: Rule 1: if S16 at K=64 has signed h24 speed deficit within +-5%, h24 tail <= baseline tail, CRPS <= baseline on 3/3 seeds => overshoot was sampler mismatch ("switching contexts must come from the inference sampler": Self-Forcing principle, known). Rule 2: if S16 still overshoots => switching corrects through a learned, miscalibrated recovery even with faithful contexts.
+Also reconcile the K=3 baseline: Gate 6 gave 32.86% (churn off) vs Gate 8's 42.38%. Check whether Gate 6's K=3 used a different tau grid (DIAMOND numerics) from Gate 8's uniform flow grid. Report BOTH under one metric (signed pooled deficit; name the tau grid) so the README's '33-42%' line can be corrected.
+Rules: CPU; jobs <10 min; new code only as flags/extra file src/codex_gate11.py; write docs/codex/gate11.md incrementally; no git; do not edit other files; do not repeat earlier briefs.
+
+codex
+The brief calls for one new training arm and a check of the two K=3 baselines. I’ll use the ponytail and graphify skills to trace the existing runner and keep the change within the brief’s file limits.
+exec
+/usr/bin/zsh -lc 'for f in /home/paprika/.codex/skills/ponytail/SKILL.md /home/paprika/.codex/skills/graphify/SKILL.md; do cat "$f"; done; for f in /home/AGENTS.md /home/paprika/AGENTS.md AGENTS.md docs/AGENTS.md docs/codex/AGENTS.md src/AGENTS.md ckpt/AGENTS.md; do if test -f "$f"; then cat "$f"; fi; done; ls -a; ls docs/codex; ls ckpt' in /home/paprika/jepresearch
+ succeeded in 0ms:
+---
+name: ponytail
+description: >
+  Lazy senior dev mode: the smallest change that fully solves the task, and a
+  reply a busy human understands in one read. Use on any coding task (writing,
+  fixing, refactoring, reviewing, choosing dependencies) and when the user says
+  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
+  over-engineering or bloat. Levels: lite, full (default), ultra.
+argument-hint: "[lite|full|ultra]"
+license: MIT
+---
+
+# Ponytail
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Levels
+
+| Level | Behavior |
+|-------|----------|
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
+| **full** | The rules above. Default. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+---
+name: graphify
+description: "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a graphify query first. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools."
+---
+
+# /graphify
+
+Turn any folder of files into a navigable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language GRAPH_REPORT.md.
+
+## Usage
+
+```
+/graphify                                             # full pipeline on current directory (HTML viz; add --obsidian for a vault)
+/graphify <path>                                      # full pipeline on specific path
+/graphify https://github.com/<owner>/<repo>           # clone repo then run full pipeline on it
+/graphify https://github.com/<owner>/<repo> --branch <branch>  # clone a specific branch
+/graphify <url1> <url2> ...                           # clone multiple repos, build each, merge into one cross-repo graph
+/graphify <path> --mode deep                          # thorough extraction, richer INFERRED edges
+/graphify <path> --update                             # incremental - re-extract only new/changed files
+/graphify <path> --directed                            # build directed graph (preserves edge direction: source→target)
+/graphify <path> --whisper-model medium                # use a larger Whisper model for better transcription accuracy
+/graphify <path> --cluster-only                       # rerun clustering on existing graph
+/graphify <path> --no-viz                             # skip visualization, just report + JSON
+/graphify <path> --html                               # (HTML is generated by default - this flag is a no-op)
+/graphify <path> --svg                                # also export graph.svg (embeds in Notion, GitHub)
+/graphify <path> --graphml                            # export graph.graphml (Gephi, yEd)
+/graphify <path> --neo4j                              # generate graphify-out/cypher.txt for Neo4j
+/graphify <path> --neo4j-push bolt://localhost:7687   # push directly to Neo4j
+/graphify <path> --falkordb                           # generate graphify-out/cypher.txt for FalkorDB
+/graphify <path> --falkordb-push falkordb://localhost:6379   # push directly to FalkorDB
+/graphify <path> --mcp                                # start MCP stdio server for agent access
+/graphify <path> --watch                              # watch folder, auto-rebuild on code changes (no LLM needed)
+/graphify <path> --wiki                               # build agent-crawlable wiki (index.md + one article per community)
+/graphify <path> --obsidian --obsidian-dir ~/vaults/my-project  # write vault to custom path (e.g. existing vault)
+/graphify add <url>                                   # fetch URL, save to ./raw, update graph
+/graphify add <url> --author "Name"                   # tag who wrote it
+/graphify add <url> --contributor "Name"              # tag who added it to the corpus
+/graphify query "<question>"                          # BFS traversal - broad context
+/graphify query "<question>" --dfs                    # DFS - trace a specific path
+/graphify query "<question>" --budget 1500            # cap answer at N tokens
+/graphify path "AuthModule" "Database"                # shortest path between two concepts
+/graphify explain "SwinTransformer"                   # plain-language explanation of a node
+```
+
+## What graphify is for
+
+Drop any folder of code, docs, papers, images, or video into graphify and get a queryable knowledge graph. Persistent across sessions, honest audit trail (EXTRACTED/INFERRED/AMBIGUOUS), community detection surfaces cross-document connections you wouldn't think to ask about.
+
+## What You Must Do When Invoked
+
+If the user invoked `/graphify --help` or `/graphify -h` (with no other arguments), print the contents of the `## Usage` section above verbatim and stop. Do not run any commands, do not detect files, do not default the path to `.`. Just print the Usage block and return.
+
+**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). If it exists AND the user's request is a natural-language question about the codebase (e.g. "How does X work?", "What calls Y?", "Trace the data flow through Z") and NOT an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction): **skip Steps 1–5 entirely and jump straight to `## For /graphify query`.** Run `graphify query "<question>"` immediately. Do not run detect. Do not check corpus size. Do not ask the user to narrow. The graph is already built — use it.
+
+If no path was given, use `.` (current directory). Do not ask the user for a path.
+
+If the path argument starts with `https://github.com/` or `http://github.com/`, treat it as a GitHub URL - run Step 0 before anything else, then continue with the resolved local path.
+
+Follow these steps in order. Do not skip steps.
+
+### Step 0 - GitHub repos and multi-path merge (only if a URL or several paths)
+
+Only when the path is one or more `https://github.com/...` URLs, or several local subfolders to merge. See `references/github-and-merge.md` for the clone, cross-repo merge, and monorepo flow, then continue with the resolved local path. A plain local path skips this step.
+
+### Step 1 - Ensure graphify is installed
+
+```bash
+# Detect the correct Python interpreter (handles uv tool, pipx, venv, system installs)
+PYTHON=""
+GRAPHIFY_BIN=$(which graphify 2>/dev/null)
+# 1. uv tool installs — most reliable on modern Mac/Linux
+if [ -z "$PYTHON" ] && command -v uv >/dev/null 2>&1; then
+    _UV_PY=$(uv tool run --from graphifyy python -c "import sys; print(sys.executable)" 2>/dev/null)
+    if [ -n "$_UV_PY" ]; then PYTHON="$_UV_PY"; fi
+fi
+# 2. Read shebang from graphify binary (pipx and direct pip installs)
+if [ -z "$PYTHON" ] && [ -n "$GRAPHIFY_BIN" ]; then
+    _SHEBANG=$(head -1 "$GRAPHIFY_BIN" | tr -d '#!')
+    case "$_SHEBANG" in
+        *[!a-zA-Z0-9/_.@-]*) ;;
+        *) "$_SHEBANG" -c "import graphify" 2>/dev/null && PYTHON="$_SHEBANG" ;;
+    esac
+fi
+# 3. Fall back to python3
+if [ -z "$PYTHON" ]; then PYTHON="python3"; fi
+if ! "$PYTHON" -c "import graphify" 2>/dev/null; then
+    if command -v uv >/dev/null 2>&1; then
+        uv tool install --upgrade graphifyy -q 2>&1 | tail -3
+        _UV_PY=$(uv tool run --from graphifyy python -c "import sys; print(sys.executable)" 2>/dev/null)
+        if [ -n "$_UV_PY" ]; then PYTHON="$_UV_PY"; fi
+    else
+        "$PYTHON" -m pip install graphifyy -q 2>/dev/null \
+          || "$PYTHON" -m pip install graphifyy -q --break-system-packages 2>&1 | tail -3
+    fi
+fi
+# Write interpreter path for all subsequent steps (persists across invocations)
+mkdir -p graphify-out
+"$PYTHON" -c "import sys; open('graphify-out/.graphify_python', 'w', encoding='utf-8').write(sys.executable)"
+# Save scan root so `graphify update` (no args) knows where to look next time.
+# The scan path is passed through a quoted heredoc, never substituted into the
+# command line itself: a bare `cd <path>` (or an unquoted heredoc, which
+# still expands $()/backticks in its body) would let a malicious path execute
+# as shell code the moment this line runs.
+"$PYTHON" -c "import os, sys; out_path = os.path.abspath('graphify-out/.graphify_root'); os.chdir(sys.stdin.readline().rstrip('\n')); open(out_path, 'w', encoding='utf-8').write(os.getcwd())" <<'GRAPHIFY_ROOT_EOF'
+INPUT_PATH
+GRAPHIFY_ROOT_EOF
+```
+
+If the import succeeds, print nothing and move straight to Step 2.
+
+**In every subsequent bash block, replace `python3` with `$(cat graphify-out/.graphify_python)` to use the correct interpreter.**
+
+### Step 2 - Detect files
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.detect import detect
+from pathlib import Path
+from graphify.paths import out_path
+from graphify.watch import _read_build_excludes, _read_build_gitignore
+result = detect(Path('INPUT_PATH'), extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
+# Write the sidecar from Python, not a shell redirect, so the same block renders
+# on PowerShell hosts without console-encoding drift (#2528).
+Path('graphify-out/.graphify_detect.json').write_text(json.dumps(result, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Detected {result[\"total_files\"]} files')
+"
+```
+
+Replace INPUT_PATH with the actual path the user provided. Do NOT cat or print the JSON - read it silently and present a clean summary instead:
+
+```
+Corpus: X files · ~Y words
+  code:     N files (.py .ts .go ...)
+  docs:     N files (.md .txt ...)
+  papers:   N files (.pdf ...)
+  images:   N files
+  video:    N files (.mp4 .mp3 ...)
+```
+
+Omit any category with 0 files from the summary.
+
+Then act on it:
+- If `total_files` is 0: stop with "No supported files found in [path]."
+- If `skipped_sensitive` is non-empty: report the count and list the skipped file names, so a wrongly-flagged source or doc is visible and can be renamed or moved (#2106).
+- If `total_words` > 2,000,000 OR `total_files` > 500: show the warning. Then compute the top 5 first-level subdirectories by file count:
+  - Read `scan_root` from the detect JSON (always an absolute path to the resolved INPUT_PATH).
+  - Concatenate all file lists across all types (`code`, `document`, `paper`, `image`, `video`).
+  - Filter out any path that starts with `scan_root + "/graphify-out/"` to exclude converted sidecars.
+  - For each file, strip the `scan_root` prefix and take the first path component. Files directly in `scan_root` with no subdirectory count as `(root)`.
+  - If all files are in `(root)` with no subdirectories, do not ask to narrow — no subfolders exist. Instead suggest `--no-cluster` to skip the expensive clustering step and proceed.
+  - Otherwise rank by count, show the top 5 with file counts, then ask which subfolder to run on. Wait for the user's answer before proceeding.
+- Otherwise: proceed directly to Step 2.5 if video files were detected, or Step 3 if not.
+
+### Step 2.5 - Video and audio (only if video files detected)
+
+Skip this step entirely if `detect` returned zero `video` files. When the corpus has video or audio, see `references/transcribe.md` to transcribe them to text first, then treat the transcripts as doc files in Step 3.
+
+### Step 3 - Extract entities and relationships
+
+**Before starting:** note whether `--mode deep` was given. You must pass `DEEP_MODE=true` to every subagent in Step B2 if it was. Track this from the original invocation - do not lose it.
+
+This step has two parts: **structural extraction** (deterministic, free) and **semantic extraction** (LLM, costs tokens).
+
+> **graphify needs no API key. Never ask the user for one, and never block on one.** Code is extracted structurally (AST) with no LLM and no key at all — a code-only corpus (the common `/graphify .` on a repo) skips semantic extraction entirely, so it needs nothing here: go straight to Part A and skip Part B. Semantic extraction (only for docs, papers, and images) uses Gemini **only if** `GEMINI_API_KEY`/`GOOGLE_API_KEY` is already set; otherwise the host agent itself is the LLM. graphify does **not** read `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or any other provider key. If you catch yourself about to prompt for, wait on, or stop because of a missing API key, that is a misread of this skill — proceed without one.
+
+**Before semantic extraction:** check whether `GEMINI_API_KEY` or `GOOGLE_API_KEY` is set. If neither is set, print this one-liner to the user:
+> Tip: set `GEMINI_API_KEY` or `GOOGLE_API_KEY` to use Gemini for semantic extraction (`pip install 'graphifyy[gemini]'`).
+
+Print it once, then continue — do not wait for the user to supply a key. If `GEMINI_API_KEY` or `GOOGLE_API_KEY` IS set, use `graphify.llm.extract_corpus_parallel(files, backend="gemini")` for semantic extraction instead of dispatching subagents. The default Gemini model is `gemini-3-flash-preview`; set `GRAPHIFY_GEMINI_MODEL` or pass `--model` in headless CLI flows to override it.
+
+> **No other API keys are read.** When `GEMINI_API_KEY`/`GOOGLE_API_KEY` are unset, semantic extraction falls to the host agent itself — the running session is the LLM. On a host that dispatches subagents (e.g. Claude Code), dispatch them as written in Part B. On a host that runs the CLI directly in a terminal and cannot dispatch subagents, do not stall: a code-only corpus has no semantic work, so write the empty semantic file (Part B "Fast path") and continue to Part C; for a corpus with docs/papers/images, either set a Gemini key or extract those inline yourself, but in no case prompt for `ANTHROPIC_API_KEY` — that prompt is a misread of this skill.
+
+**Run Part A (AST) and Part B (semantic) in parallel. Dispatch all semantic subagents AND start AST extraction in the same message. Both can run simultaneously since they operate on different file types. Merge results in Part C as before.**
+
+Note: Parallelizing AST + semantic saves 5-15s on large corpora. AST is deterministic and fast; start it while subagents are processing docs/papers.
+
+#### Part A - Structural extraction for code files
+
+For any code files detected, run AST extraction in parallel with Part B subagents:
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.extract import collect_files, extract
+from pathlib import Path
+import json
+
+code_files = []
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+for f in detect.get('files', {}).get('code', []):
+    code_files.extend(collect_files(Path(f)) if Path(f).is_dir() else [Path(f)])
+
+if code_files:
+    # root= anchors node ids and source_file on the scan root; cache_root only says
+    # where graphify-out/cache lives. Pass both: without root= the anchor falls back
+    # to cache_root, so pointing the cache elsewhere would rename every node (#3727).
+    result = extract(code_files, cache_root=Path('INPUT_PATH'), root=Path('INPUT_PATH'))
+    Path('graphify-out/.graphify_ast.json').write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+    print(f'AST: {len(result[\"nodes\"])} nodes, {len(result[\"edges\"])} edges')
+else:
+    Path('graphify-out/.graphify_ast.json').write_text(json.dumps({'nodes':[],'edges':[],'input_tokens':0,'output_tokens':0}, ensure_ascii=False), encoding=\"utf-8\")
+    print('No code files - skipping AST extraction')
+"
+```
+
+#### Part B - Semantic extraction (parallel subagents)
+
+**Fast path:** If detection found zero docs, papers, and images (code-only corpus), skip Part B entirely and go straight to Part C. AST handles code - there is nothing for semantic subagents to do. **First write an empty semantic file** so Part C's merge has its input (it reads `.graphify_semantic.json` unconditionally; without this a code-only run hits `FileNotFoundError`):
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+Path('graphify-out/.graphify_semantic.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[],'input_tokens':0,'output_tokens':0}), encoding='utf-8')
+"
+```
+
+**MANDATORY: You MUST use the Agent tool here. Reading files yourself one-by-one is forbidden - it is 5-10x slower. If you do not use the Agent tool you are doing this wrong.**
+
+Before dispatching subagents, print a timing estimate:
+- Load `total_words` and file counts from `graphify-out/.graphify_detect.json`
+- Estimate agents needed: `ceil(uncached_non_code_files / 22)` (chunk size is 20-25)
+- Estimate time: ~45s per agent batch (they run in parallel, so total ≈ 45s × ceil(agents/parallel_limit))
+- Print: "Semantic extraction: ~N files → X agents, estimated ~Ys"
+
+**Step B0 - Check extraction cache first**
+
+Before dispatching any subagents, check which files already have cached extraction results:
+
+SPEC_PATH below is the **absolute** path of the `references/extraction-spec.md` that ships beside this SKILL.md — the same file Step B2 loads and hands to every subagent. It is the extraction prompt, so cache entries are attributed to it: when a graphify upgrade changes the prompt, entries produced by the old one are re-extracted instead of replayed, and unchanged prompts keep their entries (#1939). Substitute the real path in both Step B0 and Step B3 — pass the same one to each, and do not drop the argument.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.cache import check_semantic_cache
+from pathlib import Path
+
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+# Only content files go to semantic extraction. Code is already covered structurally
+# by the AST pass (Part A); flattening every category here makes subagents re-read
+# every source file (#1392). Video is transcribed to a document in Step 2.5 first.
+all_files = [f for cat in ('document', 'paper', 'image') for f in detect['files'].get(cat, [])]
+
+cached_nodes, cached_edges, cached_hyperedges, uncached = check_semantic_cache(all_files, root='INPUT_PATH', prompt_file='SPEC_PATH')
+
+# Always (re)write the cache file: write hits, else DELETE any leftover from a prior
+# run so Part C never merges a stale .graphify_cached.json (#1392).
+if cached_nodes or cached_edges or cached_hyperedges:
+    Path('graphify-out/.graphify_cached.json').write_text(json.dumps({'nodes': cached_nodes, 'edges': cached_edges, 'hyperedges': cached_hyperedges}, ensure_ascii=False), encoding=\"utf-8\")
+else:
+    Path('graphify-out/.graphify_cached.json').unlink(missing_ok=True)
+Path('graphify-out/.graphify_uncached.txt').write_text('\n'.join(uncached), encoding=\"utf-8\")
+# Nothing has been dispatched yet, so any chunk file on disk is a leftover from an
+# interrupted run, and Step B3 merges every .graphify_chunk_*.json it finds.
+for stale in Path('graphify-out').glob('.graphify_chunk_*.json'):
+    stale.unlink()
+print(f'Cache: {len(all_files)-len(uncached)} files hit, {len(uncached)} files need extraction')
+"
+```
+
+Only dispatch subagents for files listed in `graphify-out/.graphify_uncached.txt`. If all files are cached, skip Steps B1 and B2 but still run Step B3's commands: its merge is the only Part B step that writes `graphify-out/.graphify_semantic.json`, and Part C reads that file unconditionally. Do not write an empty `.graphify_semantic.json` instead, because that drops every cached node.
+
+**Step B1 - Split into chunks**
+
+Load files from `graphify-out/.graphify_uncached.txt`. Split into chunks of 20-25 files each. Each image gets its own chunk (vision needs separate context). When splitting, group files from the same directory together so related artifacts land in the same chunk and cross-file relationships are more likely to be extracted.
+
+**Step B2 - Dispatch ALL subagents in a single message (Codex)**
+
+> **Codex platform:** Uses `spawn_agent` + `wait_agent` + `close_agent` instead of the Agent tool.
+> Requires `multi_agent = true` under `[features]` in `~/.codex/config.toml`.
+> If `spawn_agent` is unavailable, tell the user to add that config and restart Codex.
+
+Call `spawn_agent` once per chunk — ALL in the same response so they run in parallel. Build the message by wrapping the extraction prompt in task-delegation framing:
+
+```
+spawn_agent(agent_type="worker", message="Your task is to perform the following. Follow the instructions below exactly.\n\n<agent-instructions>\n[extraction prompt, with FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS, DEEP_MODE substituted]\n</agent-instructions>\n\nExecute this now. Output ONLY the structured JSON response.")
+```
+
+After all agents are dispatched, collect results sequentially in memory:
+```
+result = wait_agent(handle); close_agent(handle)   # repeat per handle
+```
+
+Collect each result in memory and associate it with the chunk number used for dispatch. Validate that every result is a JSON object with list-valued `nodes` and `edges`; `hyperedges` may be omitted or a list. Empty lists are valid extraction results.
+
+If any subagent fails, returns no result or invalid JSON, or a result cannot be persisted and read back from its expected chunk file, print the affected chunk numbers and stop before Step B3. Do not merge partial results, save cache, or continue to Part C; leave the existing graph and semantic cache untouched.
+
+Only after every result validates, write each result to its matching `graphify-out/.graphify_chunk_NN.json` file, using JSON serialization and the trusted chunk number. Preserve its `nodes`, `edges`, `hyperedges`, `input_tokens`, and `output_tokens` values. Verify that every expected chunk file exists and parses as JSON before continuing. Do not aggregate results or write `graphify-out/.graphify_semantic_new.json` in B2 — shared Step B3 performs the merge and cache update.
+
+Subagent prompt template:
+
+See `references/extraction-spec.md` for the compact subagent prompt (rules, node-ID format, confidence rubric, hyperedge and vision rules, JSON schema). Load it only here, only when at least one chunk holds a doc, paper, or image; a pure-code corpus has skipped Part B and never reads it. Pass each agent that prompt verbatim with FILE_LIST, CHUNK_NUM, TOTAL_CHUNKS, and DEEP_MODE substituted, and have it return the JSON inline.
+
+**Step B3 - Collect, cache, and merge**
+
+Wait for all subagents. For each result:
+- Check that `graphify-out/.graphify_chunk_NN.json` exists on disk — this is the success signal
+- If the file exists and contains valid JSON with `nodes` and `edges`, include it and save to cache
+- If the file is missing, the subagent was likely dispatched as read-only (Explore type) — print a warning: "chunk N missing from disk — subagent may have been read-only. Re-run with general-purpose agent." Do not silently skip.
+- If a subagent failed or returned invalid JSON, print a warning and skip that chunk - do not abort
+
+If more than half the chunks failed or are missing, stop and tell the user to re-run and ensure `subagent_type="general-purpose"` is used.
+
+Merge all chunk files into `.graphify_semantic_new.json`. **After each Agent call completes, read the real token counts from the Agent tool result's `usage` field and write them back into the chunk JSON before merging** — the chunk JSON itself always has placeholder zeros. Then run:
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json, glob
+from pathlib import Path
+
+chunks = sorted(glob.glob('graphify-out/.graphify_chunk_*.json'))
+all_nodes, all_edges, all_hyperedges = [], [], []
+total_in, total_out = 0, 0
+for c in chunks:
+    d = json.loads(Path(c).read_text(encoding=\"utf-8\"))
+    all_nodes += d.get('nodes', [])
+    all_edges += d.get('edges', [])
+    all_hyperedges += d.get('hyperedges', [])
+    total_in += d.get('input_tokens', 0)
+    total_out += d.get('output_tokens', 0)
+Path('graphify-out/.graphify_semantic_new.json').write_text(json.dumps({
+    'nodes': all_nodes, 'edges': all_edges, 'hyperedges': all_hyperedges,
+    'input_tokens': total_in, 'output_tokens': total_out,
+}, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Merged {len(chunks)} chunks: {total_in:,} in / {total_out:,} out tokens')
+"
+```
+
+Save new results to cache. Pass the same SPEC_PATH as Step B0 — it stamps each entry with the prompt that produced it, and a write under a different prompt than the read lands where the next run won't look (#1939):
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from graphify.cache import save_semantic_cache
+from pathlib import Path
+
+new = json.loads(Path('graphify-out/.graphify_semantic_new.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_semantic_new.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+uncached = [line for line in Path('graphify-out/.graphify_uncached.txt').read_text(encoding=\"utf-8\").splitlines() if line]
+saved = save_semantic_cache(new.get('nodes', []), new.get('edges', []), new.get('hyperedges', []), root='INPUT_PATH', allowed_source_files=uncached, prompt_file='SPEC_PATH')
+print(f'Cached {saved} files')
+"
+```
+
+Merge cached + new results into `graphify-out/.graphify_semantic.json`:
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+
+cached = json.loads(Path('graphify-out/.graphify_cached.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_cached.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+new = json.loads(Path('graphify-out/.graphify_semantic_new.json').read_text(encoding=\"utf-8\")) if Path('graphify-out/.graphify_semantic_new.json').exists() else {'nodes':[],'edges':[],'hyperedges':[]}
+
+all_nodes = cached['nodes'] + new.get('nodes', [])
+all_edges = cached['edges'] + new.get('edges', [])
+all_hyperedges = cached.get('hyperedges', []) + new.get('hyperedges', [])
+seen = set()
+deduped = []
+for n in all_nodes:
+    if n['id'] not in seen:
+        seen.add(n['id'])
+        deduped.append(n)
+
+merged = {
+    'nodes': deduped,
+    'edges': all_edges,
+    'hyperedges': all_hyperedges,
+    'input_tokens': new.get('input_tokens', 0),
+    'output_tokens': new.get('output_tokens', 0),
+}
+Path('graphify-out/.graphify_semantic.json').write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Extraction complete - {len(deduped)} nodes, {len(all_edges)} edges ({len(cached[\"nodes\"])} from cache, {len(new.get(\"nodes\",[]))} new)')
+"
+```
+Clean up temp files: `rm -f graphify-out/.graphify_cached.json graphify-out/.graphify_uncached.txt graphify-out/.graphify_semantic_new.json`
+
+#### Part C - Merge AST + semantic into final extraction
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from pathlib import Path
+
+ast = json.loads(Path('graphify-out/.graphify_ast.json').read_text(encoding=\"utf-8\"))
+sem = json.loads(Path('graphify-out/.graphify_semantic.json').read_text(encoding=\"utf-8\"))
+
+# Stamp tier provenance on the semantic side. build._is_ast_tier reads
+# _origin when present and otherwise guesses from the SHAPE of
+# source_location ('L<line>' means AST). A subagent that writes 'L12' for a
+# doc section therefore made that node read as AST, and the next
+# `graphify update` deleted it along with the re-extracted code file it
+# seemed to belong to (#2843). extract() stamps its own items 'ast'; the
+# semantic side must say so explicitly.
+for n in sem['nodes']:
+    n.setdefault('_origin', 'semantic')
+for e in sem['edges']:
+    e.setdefault('_origin', 'semantic')
+
+# Merge: AST nodes first, semantic nodes deduplicated by id
+seen = {n['id'] for n in ast['nodes']}
+merged_nodes = list(ast['nodes'])
+for n in sem['nodes']:
+    if n['id'] not in seen:
+        merged_nodes.append(n)
+        seen.add(n['id'])
+
+merged_edges = ast['edges'] + sem['edges']
+merged_hyperedges = sem.get('hyperedges', [])
+merged = {
+    'nodes': merged_nodes,
+    'edges': merged_edges,
+    'hyperedges': merged_hyperedges,
+    'input_tokens': sem.get('input_tokens', 0),
+    'output_tokens': sem.get('output_tokens', 0),
+}
+Path('graphify-out/.graphify_extract.json').write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+total = len(merged_nodes)
+edges = len(merged_edges)
+print(f'Merged: {total} nodes, {edges} edges ({len(ast[\"nodes\"])} AST + {len(sem[\"nodes\"])} semantic)')
+"
+```
+
+### Step 4 - Build graph, cluster, analyze, generate outputs
+
+**Before starting:** the code blocks below pass `directed=IS_DIRECTED` to `build_from_json()`. Replace `IS_DIRECTED` with `True` if `--directed` was given (builds a `DiGraph` preserving edge direction source→target), otherwise `False` (the default undirected `Graph`). Substitute it the same way you substitute `INPUT_PATH` — do not leave the literal `IS_DIRECTED` in the code.
+
+```bash
+mkdir -p graphify-out
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.build import build_from_json
+from graphify.cluster import cluster, score_all
+from graphify.analyze import god_nodes, surprising_connections, suggest_questions
+from graphify.report import generate
+from graphify.export import to_json
+from pathlib import Path
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+detection  = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+
+# root= mirrors the --update runbook (#1361): relativize source_file to the same
+# base so the full build and incremental --update never drift apart on re-extract.
+G = build_from_json(extraction, root='INPUT_PATH', directed=IS_DIRECTED)
+# Guard BEFORE any write: an empty extraction must not clobber a good graph.json /
+# GRAPH_REPORT.md / analysis sidecar. Check immediately after build (#1392).
+if G.number_of_nodes() == 0:
+    print('ERROR: Graph is empty - extraction produced no nodes.')
+    print('Possible causes: all files were skipped, binary-only corpus, or extraction failed.')
+    raise SystemExit(1)
+communities = cluster(G)
+cohesion = score_all(G, communities)
+tokens = {'input': extraction.get('input_tokens', 0), 'output': extraction.get('output_tokens', 0)}
+gods = god_nodes(G)
+surprises = surprising_connections(G, communities)
+labels = {cid: 'Community ' + str(cid) for cid in communities}
+# Placeholder questions - regenerated with real labels in Step 5
+questions = suggest_questions(G, communities, labels)
+
+# Export FIRST and honor the #479 shrink-guard: to_json returns False (writing
+# nothing) when the new graph is smaller than the existing graph.json. Only write
+# GRAPH_REPORT.md + the analysis sidecar when the graph was actually written, so
+# they never describe a graph that graph.json doesn't contain (#1392).
+wrote = to_json(G, communities, 'graphify-out/graph.json')
+if not wrote:
+    print('ERROR: refused to shrink graphify-out/graph.json (existing graph has more nodes; #479).')
+    print('If this shrink is intentional (you deleted files), re-run a full build with --force.')
+    raise SystemExit(1)
+report = generate(G, communities, cohesion, labels, gods, surprises, detection, tokens, 'INPUT_PATH', suggested_questions=questions)
+Path('graphify-out/GRAPH_REPORT.md').write_text(report, encoding=\"utf-8\")
+analysis = {
+    'communities': {str(k): v for k, v in communities.items()},
+    'cohesion': {str(k): v for k, v in cohesion.items()},
+    'gods': gods,
+    'surprises': surprises,
+    'questions': questions,
+}
+Path('graphify-out/.graphify_analysis.json').write_text(json.dumps(analysis, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+print(f'Graph: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges, {len(communities)} communities')
+"
+```
+
+If this step prints `ERROR: Graph is empty`, stop and tell the user what happened - do not proceed to labeling or visualization.
+
+Replace INPUT_PATH with the actual path.
+
+### Step 4.5 - Graph health check (read-only integrity gate)
+
+A non-destructive diagnostic on the extraction, before labeling. It surfaces edge collapse, dangling/missing endpoints, and self-loops — the silent-corruption modes of incremental updates and AST/LLM id mismatches. Read-only; never aborts.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+from graphify.diagnostics import diagnose_extraction, format_diagnostic_report
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+summary = diagnose_extraction(extraction, directed=IS_DIRECTED, root='INPUT_PATH')
+print(format_diagnostic_report(summary))
+flags = [f'{summary[k]} {label}' for k, label in (
+    ('dangling_endpoint_edges', 'dangling-endpoint edges'),
+    ('missing_endpoint_edges', 'missing-endpoint edges'),
+    ('self_loop_edges', 'self-loop edges'),
+    ('directed_same_endpoint_collapsed_edges', 'collapsed (directed) edges'),
+    ('undirected_same_endpoint_collapsed_edges', 'collapsed (undirected) edges'),
+) if summary.get(k, 0)]
+print('GRAPH HEALTH WARNING: ' + '; '.join(flags) + ' - graph may be incomplete/corrupt.' if flags else 'Graph health: OK (no dangling/missing/collapsed edges).')
+"
+```
+
+Substitute `IS_DIRECTED` and `INPUT_PATH` as in Step 4. If a `GRAPH HEALTH WARNING` prints, surface it in the final summary (do not abort — the graph is still usable, but the integrity issue must be visible, per the Honesty Rules).
+
+### Step 5 - Label communities
+
+Read `graphify-out/.graphify_analysis.json`. For each community key, look at its node labels and write a 2-5 word plain-language name (e.g. "Attention Mechanism", "Training Pipeline", "Data Loading").
+
+Then regenerate the report and save the labels for the visualizer:
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys, json
+from graphify.build import build_from_json
+from graphify.cluster import score_all
+from graphify.analyze import god_nodes, surprising_connections, suggest_questions
+from graphify.report import generate
+from graphify.export import to_json
+from pathlib import Path
+
+extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+detection  = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+analysis   = json.loads(Path('graphify-out/.graphify_analysis.json').read_text(encoding=\"utf-8\"))
+
+# root= as in Step 4 / the --update runbook (#1361) — same base for node-key parity.
+G = build_from_json(extraction, root='INPUT_PATH', directed=IS_DIRECTED)
+communities = {int(k): v for k, v in analysis['communities'].items()}
+cohesion = {int(k): v for k, v in analysis['cohesion'].items()}
+tokens = {'input': extraction.get('input_tokens', 0), 'output': extraction.get('output_tokens', 0)}
+
+# LABELS - replace these with the names you chose above
+labels = LABELS_DICT
+
+# Regenerate questions with real community labels (labels affect question phrasing)
+questions = suggest_questions(G, communities, labels)
+
+report = generate(G, communities, cohesion, labels, analysis['gods'], analysis['surprises'], detection, tokens, 'INPUT_PATH', suggested_questions=questions)
+Path('graphify-out/GRAPH_REPORT.md').write_text(report, encoding=\"utf-8\")
+Path('graphify-out/.graphify_labels.json').write_text(json.dumps({str(k): v for k, v in labels.items()}, ensure_ascii=False), encoding=\"utf-8\")
+# Re-export so graph.json nodes carry the curated community_name (#2490).
+# Same extraction as Step 4, so the #479 shrink-guard passes on node count;
+# if it still refuses, surface the guard message - do not force past it.
+wrote = to_json(G, communities, 'graphify-out/graph.json', community_labels=labels)
+if not wrote:
+    print('ERROR: refused to shrink graphify-out/graph.json (existing graph has more nodes; #479).')
+    print('If this shrink is intentional (you deleted files), re-run a full build with --force.')
+print('Report updated with community labels')
+"
+```
+
+Replace `LABELS_DICT` with the actual dict you constructed (e.g. `{0: "Attention Mechanism", 1: "Training Pipeline"}`).
+Replace INPUT_PATH with the actual path.
+
+### Step 6 - Generate Obsidian vault (opt-in) + HTML
+
+**Generate HTML always** (unless `--no-viz`). **Obsidian vault only if `--obsidian` was explicitly given** — skip it otherwise, it generates one file per node.
+
+If `--obsidian` was given:
+
+- If `--obsidian-dir <path>` was also given, pass it via `--dir`. Otherwise defaults to `graphify-out/obsidian`.
+
+```bash
+graphify export obsidian
+# or with custom dir: graphify export obsidian --dir ~/vaults/my-project
+```
+
+Generate the HTML graph (always, unless `--no-viz`):
+
+```bash
+graphify export html  # auto-aggregates to community view if graph > 5000 nodes
+# or: graphify export html --no-viz
+```
+
+### Steps 6b-8 - Wiki, Neo4j, FalkorDB, SVG, GraphML, MCP, benchmark (only on their flags)
+
+These run only when their flag is present (`--wiki`, `--neo4j`/`--neo4j-push`, `--falkordb`/`--falkordb-push`, `--svg`, `--graphml`, `--mcp`) or, for the token-reduction benchmark, when `total_words` exceeds 5,000. A default run with no export flags skips all of them. See `references/exports.md` for each one. Run any `--wiki` export before Step 9 cleanup so `.graphify_labels.json` is still available.
+
+---
+
+### Step 9 - Save manifest, update cost tracker, clean up, and report
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import json
+from pathlib import Path
+from datetime import datetime, timezone
+from graphify.detect import save_manifest
+
+# Save manifest for --update
+detect = json.loads(Path('graphify-out/.graphify_detect.json').read_text(encoding=\"utf-8\"))
+extract = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
+# In --update mode, 'all_files' carries the full corpus; 'files' is the changed
+# subset. Full-rebuild mode populates only 'files', so the fallback handles that.
+# root= relativizes the manifest keys to the scan root (same base as the build),
+# so the on-disk manifest is portable across clones/machines and a later --update
+# matches cached files instead of missing every one (#1417).
+#
+# Only stamp semantic files (docs/papers/images) that ACTUALLY produced output:
+# a detected file whose chunk failed or was omitted must stay unstamped so the
+# next --update re-queues it, otherwise it is marked done and its content is lost
+# forever (#2015). This mirrors the library extract path exactly
+# (cli._stamped_manifest_files + clear_semantic + scan_corpus); do not stamp the
+# raw corpus. Code files are always stamped (AST is deterministic); only semantic
+# types are gated on output.
+from graphify.cli import _stamped_manifest_files
+_corpus = detect.get('all_files') or detect['files']
+_manifest_files = _stamped_manifest_files(_corpus, extract, Path('INPUT_PATH'))
+# Files dispatched this run (the changed subset) but NOT stamped above still carry
+# a stale semantic_hash from a prior run; clear it so detect_incremental re-queues
+# them instead of reading them as unchanged (#1948).
+_sem_types = ('document', 'paper', 'image')
+_dispatched = {f for t, fl in detect['files'].items() if t in _sem_types for f in fl}
+_stamped = {f for fl in _manifest_files.values() for f in fl}
+_cleared = _dispatched - _stamped
+# scan_corpus = the RAW full corpus (not the stamp-filtered subset) so in-root
+# files newly excluded since last run are dropped rather than masquerading as
+# deletions; untouched files' prior rows are still preserved (#1908).
+_scan = {f for fl in _corpus.values() for f in fl}
+save_manifest(_manifest_files, root='INPUT_PATH', scan_corpus=_scan, clear_semantic=_cleared or None)
+
+# Update cumulative cost tracker
+input_tok = extract.get('input_tokens', 0)
+output_tok = extract.get('output_tokens', 0)
+
+cost_path = Path('graphify-out/cost.json')
+if cost_path.exists():
+    cost = json.loads(cost_path.read_text(encoding=\"utf-8\"))
+else:
+    cost = {'runs': [], 'total_input_tokens': 0, 'total_output_tokens': 0}
+
+cost['runs'].append({
+    'date': datetime.now(timezone.utc).isoformat(),
+    'input_tokens': input_tok,
+    'output_tokens': output_tok,
+    'files': detect.get('total_files', 0),
+})
+cost['total_input_tokens'] += input_tok
+cost['total_output_tokens'] += output_tok
+cost_path.write_text(json.dumps(cost, indent=2, ensure_ascii=False), encoding=\"utf-8\")
+
+print(f'This run: {input_tok:,} input tokens, {output_tok:,} output tokens')
+print(f'All time: {cost[\"total_input_tokens\"]:,} input, {cost[\"total_output_tokens\"]:,} output ({len(cost[\"runs\"])} runs)')
+"
+rm -f graphify-out/.graphify_detect.json graphify-out/.graphify_extract.json graphify-out/.graphify_ast.json graphify-out/.graphify_semantic.json graphify-out/.graphify_analysis.json
+find graphify-out -maxdepth 1 -name '.graphify_chunk_*.json' -delete 2>/dev/null
+rm -f graphify-out/.needs_update 2>/dev/null || true
+```
+
+Replace INPUT_PATH with the actual path (same value used in Steps 4-5) so the manifest is relativized to the scan root.
+
+Tell the user (omit the obsidian line unless --obsidian was given):
+```
+Graph complete. Outputs in PATH_TO_DIR/graphify-out/
+
+  graph.html            - interactive graph, open in browser
+  GRAPH_REPORT.md       - audit report
+  graph.json            - raw graph data
+  obsidian/             - Obsidian vault (only if --obsidian was given)
+```
+
+If graphify saved you time, consider supporting it: https://github.com/sponsors/safishamsi
+
+Replace PATH_TO_DIR with the actual absolute path of the directory that was processed.
+
+If PATH_TO_DIR is inside a git repository, add one line to the report: `graphify-out/` was written into the working tree, so unless the repository already ignores it, it will show in `git status`; the user can add `graphify-out/` to `.gitignore`, or commit only the outputs their team should share (see https://docs.graphify.com/guides/team-workflows).
+
+Then paste these sections from GRAPH_REPORT.md directly into the chat:
+- God Nodes
+- Surprising Connections
+- Suggested Questions
+
+Do NOT paste the full report - just those three sections. Keep it concise.
+
+Then immediately offer to explore. Pick the single most interesting suggested question from the report - the one that crosses the most community boundaries or has the most surprising bridge node - and ask:
+
+> "The most interesting question this graph can answer: **[question]**. Want me to trace it?"
+
+If the user says yes, run `/graphify query "[question]"` on the graph and walk them through the answer using the graph structure - which nodes connect, which community boundaries get crossed, what the path reveals. Keep going as long as they want to explore. Each answer should end with a natural follow-up ("this connects to X - want to go deeper?") so the session feels like navigation, not a one-shot report.
+
+The graph is the map. Your job after the pipeline is to be the guide.
+
+---
+
+## Interpreter guard for subcommands
+
+Before running any subcommand below (`--update`, `--cluster-only`, `query`, `path`, `explain`, `add`), check that `.graphify_python` exists. If it's missing (e.g. user deleted `graphify-out/`), re-resolve the interpreter first:
+
+```bash
+if [ ! -f graphify-out/.graphify_python ]; then
+    GRAPHIFY_BIN=$(which graphify 2>/dev/null)
+    if [ -n "$GRAPHIFY_BIN" ]; then
+        PYTHON=$(head -1 "$GRAPHIFY_BIN" | tr -d '#!')
+        case "$PYTHON" in *[!a-zA-Z0-9/_.@-]*) PYTHON="python3" ;; esac
+    else
+        PYTHON="python3"
+    fi
+    mkdir -p graphify-out
+    "$PYTHON" -c "import sys; open('graphify-out/.graphify_python', 'w', encoding='utf-8').write(sys.executable)"
+fi
+```
+
+## For --update and --cluster-only
+
+Both are non-default subcommands. `--update` re-extracts only new or changed files; `--cluster-only` reruns clustering on the existing graph. See `references/update.md` for both flows.
+
+---
+
+## For /graphify query
+
+When `graphify-out/graph.json` already exists and the user asks a question about the corpus, answer from the graph rather than rebuilding it:
+
+```bash
+graphify query "<question>"
+```
+
+Before traversal, expand the question against the graph's own vocabulary so a wording mismatch does not collapse the answer to noise. If the `graphify query` CLI is unavailable, fall back to an inline NetworkX traversal of `graphify-out/graph.json`. Answer using only what the graph output contains, and quote `source_location` when citing a specific fact. For that vocab-expansion step, the BFS/DFS traversal modes, the `--budget` cap, the NetworkX fallback, `save-result` feedback, and the `/graphify path` and `/graphify explain` flows, see `references/query.md`.
+
+---
+
+## For /graphify add and --watch
+
+Neither is part of the default build. When the user runs `/graphify add <url>` to fetch a URL into the corpus, or passes `--watch` to auto-rebuild on file changes, see `references/add-watch.md`.
+
+---
+
+## For the commit hook and native CLAUDE.md integration
+
+When the user asks to install the post-commit auto-rebuild hook or wire graphify into a project's CLAUDE.md, see `references/hooks.md`.
+
+---
+
+## Honesty Rules
+
+- Never invent an edge. If unsure, use AMBIGUOUS.
+- Never skip the corpus check warning.
+- Always show token cost in the report.
+- Never hide cohesion scores behind symbols - show the raw number.
+- Never run HTML viz on a graph with more than 5,000 nodes without warning the user.
+.
+..
+ckpt
+docs
+.git
+.gitignore
+JAM.pdf
+README.md
+results
+results_v0_flawed
+src
+venv
+venv_gpu
+BRIEF10.md
+BRIEF11.md
+BRIEF12.md
+BRIEF2.md
+BRIEF3.md
+BRIEF4.md
+BRIEF5.md
+BRIEF6.md
+BRIEF7.md
+BRIEF8.md
+BRIEF9.md
+BRIEF.md
+exp8.md
+final_message10.txt
+final_message11.txt
+final_message12.txt
+final_message2.txt
+final_message3.txt
+final_message4.txt
+final_message5.txt
+final_message6.txt
+final_message7.txt
+final_message8.txt
+final_message9.txt
+final_message.txt
+gate10.md
+gate1.md
+gate2.md
+gate3.md
+gate5.md
+gate6.md
+gate7.md
+gate8.md
+gate9.md
+ideas.md
+run10.log
+run11.log
+run12.log
+run2.log
+run3.log
+run4.log
+run5.log
+run6.log
+run7.log
+run8.log
+run9.log
+run.log
+gate5-flow-seed1.pt
+gate5-flow-seed2.pt
+gate5-flow-seed3.pt
+gate8-r-seed1.pt
+gate8-r-seed2.pt
+gate8-r-seed3.pt
+gate8-s-seed1.pt
+gate8-s-seed2.pt
+gate8-s-seed3.pt
+
+exec
+/usr/bin/zsh -lc 'cat src/codex_gate8.py; cat docs/codex/gate8.md' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "cat docs/codex/gate6.md; rg -n 'churn|deficit|tau|karras' src/codex_gate6.py; ls -l docs/codex/*11*; rg --files src -g '*gate*'; nproc; cat /sys/fs/cgroup/cpu.max; free -h; ls -l venv/bin/python*; test -f graphify-out/graph.json && ls graphify-out" in /home/paprika/jepresearch
+ succeeded in 0ms:
+"""Train and compare random switching and short self-rollout for the stochastic flow."""
+
+import argparse
+from time import monotonic
+
+import numpy as np
+import torch
+
+from codex_gate5 import (
+    CASES, CHECKPOINTS, MEMBERS, WALL_EPS, checkpoint, clearance, draws, emit,
+    load_checkpoint, save_checkpoint,
+)
+from codex_gate6 import CUTOFF, SEEDS
+from codex_gate7 import HORIZONS, MAX_SPEED
+from codex_stoch import Flow, NB, TRAIN_FRAMES, sample, sim, windows
+from codex_stoch_rollout import check_crps, crps
+
+
+TRAIN_K = 3
+BATCH = 384
+
+
+def comparator_path(arm, seed):
+    return CHECKPOINTS / f"gate8-{arm.lower()}-seed{seed}.pt"
+
+
+def saved_model(arm, seed):
+    path = checkpoint(seed) if arm == "flow" else comparator_path(arm, seed)
+    saved = load_checkpoint(path)
+    metadata = saved.get("gate1", saved)
+    assert metadata["seed"] == seed
+    if arm != "flow":
+        assert saved["arm"] == arm
+    return saved
+
+
+@torch.no_grad()
+def generate_context(model, prefix, depth, generator):
+    context = prefix
+    for _ in range(depth):
+        current = context[:, 1]
+        noise = torch.randn(current.shape, generator=generator)
+        position = current + sample(model, context, noise, TRAIN_K)
+        context = torch.stack((current, position), dim=1)
+    return context
+
+
+def train(arm, seed):
+    started = monotonic()
+    output = comparator_path(arm, seed)
+    if output.exists():
+        raise SystemExit(f"Checkpoint already exists: {output}")
+    baseline = saved_model("flow", seed)
+    updates = baseline["steps"]
+    torch.manual_seed(seed)
+    data_rng = np.random.default_rng(seed)
+    exposure_rng = np.random.default_rng(seed + 7000)
+    rollout_rng = torch.Generator().manual_seed(seed + 8000)
+    paths = sim(16000, TRAIN_FRAMES, data_rng)
+    pairs = torch.from_numpy(np.diff(paths, axis=1))
+    scale = pairs[:, 1:].std(dim=(0, 1), correction=0)
+    torch.testing.assert_close(scale, baseline["model"]["scale"], rtol=0, atol=0)
+    model = Flow(scale)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    depth_counts = [0] * 5
+    for i in range(updates):
+        optimizer.param_groups[0]["lr"] = 1e-3 * (1 - i / updates) + 1e-5
+        rows = data_rng.integers(0, len(paths), BATCH)
+        offsets = data_rng.integers(0, TRAIN_FRAMES - 2, BATCH)
+        depth = 0
+        if exposure_rng.random() < 0.5:
+            depth = 1 if arm == "S" else int(exposure_rng.integers(2, 5))
+            early = offsets < depth
+            offsets[early] = exposure_rng.integers(depth, TRAIN_FRAMES - 2, int(early.sum()))
+        depth_counts[depth] += 1
+
+        w = torch.from_numpy(windows(paths[rows], offsets - depth, depth + 3))
+        context = generate_context(model, w[:, :2], depth, rollout_rng)
+        target = (w[:, -1] - context[:, 1]) / scale
+        tau = torch.rand(BATCH)
+        tau[:BATCH // 2] = tau[:BATCH // 2].square()
+        t = tau[:, None, None]
+        z = (1 - t) * torch.randn_like(target) + t * target
+        prediction = model(z, tau, model.condition(context))
+        loss = (prediction - target).square().mean()
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        if (i + 1) % 2000 == 0 or i + 1 == updates:
+            if not torch.isfinite(loss):
+                raise RuntimeError(f"Non-finite loss for {arm}, seed {seed}, update {i + 1}")
+            emit("train_progress", seed, arm=arm, update=i + 1, loss=loss.item(),
+                 seconds=monotonic() - started)
+
+    assert sum(depth_counts) == updates and not context.requires_grad
+    saved = dict(model=model.state_dict(), arm=arm, seed=seed, steps=updates,
+                 train_k=TRAIN_K, depth_counts=depth_counts)
+    save_checkpoint(output, lambda file: torch.save(saved, file))
+    emit("trained", seed, arm=arm, steps=updates, depth_counts=depth_counts,
+         checkpoint=output.name, seconds=monotonic() - started)
+
+
+def fraction_slow(speed):
+    return (speed < CUTOFF).double().mean().item()
+
+
+@torch.inference_mode()
+def evaluate(arm, seed, k):
+    started = monotonic()
+    saved = saved_model(arm, seed)
+    state = saved["model"]
+    model = Flow(state["scale"])
+    model.load_state_dict(state)
+    model.eval()
+
+    rng = np.random.default_rng(seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + HORIZONS[-1], rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - 2, CASES)
+    truth = torch.from_numpy(windows(paths, offsets, HORIZONS[-1] + 2))
+    true_speed = truth.diff(dim=1).norm(dim=-1)
+    incoming = true_speed[:, 0]
+    interior = ((incoming >= CUTOFF) & (incoming <= MAX_SPEED)
+                & (clearance(truth[:, 1]) > MAX_SPEED + WALL_EPS))
+    true_inflow_n = int(interior.sum())
+    true_inflow_slow = int((true_speed[:, 1][interior] < CUTOFF).sum())
+
+    context = truth[:, :2].repeat_interleave(MEMBERS, dim=0)
+    interior_members = interior.repeat_interleave(MEMBERS, dim=0)
+    generator = torch.Generator().manual_seed(seed + 5000)
+    tail, true_tail = {}, {}
+    for h in range(1, HORIZONS[-1] + 1):
+        current = context[:, 1]
+        noise = torch.randn(current.shape, generator=generator)
+        position = current + draws(model, context, noise, k)
+        speed = (position - current).norm(dim=-1)
+        if h == 1:
+            inflow_n = int(interior_members.sum())
+            inflow_slow = int((speed[interior_members] < CUTOFF).sum())
+        if h in HORIZONS:
+            tail[h] = fraction_slow(speed)
+            true_tail[h] = fraction_slow(true_speed[:, h])
+        context = torch.stack((current, position), dim=1)
+
+    assert inflow_n == MEMBERS * true_inflow_n and inflow_n > 0
+    ensemble = position.reshape(CASES, MEMBERS, NB, 2)
+    mean_speed = speed.double().mean().item()
+    true_mean_speed = true_speed[:, -1].double().mean().item()
+    emit("evaluated", seed, arm=arm, k=k, tail=tail, true_tail=true_tail,
+         speed=mean_speed, true_speed=true_mean_speed,
+         deficit_pct=100 * (1 - mean_speed / true_mean_speed),
+         crps=crps(ensemble, truth[:, -1]).item(), inflow=inflow_slow / inflow_n,
+         inflow_slow=inflow_slow, inflow_n=inflow_n, true_inflow_slow=true_inflow_slow,
+         true_inflow_n=true_inflow_n, seconds=monotonic() - started)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--train", choices=("S", "R"))
+    action.add_argument("--evaluate", choices=("flow", "S", "R"))
+    parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
+    parser.add_argument("--k", type=int, choices=(3, 64))
+    args = parser.parse_args()
+    if (args.evaluate is None) != (args.k is None):
+        parser.error("--k is required with --evaluate and only valid with --evaluate")
+    torch.set_num_threads(1)
+    if args.train:
+        train(args.train, args.seed)
+    else:
+        check_crps()
+        evaluate(args.evaluate, args.seed, args.k)
+
+
+if __name__ == "__main__":
+    main()
+# Gate 8 · Random switching and short self-rollout
+
+## Protocol
+
+Compare the saved Gate 5 flow x-prediction checkpoints with S (random switching) and R (short self-rollout) at seeds 1, 2, and 3. Each comparator starts from the seed-matched flow initialization and uses the same 16,000 simulated 40-frame paths, displacement normalization, batch size 384, x-prediction MSE, AdamW, learning-rate schedule, and 10,000 optimizer updates as the saved baseline. Each update has one supervised next frame. The extra sampling passes for S and R increase forward-pass compute.
+
+- **S:** Independently per batch, with probability 0.5, sample one frame from the two preceding true frames and substitute it for the latest frame of the supervised context. Use the two true frames of the supervised context on the other batches.
+- **R:** On half the batches in expectation, draw a depth uniformly from 2, 3, and 4 and advance that many times from a true two-frame prefix. Use the last two generated frames as context for the loss. Use the true two-frame context on the other batches.
+- Generate training contexts with the same three-step flow Euler sampler for S and R, with independent noise per generated frame and stop-gradient through all generated frames. Supervise the subsequent true position from the same path and time. In the flow's displacement coordinates, subtract the latest conditioning position from that target before normalizing. On a generated batch, keep the baseline's sampled target offset if it has enough preceding frames and resample it uniformly from eligible offsets otherwise.
+
+Use the Gate 6/7 held-out protocol with 1,024 paths and 16 ensemble members per seed. Within each seed, the paths, starting offsets, and Gaussian arrays are shared across arms and K. Run plain flow Euler sampling with K=3 and K=64. Feed back the raw sampled positions. Measure the fraction of displacements below 0.02 at h8, h16, and h24, the h24 signed mean speed deficit relative to the realized simulator mean, and empirical coordinate CRPS at h24. The Gate 7 one-step metric is the fraction of draws below 0.02 from true starting contexts with incoming speed in [0.02, 0.05] and wall clearance above 0.05 + 10⁻⁶. Its first-step noise also starts the rollout.
+
+Report the mean and sample standard deviation over seeds. Assess each K separately. Count a joint improvement when the seed-mean absolute h24 tail error relative to the simulator, absolute speed deficit, and CRPS are all lower than the baseline. Examine paired differences at every seed and report the earlier horizons and true-context inflow alongside the joint comparison.
+
+## Training
+
+Each seed completed 10,000 updates. Depth zero is teacher forcing. Jobs ran on CPU with one OpenMP and one PyTorch thread per process. The displacement scale matched the corresponding saved baseline exactly for each seed.
+
+| Arm | Seed | Depth 0 | Depth 1 | Depth 2 | Depth 3 | Depth 4 | Seconds | Checkpoint in `ckpt/` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| S | 1 | 5028 | 4972 | 0 | 0 | 0 | 89.5 | `gate8-s-seed1.pt` |
+| S | 2 | 4973 | 5027 | 0 | 0 | 0 | 91.0 | `gate8-s-seed2.pt` |
+| S | 3 | 4998 | 5002 | 0 | 0 | 0 | 89.6 | `gate8-s-seed3.pt` |
+| R | 1 | 4951 | 0 | 1704 | 1646 | 1699 | 145.8 | `gate8-r-seed1.pt` |
+| R | 2 | 5052 | 0 | 1642 | 1579 | 1727 | 125.2 | `gate8-r-seed2.pt` |
+| R | 3 | 4978 | 0 | 1716 | 1670 | 1636 | 138.9 | `gate8-r-seed3.pt` |
+
+A constant-endpoint check verified frame indexing and generated-context shifts at depths 0–4 and stop-gradient at the generated depths.
+
+## Outcome
+
+**S beat the saved flow on the joint h24 criterion at K=3. Neither comparator beat it at K=64. R missed the criterion at both K values.**
+
+- At K=3, S lowered the h24 slow-tail fraction from 48.52% to 12.79%, the mean absolute speed deficit from 42.38% to 6.25%, and CRPS from 0.14353 to 0.14160. All three improvements held on every seed. True-context slow-bin inflow increased from 2.50% to 5.13%. R lowered the h24 tail to 11.47%, with a 49.26% mean speed overshoot and worse CRPS on all three seeds.
+- At K=64, S and R lowered the h24 slow-tail fraction on every seed, to means of 3.80% and 1.08% versus 22.23% for flow. Both increased the absolute speed deficit, CRPS, and true-context slow-bin inflow on all three seeds. R seed 3 reached a mean h24 displacement of approximately 8.89 × 10¹¹ versus 0.03456 for the simulator. The reported moments include the extreme rollouts. In these runs a small slow tail coexisted with severe speed overshoot.
+- The comparison matches optimizer updates and training data. The generated-context passes add training compute. Both comparators use K=3 for training-time context generation, so the K=64 result measures how those same trained checkpoints behave with a finer inference sampler.
+
+## Held-out results
+
+All entries are mean ± sample SD over the three seeds. Each seed contributes 32,768 member-ball displacements per rollout horizon. CRPS is in position coordinate units. The deficit is signed, with positive values indicating slower motion.
+
+| Euler steps | Arm | h8 tail (%) | h16 tail (%) | h24 tail (%) | h24 speed deficit (%) | h24 coordinate CRPS | One-step inflow (%) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | flow | 20.37 ± 1.01 | 35.06 ± 1.26 | 48.52 ± 1.75 | 42.38 ± 1.85 | 0.14353 ± 0.00238 | 2.50 ± 0.21 |
+| 3 | S | 11.76 ± 0.78 | 12.75 ± 0.78 | 12.79 ± 0.72 | 4.92 ± 6.03 | 0.14160 ± 0.00138 | 5.13 ± 0.25 |
+| 3 | R | 11.52 ± 0.61 | 11.49 ± 0.84 | 11.47 ± 0.71 | -49.26 ± 1.75 | 0.18244 ± 0.00270 | 10.26 ± 0.90 |
+| 64 | flow | 12.43 ± 1.01 | 18.00 ± 1.77 | 22.23 ± 2.27 | 10.06 ± 5.10 | 0.13272 ± 0.00172 | 1.40 ± 0.26 |
+| 64 | S | 5.75 ± 0.13 | 4.57 ± 0.33 | 3.80 ± 0.30 | -1.2579e+04 ± 2.1140e+04 | 0.49221 ± 0.56582 | 3.96 ± 0.35 |
+| 64 | R | 2.25 ± 0.15 | 1.41 ± 0.26 | 1.08 ± 0.41 | -8.5697e+14 ± 1.4843e+15 | 1.9657e+10 ± 3.4046e+10 | 3.55 ± 0.30 |
+
+The simulator tail was 1.58 ± 0.24% at h8, 1.20 ± 0.24% at h16, and 1.73 ± 0.07% at h24. Its h24 mean speed was 0.03447 ± 0.00011. None of the 4,822 eligible simulator successors entered the slow bin.
+
+### Paired differences from the saved flow
+
+Each cell is the mean ± sample SD of the paired difference across seeds. Differences between percentages are in percentage points. A large negative signed deficit corresponds to speed overshoot.
+
+| Euler steps | Arm | h8 tail (pp) | h16 tail (pp) | h24 tail (pp) | h24 speed deficit (pp) | h24 coordinate CRPS | One-step inflow (pp) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | S | -8.60 ± 0.25 | -22.31 ± 0.49 | -35.74 ± 1.12 | -37.46 ± 6.01 | -0.00193 ± 0.00160 | 2.64 ± 0.43 |
+| 3 | R | -8.85 ± 0.87 | -23.57 ± 1.59 | -37.05 ± 1.94 | -91.64 ± 2.63 | 0.03891 ± 0.00467 | 7.77 ± 1.11 |
+| 64 | S | -6.67 ± 0.92 | -13.43 ± 1.55 | -18.43 ± 2.07 | -1.2589e+04 ± 2.1135e+04 | 0.35949 ± 0.56712 | 2.55 ± 0.41 |
+| 64 | R | -10.18 ± 0.90 | -16.59 ± 1.54 | -21.15 ± 1.92 | -8.5697e+14 ± 1.4843e+15 | 1.9657e+10 ± 3.4046e+10 | 2.15 ± 0.08 |
+
+### Per-seed measurements
+
+| Euler steps | Arm | Seed | h8 tail (%) | h16 tail (%) | h24 tail (%) | h24 speed deficit (%) | h24 coordinate CRPS | One-step inflow (%) | Slow draws / eligible draws |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | flow | 1 | 21.38 | 36.13 | 50.12 | 44.46 | 0.14626 | 2.46 | 642 / 26128 |
+| 3 | flow | 2 | 19.36 | 33.68 | 46.64 | 40.91 | 0.14244 | 2.31 | 590 / 25536 |
+| 3 | flow | 3 | 20.36 | 35.36 | 48.82 | 41.77 | 0.14189 | 2.72 | 694 / 25488 |
+| 3 | S | 1 | 12.60 | 13.47 | 13.58 | 7.64 | 0.14269 | 5.36 | 1401 / 26128 |
+| 3 | S | 2 | 11.05 | 11.93 | 12.18 | 9.11 | 0.14208 | 5.17 | 1320 / 25536 |
+| 3 | S | 3 | 11.65 | 12.85 | 12.59 | -2.00 | 0.14004 | 4.87 | 1240 / 25488 |
+| 3 | R | 1 | 12.14 | 12.05 | 11.94 | -48.92 | 0.18004 | 10.65 | 2783 / 26128 |
+| 3 | R | 2 | 11.52 | 11.89 | 11.83 | -47.71 | 0.18537 | 10.91 | 2785 / 25536 |
+| 3 | R | 3 | 10.91 | 10.53 | 10.65 | -51.15 | 0.18191 | 9.23 | 2353 / 25488 |
+| 64 | flow | 1 | 12.91 | 19.26 | 23.51 | 14.18 | 0.13459 | 1.17 | 306 / 26128 |
+| 64 | flow | 2 | 13.11 | 18.76 | 23.58 | 11.64 | 0.13237 | 1.35 | 344 / 25536 |
+| 64 | flow | 3 | 11.27 | 15.98 | 19.61 | 4.36 | 0.13119 | 1.69 | 431 / 25488 |
+| 64 | S | 1 | 5.90 | 4.53 | 3.72 | -587.43 | 0.17902 | 3.65 | 953 / 26128 |
+| 64 | S | 2 | 5.73 | 4.92 | 4.13 | -161.50 | 0.15222 | 4.34 | 1109 / 25536 |
+| 64 | S | 3 | 5.64 | 4.26 | 3.56 | -3.6989e+04 | 1.14538 | 3.88 | 989 / 25488 |
+| 64 | R | 1 | 2.41 | 1.68 | 1.48 | -1.8999e+08 | 5.5987e+03 | 3.34 | 873 / 26128 |
+| 64 | R | 2 | 2.23 | 1.38 | 1.10 | -1.3403e+05 | 8.55347 | 3.41 | 871 / 25536 |
+| 64 | R | 3 | 2.10 | 1.17 | 0.66 | -2.5709e+15 | 5.8970e+10 | 3.90 | 994 / 25488 |
+
+### Verification
+
+The K=64 saved-flow results reproduce Gate 6's per-seed h24 deficits and CRPS and its pooled slow tails to reported precision. The same runs reproduce Gate 7's 1,081 slow draws out of 77,152 eligible model draws. All arms and K values reproduce the same simulator summaries within each seed. The baseline checkpoint hashes match their pre-run values.
+
+
+## Reproduction
+
+From the repository root, with `venv/bin/python` and the three Gate 5 checkpoints available, run the training jobs in an output workspace where the six Gate 8 checkpoint names are free. Run the two evaluation settings against the resulting checkpoints and the saved flow. Each invocation emits JSON lines to standard output. All measured training and evaluation invocations in this run finished within 159 seconds.
+
+```bash
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+
+for arm in S R; do
+  for seed in 1 2 3; do
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --train "$arm" --seed "$seed" &
+  done
+done
+wait
+
+for k in 3 64; do
+  for arm in flow S R; do
+    for seed in 1 2 3; do
+      timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate "$arm" --seed "$seed" --k "$k" &
+    done
+  done
+  wait
+done
+```
+
+ exited 1 in 0ms:
+# Brief 6 · Speed drift in free rollouts
+
+## Design
+
+CPU inference uses the three saved Gate 5 flow checkpoints at K=64. Each seed uses the same 1,024 simulator paths, 16 members, starting offsets and Gaussian stream as Gate 5. Each speed is the Euclidean distance between consecutive positions. The flow feeds back its raw positions, and the simulator clips at walls. The simulator assigns physical speeds in [0.02, 0.05]. Clipping can also put a realized simulator displacement below 0.02, so the observed simulator tail provides the baseline for that threshold.
+
+The first check compares the independently measured h24 deficit against a reconstruction from all 24 steps. For each step and bin, multiply mean outgoing minus incoming speed by that bin's share of all rollout ball contexts. Add the weighted increments to the starting mean speed, which is shared by simulator and rollout. Subtract the reconstructed h24 speed from the realized h24 simulator mean, then divide by that simulator mean. Positive contributions to the deficit correspond to slowing. The simulator's own change from the shared starting speed is included in the accounting.
+
+## Known-answer check
+
+| Seed | Starting speed | True h24 speed | Measured h24 speed | Reconstructed h24 speed | Measured deficit | Reconstructed deficit | Gap (pp) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0.03431088 | 0.03435533 | 0.02948228 | 0.02948228 | 14.1842% | 14.1842% | 1.14e-7 |
+| 2 | 0.03456794 | 0.03449513 | 0.03047954 | 0.03047954 | 11.6410% | 11.6410% | 2.16e-7 |
+| 3 | 0.03455640 | 0.03456267 | 0.03305403 | 0.03305403 | 4.3649% | 4.3649% | 7.46e-8 |
+| pooled | 0.03447841 | 0.03447104 | 0.03100528 | 0.03100528 | 10.0541% | 10.0541% | 1.35e-7 |
+
+The pooled reconstruction agrees with the directly measured h24 deficit and reproduces Gate 5's 10.05% deficit to the reported precision. The mean rollouts lost 10.075 pp relative to their starting speed when expressed in units of the h24 simulator mean. The simulator's own change contributed -0.021 pp. Each seed passed the 1 pp closure tolerance.
+
+## Speed distributions
+
+Each horizon pools 98,304 member-ball displacements and 6,144 realized simulator-ball displacements across the three seeds.
+
+| Horizon | Source | P1 | P5 | P25 | P50 | P75 | P95 | P99 | Below 0.02 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | rollout | 0.01441 | 0.02055 | 0.02697 | 0.03449 | 0.04203 | 0.04861 | 0.05005 | 3.31% |
+| 1 | true | 0.01504 | 0.02094 | 0.02697 | 0.03446 | 0.04201 | 0.04837 | 0.04973 | 1.84% |
+| 8 | rollout | 0.00597 | 0.01597 | 0.02562 | 0.03394 | 0.04176 | 0.05022 | 0.05745 | 12.43% |
+| 8 | true | 0.01673 | 0.02104 | 0.02692 | 0.03444 | 0.04206 | 0.04831 | 0.04973 | 1.58% |
+| 16 | rollout | 0.00148 | 0.00767 | 0.02398 | 0.03339 | 0.04159 | 0.05226 | 0.06310 | 18.00% |
+| 16 | true | 0.01748 | 0.02110 | 0.02710 | 0.03456 | 0.04211 | 0.04833 | 0.04971 | 1.20% |
+| 24 | rollout | 0.00067 | 0.00230 | 0.02194 | 0.03276 | 0.04120 | 0.05304 | 0.06535 | 22.23% |
+| 24 | true | 0.01602 | 0.02095 | 0.02701 | 0.03460 | 0.04214 | 0.04833 | 0.04973 | 1.73% |
+
+## Unmatched drift by incoming speed
+
+Each step uses all 98,304 ball contexts, with one context per ensemble member and ball. The last column in the summary is the sum of each bin's weighted contribution over all 24 steps. Conditional drift is in units of 10⁻⁴ speed. Weighted contributions are in percentage points of the pooled true h24 speed.
+
+| Incoming speed | Contexts | Share | Mean drift (×10⁻⁴) | Contribution (pp) |
+| --- | --- | --- | --- | --- |
+| <.02 | 330,847 | 14.02% | +17.437 | -17.024 |
+| [.02,.03) | 579,729 | 24.57% | -1.258 | +2.152 |
+| [.03,.04) | 737,692 | 31.27% | -3.255 | +7.087 |
+| [.04,.05] | 575,613 | 24.40% | -7.806 | +13.260 |
+| >.05 | 135,415 | 5.74% | -11.512 | +4.600 |
+
+Each cell below gives the context count, conditional mean drift (×10⁻⁴), and weighted deficit contribution (pp). Rows group contexts by the speed entering the indicated forecast step.
+
+| Step | <.02 | [.02,.03) | [.03,.04) | [.04,.05] | >.05 | Total (pp) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1,408 / +196.91 / -0.818 | 32,688 / -0.30 / +0.029 | 32,640 / -2.53 / +0.243 | 31,568 / -8.02 / +0.748 | 0 / — / 0.000 | +0.201 |
+| 2 | 3,253 / +57.05 / -0.548 | 30,920 / -2.62 / +0.239 | 32,917 / -2.96 / +0.287 | 30,029 / -6.89 / +0.610 | 1,185 / -5.88 / +0.021 | +0.609 |
+| 3 | 5,219 / +60.65 / -0.934 | 29,430 / -1.73 / +0.150 | 32,666 / -3.54 / +0.341 | 28,905 / -6.83 / +0.582 | 2,084 / -11.60 / +0.071 | +0.211 |
+| 4 | 6,874 / +48.84 / -0.991 | 28,188 / -2.73 / +0.227 | 32,347 / -3.65 / +0.348 | 28,207 / -8.86 / +0.737 | 2,688 / -11.88 / +0.094 | +0.416 |
+| 5 | 8,389 / +36.92 / -0.914 | 27,250 / -1.31 / +0.106 | 32,157 / -3.42 / +0.325 | 27,227 / -7.36 / +0.591 | 3,281 / -3.37 / +0.033 | +0.140 |
+| 6 | 9,477 / +29.24 / -0.818 | 26,321 / -2.31 / +0.179 | 31,970 / -4.00 / +0.377 | 26,660 / -7.83 / +0.616 | 3,876 / -7.75 / +0.089 | +0.443 |
+| 7 | 10,702 / +27.32 / -0.863 | 25,591 / -0.95 / +0.072 | 31,589 / -3.29 / +0.307 | 25,944 / -7.85 / +0.601 | 4,478 / -7.87 / +0.104 | +0.221 |
+| 8 | 11,566 / +24.62 / -0.840 | 24,928 / -0.37 / +0.027 | 31,528 / -3.52 / +0.328 | 25,318 / -9.60 / +0.717 | 4,964 / -8.33 / +0.122 | +0.354 |
+| 9 | 12,217 / +18.25 / -0.658 | 24,869 / -0.33 / +0.024 | 31,217 / -3.44 / +0.317 | 24,707 / -7.17 / +0.523 | 5,294 / -6.66 / +0.104 | +0.309 |
+| 10 | 13,048 / +18.10 / -0.697 | 24,228 / -0.88 / +0.063 | 31,081 / -3.14 / +0.288 | 24,214 / -8.30 / +0.593 | 5,733 / -8.11 / +0.137 | +0.384 |
+| 11 | 13,711 / +15.81 / -0.640 | 23,829 / -1.50 / +0.106 | 31,058 / -3.22 / +0.295 | 23,506 / -8.17 / +0.566 | 6,200 / -9.92 / +0.181 | +0.509 |
+| 12 | 14,618 / +16.59 / -0.715 | 23,359 / -1.60 / +0.111 | 30,835 / -3.79 / +0.345 | 23,035 / -8.33 / +0.566 | 6,457 / -11.39 / +0.217 | +0.523 |
+| 13 | 15,393 / +17.04 / -0.774 | 23,107 / -0.43 / +0.029 | 30,477 / -2.84 / +0.255 | 22,557 / -8.14 / +0.542 | 6,770 / -9.61 / +0.192 | +0.244 |
+| 14 | 15,846 / +13.21 / -0.618 | 22,693 / -1.10 / +0.074 | 30,396 / -3.35 / +0.301 | 22,296 / -7.02 / +0.462 | 7,073 / -11.78 / +0.246 | +0.465 |
+| 15 | 16,513 / +14.30 / -0.697 | 22,326 / -1.19 / +0.078 | 30,104 / -4.06 / +0.360 | 22,163 / -7.20 / +0.471 | 7,198 / -11.37 / +0.242 | +0.454 |
+| 16 | 17,082 / +12.65 / -0.638 | 22,066 / -1.76 / +0.115 | 29,778 / -3.21 / +0.282 | 22,033 / -7.81 / +0.508 | 7,345 / -12.86 / +0.279 | +0.546 |
+| 17 | 17,694 / +12.70 / -0.663 | 21,771 / -0.61 / +0.039 | 29,729 / -3.15 / +0.276 | 21,704 / -9.40 / +0.602 | 7,406 / -14.50 / +0.317 | +0.571 |
+| 18 | 18,234 / +11.86 / -0.638 | 21,560 / -1.75 / +0.111 | 29,681 / -3.06 / +0.268 | 21,407 / -6.82 / +0.431 | 7,422 / -12.10 / +0.265 | +0.437 |
+| 19 | 18,694 / +10.74 / -0.592 | 21,293 / -1.03 / +0.065 | 29,495 / -3.23 / +0.281 | 21,299 / -8.22 / +0.516 | 7,523 / -13.20 / +0.293 | +0.562 |
+| 20 | 19,208 / +10.89 / -0.617 | 21,178 / -0.94 / +0.059 | 29,385 / -2.73 / +0.237 | 20,961 / -8.22 / +0.508 | 7,572 / -13.94 / +0.311 | +0.498 |
+| 21 | 19,676 / +10.83 / -0.629 | 20,920 / -0.92 / +0.057 | 29,341 / -2.33 / +0.201 | 20,713 / -7.39 / +0.452 | 7,654 / -14.82 / +0.335 | +0.416 |
+| 22 | 20,202 / +9.57 / -0.570 | 20,566 / -1.36 / +0.083 | 29,279 / -3.06 / +0.264 | 20,591 / -7.28 / +0.442 | 7,666 / -13.64 / +0.309 | +0.527 |
+| 23 | 20,678 / +10.32 / -0.630 | 20,397 / -0.95 / +0.057 | 29,129 / -3.38 / +0.290 | 20,347 / -6.98 / +0.419 | 7,753 / -13.90 / +0.318 | +0.455 |
+| 24 | 21,145 / +8.37 / -0.522 | 20,251 / -0.92 / +0.055 | 28,893 / -3.17 / +0.270 | 20,222 / -7.63 / +0.455 | 7,793 / -13.97 / +0.321 | +0.579 |
+
+## Rule A · The slow tail carries most of the deficit
+
+The next-step drift depends strongly on incoming speed. Contexts below 0.02 gained speed on average and offset 17.02 pp of loss over the rollout. Contexts above 0.05 lost speed and added 4.60 pp of deficit. The three in-range bins added 22.50 pp of deficit, with most of that loss in the fastest in-range bin.
+
+At h24, 22.23% of rollout displacements were below 0.02, compared with 1.73% in the simulator. The rollout's fifth percentile fell from 0.02055 at h1 to 0.00230 at h24, and its 95th percentile rose above the simulator's. Flooring both distributions at 0.02 for the accounting comparison assigns 6.87 of the 10.05 pp deficit (68.3%) to excess shortfall below 0.02, leaving 3.19 pp in the floored means. This is a decomposition of the final distributions. The negative weighted contribution from already-slow inputs shows that the lower tail grew despite average speed recovery within that incoming bin. The persistent growth of the slow tail meets Rule A and supports exposure via drift below the simulator’s physical speed range.
+
+## Three-step sampler comparison
+
+JEDI specifies Euler sampling with three steps and S_churn = 1 for stochastic experiments. The authors built their implementation on DIAMOND, so this run uses DIAMOND’s public Atari sampler for the numerical details absent from the paper. It starts from unit Gaussian noise, uses a Karras noise ladder with σ_max = 5, σ_min = 0.002 and ρ = 7, and adds noise at every step with S_noise = 1 and γ = S_churn / 3. It calls the denoiser at nominal σ and takes the Euler step starting from the increased σ̂. The flow adapter maps the additive-noise input x to x/(1 + σ) and evaluates the saved flow at τ = 1/(1 + σ). The two K=3 arms share their starting Gaussian noise and differ only in churn. The K=64 reference uses the original flow sampler. [JEDI Appendix B and Table 3](https://arxiv.org/html/2605.13013#A2), [DIAMOND sampler](https://github.com/eloialonso/diamond/blob/main/src/models/diffusion/diffusion_sampler.py), [DIAMOND Atari settings](https://github.com/eloialonso/diamond/blob/main/config/trainer.yaml#L66-L76)
+
+CRPS is the empirical ensemble CRPS for h24 positions, averaged over both coordinates, balls, and paths. The speed is the mean Euclidean displacement from h23 to h24.
+
+| Sampler | Seed | h24 speed | h24 speed deficit | h24 coordinate CRPS |
+|---|---:|---:|---:|---:|
+| K=64 flow Euler | 1 | 0.029482 | 14.18% | 0.134589 |
+| K=64 flow Euler | 2 | 0.030480 | 11.64% | 0.132373 |
+| K=64 flow Euler | 3 | 0.033054 | 4.36% | 0.131191 |
+| K=64 flow Euler | Pooled | 0.031005 | 10.05% | 0.132718 |
+| K=3 Euler, churn 0 | 1 | 0.021276 | 38.07% | 0.195192 |
+| K=3 Euler, churn 0 | 2 | 0.025426 | 26.29% | 0.188106 |
+| K=3 Euler, churn 0 | 3 | 0.022726 | 34.25% | 0.197023 |
+| K=3 Euler, churn 0 | Pooled | 0.023143 | 32.86% | 0.193440 |
+| K=3 Euler, churn 1 | 1 | 0.017971 | 47.69% | 0.163904 |
+| K=3 Euler, churn 1 | 2 | 0.022941 | 33.49% | 0.150930 |
+| K=3 Euler, churn 1 | 3 | 0.020752 | 39.96% | 0.161604 |
+| K=3 Euler, churn 1 | Pooled | 0.020555 | 40.37% | 0.158813 |
+
+Churn lowered h24 coordinate CRPS by 17.9% and increased the speed deficit by 7.51 pp versus the same three-step sampler with churn set to zero. Both changes had the same sign on all three checkpoints. K=64 had the lowest speed deficit and coordinate CRPS of the three arms. The churn comparison uses DIAMOND's public sampler details for settings beyond those reported by JEDI.
+
+## Reproduce
+
+```sh
+env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= \
+  timeout 570s venv/bin/python -u src/codex_gate6.py
+env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= \
+  timeout 570s venv/bin/python -u src/codex_gate6.py --jedi
+```
+31:def jedi_sample(model, context, noise, churn, generator):
+35:    gamma = min(churn / 3, math.sqrt(2) - 1)
+45:        tau = x.new_full((len(x),), 1 / (1 + sigma))
+46:        endpoint = model(x / (1 + sigma), tau, condition)
+52:def rollout(seed, steps, churn=None):
+67:    churn_rng = torch.Generator().manual_seed(seed + 6000)
+72:        if churn is None:
+75:            delta = torch.cat([jedi_sample(model, c, z, churn, churn_rng)
+95:    measured_deficit = 100 * (1 - measured / reference)
+96:    reconstructed_deficit = 100 * (1 - predicted / reference)
+97:    emit("accounting", seed, measured=measured_deficit, reconstructed=reconstructed_deficit,
+98:         closure_pp=abs(measured_deficit - reconstructed_deficit),
+102:    if abs(measured_deficit - reconstructed_deficit) > 1:
+103:        raise SystemExit("Rule C: speed accounting missed the measured deficit by more than 1 pp.")
+138:        def __call__(self, x, tau, condition):
+139:            calls.append(tau[0].item())
+142:    for churn in (0, 1):
+145:        result = jedi_sample(ConstantDenoiser(), None, noise, churn, torch.Generator().manual_seed(7))
+158:            for churn in (0, 1):
+159:                _, _, score = rollout(seed, 3, churn)
+160:                emit("h24", seed, steps=3, churn=churn, **score)
+-rw-rw-r-- 1 paprika paprika  1434 Dec  7 00:11 docs/codex/BRIEF11.md
+-rw-rw-r-- 1 paprika paprika     0 Dec  7 00:11 docs/codex/final_message11.txt
+-rw-rw-r-- 1 paprika paprika 69169 Dec  7 00:11 docs/codex/run11.log
+src/codex_gate6.py
+src/codex_gate5.py
+src/codex_gate9.py
+src/codex_gate8.py
+src/codex_gate7.py
+src/codex_gate3.py
+16
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       2.4Gi       3.1Gi        15Mi        10Gi        13Gi
+Swap:          487Mi       1.0Mi       486Mi
+lrwxrwxrwx 1 paprika paprika  7 Dec  6 20:00 venv/bin/python -> python3
+lrwxrwxrwx 1 paprika paprika 16 Dec  6 20:00 venv/bin/python3 -> /usr/bin/python3
+lrwxrwxrwx 1 paprika paprika  7 Dec  6 20:00 venv/bin/python3.12 -> python3
+
+exec
+/usr/bin/zsh -lc "sed -n '1,103p' src/codex_gate6.py; sed -n '1,140p' src/codex_gate5.py; rg -n -A17 '"'^def sample|''^class Flow'"' src/codex_stoch.py; rg -n '33.42%' README.md; rg '\"event\": \"(trained|evaluated|h24)\"' docs/codex/run{6,8}.log | cut -c1-325 | tail -36; tail -15 docs/codex/run11.log; venv/bin/python -B -c 'import torch,numpy; print(torch.__version__, numpy.__version__)'" in /home/paprika/jepresearch
+ succeeded in 1275ms:
+"""Brief 6 inference on the saved plain-flow checkpoints."""
+
+import argparse
+import math
+
+import numpy as np
+import torch
+
+from codex_gate5 import CASES, MEMBERS, Flow, checkpoint, draws, emit, load_checkpoint
+from codex_stoch import TRAIN_FRAMES, sim, windows
+from codex_stoch_rollout import crps
+
+
+HORIZONS = (1, 8, 16, 24)
+SEEDS = (1, 2, 3)
+BIN_LABELS = ("<.02", "[.02,.03)", "[.03,.04)", "[.04,.05]", ">.05")
+CUTOFF = 0.02
+
+
+def bin_drift(incoming, outgoing):
+    cutoffs = incoming.new_tensor([CUTOFF, .03, .04, .05])
+    # Include both physical support endpoints in the in-support bins.
+    bins = torch.bucketize(incoming, cutoffs[:3], right=True) + (incoming > cutoffs[3])
+    count = torch.bincount(bins, minlength=len(BIN_LABELS))
+    delta = outgoing.double() - incoming
+    total = torch.bincount(bins, weights=delta, minlength=len(BIN_LABELS))
+    assert int(count.sum()) == incoming.numel()
+    return count, total
+
+
+def jedi_sample(model, context, noise, churn, generator):
+    """DIAMOND's three-step Euler sampler with a flow x-prediction adapter."""
+    high, low = 5.0 ** (1 / 7), 0.002 ** (1 / 7)
+    sigmas = (5.0, ((high + low) / 2) ** 7, 0.002, 0.0)
+    gamma = min(churn / 3, math.sqrt(2) - 1)
+    condition = model.condition(context)
+    x = noise
+    for sigma, next_sigma in zip(sigmas, sigmas[1:]):
+        sigma_hat = sigma * (1 + gamma)
+        if gamma:
+            epsilon = torch.randn(x.shape, dtype=x.dtype, generator=generator)
+            x = x + math.sqrt(sigma_hat ** 2 - sigma ** 2) * epsilon
+        # DIAMOND calls the denoiser at nominal sigma and steps from sigma_hat.
+        # Flow trains on z = (target + sigma * epsilon) / (1 + sigma).
+        tau = x.new_full((len(x),), 1 / (1 + sigma))
+        endpoint = model(x / (1 + sigma), tau, condition)
+        x = x + ((next_sigma - sigma_hat) / sigma_hat) * (x - endpoint)
+    return x * model.scale
+
+
+@torch.inference_mode()
+def rollout(seed, steps, churn=None):
+    saved = load_checkpoint(checkpoint(seed))
+    assert (saved["gate1"]["seed"] if "gate1" in saved else saved["seed"]) == seed
+    model = Flow(saved["model"]["scale"])
+    model.load_state_dict(saved["model"])
+    model.eval()
+
+    horizon = HORIZONS[-1]
+    rng = np.random.default_rng(seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + horizon, rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - 2, CASES)
+    truth = torch.from_numpy(windows(paths, offsets, horizon + 2))
+    true_speed = truth.diff(dim=1).norm(dim=-1).transpose(0, 1).flatten(1)
+    context = truth[:, :2].repeat_interleave(MEMBERS, dim=0)
+    noise_rng = torch.Generator().manual_seed(seed + 5000)
+    churn_rng = torch.Generator().manual_seed(seed + 6000)
+    speed = [(context[:, 1] - context[:, 0]).norm(dim=-1).flatten()]
+    for _ in range(horizon):
+        previous = context[:, 1]
+        noise = torch.randn(previous.shape, generator=noise_rng)
+        if churn is None:
+            delta = draws(model, context, noise, steps)
+        else:
+            delta = torch.cat([jedi_sample(model, c, z, churn, churn_rng)
+                               for c, z in zip(context.split(2048), noise.split(2048))])
+        position = previous + delta
+        speed.append((position - previous).norm(dim=-1).flatten())
+        context = torch.stack((previous, position), dim=1)
+
+    ensemble = position.reshape(CASES, MEMBERS, *position.shape[1:])
+    final_speed = (ensemble - previous.reshape_as(ensemble)).norm(dim=-1)
+    score = dict(speed=final_speed.mean(1).double().mean().item(),
+                 true_speed=true_speed[-1].double().mean().item(),
+                 crps=crps(ensemble, truth[:, -1]).item())
+    return torch.stack(speed), true_speed, score
+
+
+def accounting(speed, true_speed, measured, seed):
+    counts, totals = map(torch.stack, zip(*(bin_drift(a, b) for a, b in zip(speed, speed[1:]))))
+    reference = true_speed[-1].double().mean().item()
+    shared_start = true_speed[0].double().mean().item()
+    assert abs(speed[0].double().mean().item() - shared_start) < 1e-10
+    predicted = shared_start + totals.sum().item() / speed.shape[1]
+    measured_deficit = 100 * (1 - measured / reference)
+    reconstructed_deficit = 100 * (1 - predicted / reference)
+    emit("accounting", seed, measured=measured_deficit, reconstructed=reconstructed_deficit,
+         closure_pp=abs(measured_deficit - reconstructed_deficit),
+         simulator_drift_pp=100 * (reference - shared_start) / reference,
+         start=shared_start, measured_speed=measured, reconstructed_speed=predicted,
+         true_speed=reference)
+    if abs(measured_deficit - reconstructed_deficit) > 1:
+        raise SystemExit("Rule C: speed accounting missed the measured deficit by more than 1 pp.")
+"""Brief 5 analysis of wall contact and exposure at K=64 and K=4."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import numpy as np
+import torch
+
+from codex_stoch import (
+    Flow, HIGH, LOW, NB, TRAIN_FRAMES, oracle_moments, oracle_trace, sample, sim, train, windows,
+)
+from codex_stoch_rollout import CASES, MEMBERS
+
+
+CHECKPOINTS = Path(__file__).resolve().parents[1] / "ckpt"
+VALIDATED = Path("/tmp/jepresearch-brief3-gate1.pt")
+
+
+def checkpoint(seed):
+    return CHECKPOINTS / f"gate5-flow-seed{seed}.pt"
+
+
+def load_checkpoint(path):
+    return torch.load(path, map_location="cpu", weights_only=True)
+
+
+def save_checkpoint(path, write):
+    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        temp = Path(file.name)
+        try:
+            write(file)
+            file.close()
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def prepare(seed):
+    CHECKPOINTS.mkdir(exist_ok=True)
+    seed_one = checkpoint(1)
+    if not seed_one.exists():
+        source = load_checkpoint(VALIDATED)
+        assert source["gate1"]["seed"] == 1 and source["gate1"]["passed"]
+        save_checkpoint(seed_one, lambda file: file.write(VALIDATED.read_bytes()))
+    path = checkpoint(seed)
+    if path.exists():
+        return
+    updates = load_checkpoint(seed_one)["steps"]
+    model = train(seed, updates)
+    saved = dict(model=model.state_dict(), seed=seed, steps=updates)
+    save_checkpoint(path, lambda file: torch.save(saved, file))
+    print(f"Saved {path} after {updates} updates", flush=True)
+
+
+HORIZONS = (16, 24)
+PROBES = (1, 8, 15, 23)
+WALL_EPS = 1e-6
+SPEED_CALIPER = 0.001
+WALL_CALIPER = 0.005
+MAX_TRUE_SPEED = 0.05
+
+
+def clearance(position):
+    return torch.minimum(position - LOW, HIGH - position).amin(dim=-1)
+
+
+def speed_stats(model_speed, true_speed, mask):
+    model_speed, true_speed = model_speed[mask], true_speed[mask]
+    return dict(n=model_speed.numel(), model_sum=model_speed.double().sum().item(),
+                true_sum=true_speed.double().sum().item())
+
+
+def emit(stage, seed, **results):
+    print(json.dumps(dict(stage=stage, seed=seed, **results), allow_nan=False), flush=True)
+
+
+def draws(model, contexts, noise, steps):
+    if len(contexts) == 0:
+        return torch.empty_like(noise)
+    return torch.cat([sample(model, c, z, steps)
+                      for c, z in zip(contexts.split(2048), noise.split(2048))])
+
+
+def oracle_speed(context, drift, speed):
+    position = context[:, 1].numpy().astype(np.float64)
+    previous = position - context[:, 0].numpy()
+    means = [oracle_moments(position[s], drift[s], speed[s], previous[s])[2]
+             for s in (slice(i, i + 256) for i in range(0, len(position), 256))]
+    return torch.from_numpy(np.concatenate(means))
+
+
+def teacher_forced(seed, context, drift, speed, model_speed):
+    distance = clearance(context[:, 1])
+    post_clip = distance <= WALL_EPS
+    interior = distance > torch.from_numpy(speed) + WALL_EPS
+    expected = oracle_speed(context, drift, speed)
+    groups = {"interior": interior, "wall_adjacent": ~(interior | post_clip), "post_clip": post_clip}
+    emit("teacher", seed, groups={name: speed_stats(model_speed, expected, mask)
+                                  for name, mask in groups.items()})
+
+
+def match_controls(free_speed, free_wall, true_speed, true_wall):
+    free_values = torch.stack((free_speed, free_wall), dim=-1)
+    true_values = torch.stack((true_speed, true_wall), dim=-1)
+    tolerances = free_values.new_tensor([SPEED_CALIPER, WALL_CALIPER])
+    # Preserve boundary and guaranteed-interior status in addition to the calipers.
+    controls = []
+    for batch in free_values.split(512):
+        gaps = (batch[:, None, :] - true_values).abs() / tolerances
+        free_distance = batch[:, None, 1]
+        true_distance = true_values[:, 1]
+        same_region = ((free_distance <= WALL_EPS) == (true_distance <= WALL_EPS)) & (
+            (free_distance > MAX_TRUE_SPEED + WALL_EPS) == (true_distance > MAX_TRUE_SPEED + WALL_EPS)
+        )
+        valid = (gaps <= 1).all(dim=-1) & same_region & (free_distance >= -WALL_EPS)
+        cost = gaps.square().sum(dim=-1).masked_fill(~valid, torch.inf)
+        best_cost, best = cost.min(dim=-1)
+        controls.append(best.masked_fill(best_cost.isinf(), -1))
+    return torch.cat(controls)
+
+
+def exposure(model, seed, k, context, free_speed, noise, free_hit, true_context, drift, speed):
+    free_previous = (context[:, 1] - context[:, 0]).norm(dim=-1)
+    true_previous = (true_context[:, 1] - true_context[:, 0]).norm(dim=-1)
+    free_wall = clearance(context[:, 1])
+    true_wall = clearance(true_context[:, 1])
+    expected = oracle_speed(true_context, drift, speed)
+    no_hit_interior = ~free_hit & (free_wall > MAX_TRUE_SPEED + WALL_EPS)
+    pairs = []
+    for ball in range(NB):
+        controls = match_controls(free_previous[:, ball], free_wall[:, ball],
+                                  true_previous[:, ball], true_wall[:, ball])
+        queries = torch.where(controls >= 0)[0]
+        matched = controls[queries]
+        teacher_context = true_context[matched]
+        delta = draws(model, teacher_context, noise[queries], 64)
+        teacher = ((teacher_context[:, 1] + delta) - teacher_context[:, 1]).norm(dim=-1)[:, ball]
+        previous = free_previous[queries, ball]
+32:class Flow(nn.Module):
+33-    def __init__(self, scale):
+34-        super().__init__()
+35-        self.register_buffer("scale", scale)
+36-        self.net = nn.Sequential(
+37-            nn.Linear(13, 96), nn.SiLU(), nn.Linear(96, 96), nn.SiLU(),
+38-            nn.Linear(96, 96), nn.SiLU(), nn.Linear(96, 2),
+39-        )
+40-
+41-    def condition(self, context):
+42-        position = context[:, 1]
+43-        velocity = observed_velocity(context)
+44-        direction = velocity / self.scale
+45-        norm = direction.norm(dim=-1, keepdim=True)
+46-        fallback = direction.new_tensor([1.0, 0.0])
+47-        parallel = torch.where(norm > 1e-6, direction / norm.clamp_min(1e-6), fallback)
+48-        perpendicular = torch.stack((-parallel[..., 1], parallel[..., 0]), dim=-1)
+49-        rotation = torch.stack((parallel, perpendicular), dim=-1)
+--
+124:def sample(model, context, noise, steps, shortcut=False):
+125-    condition = model.condition(context)
+126-    z = noise
+127-    for i in range(steps):
+128-        tau = z.new_full((len(z),), i / steps)
+129-        endpoint = model(z, tau, condition, 1 / steps if shortcut else 0.0)
+130-        z = z + (endpoint - z) / (steps - i)
+131-    return z * model.scale
+132-
+133-
+134-def oracle_trace(n, frames, rng):
+135-    """Record the hidden speed and heading behind the unchanged simulator paths."""
+136-    position = rng.uniform(0.15, 0.85, (n, NB, 2))
+137-    angle = rng.uniform(0, 2 * np.pi, (n, NB))
+138-    speed = rng.uniform(0.02, 0.05, (n, NB))
+139-    positions = np.empty((n, frames, NB, 2), np.float32)
+140-    drift = np.empty_like(positions)
+141-    for t in range(frames):
+src/codex_gate9.py
+src/codex_gate8.py
+src/codex_gate7.py
+src/codex_gate3.py
+16
+cat: /sys/fs/cgroup/cpu.max: No such file or directory
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       2.4Gi       3.1Gi        15Mi        10Gi        13Gi
+Swap:          487Mi       1.0Mi       486Mi
+lrwxrwxrwx 1 paprika paprika  7 Dec  6 20:00 venv/bin/python -> python3
+lrwxrwxrwx 1 paprika paprika 16 Dec  6 20:00 venv/bin/python3 -> /usr/bin/python3
+lrwxrwxrwx 1 paprika paprika  7 Dec  6 20:00 venv/bin/python3.12 -> python3
+
+exec
+/usr/bin/zsh -lc "sed -n '1,103p' src/codex_gate6.py; sed -n '1,140p' src/codex_gate5.py; rg -n -A17 '"'^def sample|''^class Flow'"' src/codex_stoch.py; rg -n '33.42%' README.md; rg '\"event\": \"(trained|evaluated|h24)\"' docs/codex/run{6,8}.log | cut -c1-325 | tail -36; tail -15 docs/codex/run11.log; venv/bin/python -B -c 'import torch,numpy; print(torch.__version__, numpy.__version__)'" in /home/paprika/jepresearch
+2.15.0+cpu 2.5.4
+
+exec
+/usr/bin/zsh -lc "rg -n 'generate_context|codex_gate8|33.42|42%' src README.md; rg '\"stage\": \"(trained|evaluated|h24)\"' docs/codex/run{6,8}.log | cut -c1-420 | tail -45; ls -l src/codex_gate8.py docs/codex/gate11.md ckpt/*s16*" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+README.md:15:- Brief 8 (comparators): JEDI-style random switching cuts the K=3 h24 slow tail 48.5% -> 12.8% and speed deficit 42% -> 6% (3/3 seeds, CRPS slightly better), but overshoots at K=64; short self-rollout training is unstable at K=64. So switching is a real but sampler-step-specific remedy, not a general fix. No new method claimed.
+src/codex_gate8.py:38:def generate_context(model, prefix, depth, generator):
+src/codex_gate8.py:78:        context = generate_context(model, w[:, :2], depth, rollout_rng)
+docs/codex/run6.log:{"stage": "h24", "seed": 1, "steps": 64, "speed": 0.02948228310037848, "true_speed": 0.034355327419689274, "crps": 0.13458862900733948}
+docs/codex/run6.log:{"stage": "h24", "seed": 2, "steps": 64, "speed": 0.030479538860845423, "true_speed": 0.03449513207687005, "crps": 0.13237270712852478}
+docs/codex/run6.log:{"stage": "h24", "seed": 3, "steps": 64, "speed": 0.03305403153967745, "true_speed": 0.03456267373701394, "crps": 0.13119149208068848}
+docs/codex/run6.log:{"stage": "h24", "seed": 1, "steps": 3, "churn": 0, "speed": 0.021276127710081028, "true_speed": 0.034355327419689274, "crps": 0.19519157707691193}
+docs/codex/run6.log:{"stage": "h24", "seed": 1, "steps": 3, "churn": 1, "speed": 0.01797130560214555, "true_speed": 0.034355327419689274, "crps": 0.16390401124954224}
+docs/codex/run6.log:{"stage": "h24", "seed": 2, "steps": 3, "churn": 0, "speed": 0.025425608093897267, "true_speed": 0.03449513207687005, "crps": 0.18810558319091797}
+docs/codex/run6.log:{"stage": "h24", "seed": 2, "steps": 3, "churn": 1, "speed": 0.022941313112426087, "true_speed": 0.03449513207687005, "crps": 0.15093004703521729}
+docs/codex/run6.log:{"stage": "h24", "seed": 3, "steps": 3, "churn": 0, "speed": 0.022726357539170294, "true_speed": 0.03456267373701394, "crps": 0.19702298939228058}
+docs/codex/run6.log:{"stage": "h24", "seed": 3, "steps": 3, "churn": 1, "speed": 0.02075184933309515, "true_speed": 0.03456267373701394, "crps": 0.16160447895526886}
+zsh:1: no matches found: ckpt/*s16*
+
+exec
+/usr/bin/zsh -lc "ls -l docs/codex/run8.log; rg -n '\"stage\"|gate8-baseline|mktemp|/tmp/' docs/codex/run8.log | tail -25 | cut -c1-510; rg -n '33|42' README.md | head -20; ls -d /tmp/*gate* /tmp/*brief* 2>/dev/null" in /home/paprika/jepresearch
+ succeeded in 0ms:
+-rw-rw-r-- 1 paprika paprika 18294 Dec  7 00:04 docs/codex/run8.log
+56:/usr/bin/zsh -lc 'baseline_snapshot=$(mktemp -d /tmp/jepresearch-gate8.XXXXXX) && printf '"'%s\\n' \""'$baseline_snapshot" && sha256sum ckpt/gate5-flow-seed*.pt > "$baseline_snapshot/baseline.sha256" && nproc && env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= venv/bin/python -B src/codex_gate8.py --help' in /home/paprika/jepresearch
+58:/tmp/jepresearch-gate8.Glnqc1
+78:    timeout 570s venv/bin/python -B -u src/codex_gate8.py --train "$arm" --seed "$seed" > "/tmp/jepresearch-gate8.Glnqc1/train-$arm-$seed.jsonl" 2>&1 &
+92:    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate flow --seed "$seed" --k "$k" > "/tmp/jepresearch-gate8.Glnqc1/eval-flow-$seed-$k.jsonl" 2>&1 &
+193:    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S --seed "$seed" --k "$k" > "/tmp/jepresearch-gate8.Glnqc1/eval-S-$seed-$k.jsonl" 2>&1 &
+210:    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate R --seed "$seed" --k "$k" > "/tmp/jepresearch-gate8.Glnqc1/eval-R-$seed-$k.jsonl" 2>&1 &
+228:/usr/bin/bash -c "sha256sum -c /tmp/jepresearch-gate8.Glnqc1/baseline.sha256 && env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= venv/bin/python -B - <<'PY'
+261:/usr/bin/zsh -lc 'venv/bin/python -B /tmp/jepresearch-gate8.Glnqc1/summarize.py /tmp/jepresearch-gate8.Glnqc1' in /home/paprika/jepresearch
+321:/usr/bin/zsh -lc 'venv/bin/python -B /tmp/jepresearch-gate8.Glnqc1/summarize.py /tmp/jepresearch-gate8.Glnqc1 > /tmp/jepresearch-gate8.Glnqc1/results.md' in /home/paprika/jepresearch
+7:2. **Step count matters a lot at JEDI's setting.** With Euler K=3 (JEDI's step count; verified in its PDF) on the same checkpoints, h24 speed deficit is 32.9% (CRPS 0.193); K=64 gives 10.1% (CRPS 0.133). Caveat: our models are flow-matching x-prediction, not JEDI's EDM-preconditioned denoiser. DIAMOND-style churn improved CRPS 17.9% but worsened speed deficit by 7.5pp.
+15:- Brief 8 (comparators): JEDI-style random switching cuts the K=3 h24 slow tail 48.5% -> 12.8% and speed deficit 42% -> 6% (3/3 seeds, CRPS slightly better), but overshoots at K=64; short self-rollout training is unstable at K=64. So switching is a real but sampler-step-specific remedy, not a general fix. No new method claimed.
+/tmp/jepresearch-brief3-gate1.pt
+/tmp/jepresearch-brief3-gate1.pt
+/tmp/jepresearch-gate7.BBrFtk
+/tmp/jepresearch-gate8.Glnqc1
+/tmp/jepresearch-gate9-diagnostic.md
+/tmp/jepresearch-gate9-intervention.md
+
+exec
+/usr/bin/zsh -lc "python3 -B - <<'PY'
+from pathlib import Path
+
+path = Path(\"src/codex_gate8.py\")
+source = path.read_text()
+edits = [
+    ('    return CHECKPOINTS / f\"gate8-{arm.lower()}-seed{seed}.pt\"', '    gate = 11 if arm == \"S16\" else 8\\n    return CHECKPOINTS / f\"gate{gate}-{arm.lower()}-seed{seed}.pt\"'),
+    ('def generate_context(model, prefix, depth, generator):', 'def generate_context(model, prefix, depth, generator, steps=TRAIN_K):'),
+    ('sample(model, context, noise, TRAIN_K)', 'sample(model, context, noise, steps)'),
+    ('    updates = baseline[\"steps\"]', '    updates = baseline[\"steps\"]\\n    train_k = 16 if arm == \"S16\" else TRAIN_K'),
+    ('depth = 1 if arm == \"S\" else', 'depth = 1 if arm in (\"S\", \"S16\") else'),
+    ('generate_context(model, w[:, :2], depth, rollout_rng)', 'generate_context(model, w[:, :2], depth, rollout_rng, train_k)'),
+    ('train_k=TRAIN_K, depth_counts=depth_counts', 'train_k=train_k, depth_counts=depth_counts'),
+    ('choices=(\"S\", \"R\")', 'choices=(\"S\", \"R\", \"S16\")'),
+    ('choices=(\"flow\", \"S\", \"R\")', 'choices=(\"flow\", \"S\", \"R\", \"S16\")'),
+]
+for old, new in edits:
+    assert source.count(old) == 1, old
+    source = source.replace(old, new)
+path.write_text(source)
+PY
+cat > docs/codex/gate11.md <<'EOF'
+# Gate 11 · Random switching with 16-step training contexts
+
+## Protocol
+
+S16 uses Gate 8's random switching arm with 16 uniform-flow Euler steps to generate the one-frame replacement context. Each of seeds 1, 2, and 3 uses the same initialization, data, batch size, exposure decisions, noise streams, optimizer, learning-rate schedule and 10,000 updates as Gate 8's S arm. Evaluate each S16 checkpoint with K=3 and K=64 uniform-flow Euler on Gate 8's held-out paths and member noise. The matched baseline is Gate 8's saved flow at the same seed and evaluation K.
+
+Rule 1 requires all three seeds at K=64 to have signed h24 speed deficit in [−5%, +5%], h24 slow-tail fraction at most the matched baseline, and h24 coordinate CRPS at most the matched baseline. Under Brief 11, a pass would support the sampler-mismatch explanation and the Self-Forcing principle. Rule 2 calls for learned, miscalibrated recovery if speed overshoot persists with the finer training sampler. Positive deficit indicates slower motion. The speed tolerance marks overshoot outside the calibration band at deficits below −5%.
+EOF
+run_dir="'$(mktemp -d /tmp/jepresearch-gate11.XXXXXX)
+print -r -- "$run_dir"
+sha256sum ckpt/gate5-flow-seed*.pt ckpt/gate8-s-seed*.pt > "$run_dir/baseline.sha256"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+pids=()
+for seed in 1 2 3; do
+  timeout 570s venv/bin/python -B -u src/codex_gate8.py --train S16 --seed "$seed" > "$run_dir/train-$seed.jsonl" 2>&1 &
+  pids+=($!)
+done
+failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+exit "$failed"' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "ls -l /tmp/jepresearch-gate8.Glnqc1/eval-flow-*; sed -n '1p' /tmp/jepresearch-gate8.Glnqc1/eval-flow-*-3.jsonl; cat /tmp/jepresearch-gate11.YIgdDy/train-*.jsonl; sed -n '1,28p' README.md; rg -n -i '33.{0,5}42' README.md" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+-rw-rw-r-- 1 paprika paprika 484 Dec  6 23:58 /tmp/jepresearch-gate8.Glnqc1/eval-flow-1-3.jsonl
+-rw-rw-r-- 1 paprika paprika 492 Dec  7 00:01 /tmp/jepresearch-gate8.Glnqc1/eval-flow-1-64.jsonl
+-rw-rw-r-- 1 paprika paprika 490 Dec  6 23:58 /tmp/jepresearch-gate8.Glnqc1/eval-flow-2-3.jsonl
+-rw-rw-r-- 1 paprika paprika 494 Dec  7 00:00 /tmp/jepresearch-gate8.Glnqc1/eval-flow-2-64.jsonl
+-rw-rw-r-- 1 paprika paprika 486 Dec  6 23:58 /tmp/jepresearch-gate8.Glnqc1/eval-flow-3-3.jsonl
+-rw-rw-r-- 1 paprika paprika 487 Dec  7 00:00 /tmp/jepresearch-gate8.Glnqc1/eval-flow-3-64.jsonl
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 3, "tail": {"8": 0.213836669921875, "16": 0.361328125, "24": 0.50115966796875}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.019082244318256864, "true_speed": 0.034355327419689274, "deficit_pct": 44.456229203856466, "crps": 0.1462567001581192, "inflow": 0.02457134109001837, "inflow_slow": 642, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 7.427370286999576}
+# Long-horizon consistency in latent (diffusion) world models: research log
+
+**Status: PARTIAL. One mechanism result with real support; no new method yet.** Full numbers and caveats: `docs/05_report.md`. Everything here is on small CPU toy testbeds (exact-position latents or small learned encoders), 3 seeds, one toy domain. Transfer to learned latents / real data is untested. Most experiment write-ups were produced by Codex and are not independently re-run by me; the claims below are labelled accordingly.
+
+## Claims with evidence (strongest first)
+1. **Few-step diffusion rollouts leak into off-support, near-stopped states** (stochastic bouncing balls, exact-position latent, flow x-prediction; Codex briefs 5-6, `docs/codex/gate5.md`, `gate6.md`). At K=64, one-step statistics pass validation (mean speed within 0.2% of the simulator), yet h24 mean speed is ~10% low. 22.2% of rollout step-speeds fall below 0.02 vs 1.7% in the simulator (training speeds live in [0.02, 0.05]); the excess tail carries 68% of the deficit. Not wall clipping (deficit is as large in balls that never touch a wall) and not a one-step exposure bias on matched contexts (that test had a matching hole and is void; the tail analysis supersedes it).
+2. **Step count matters a lot at JEDI's setting.** With Euler K=3 (JEDI's step count; verified in its PDF) on the same checkpoints, h24 speed deficit is 32.9% (CRPS 0.193); K=64 gives 10.1% (CRPS 0.133). Caveat: our models are flow-matching x-prediction, not JEDI's EDM-preconditioned denoiser. DIAMOND-style churn improved CRPS 17.9% but worsened speed deficit by 7.5pp.
+3. **Solver vs network split at small K** (`gate3.md`): with an exact posterior-mean denoiser, Euler's one-step speed deficit is 5.0/3.2/0.56% at K=1/2/4, matching measured networks at K=1,2; at K=4-16 the trained network adds ~0.7pp. Few-step mean shrinkage itself has prior art.
+4. **Deterministic oracle (exact positions): error follows the H^1.5 law** of neutrally stable inertial dynamics (independent one-step velocity errors integrated twice; one fitted sigma matches h4/h8/h16). Isotropic context noise HURTS (erases velocity, which lives in small frame differences). Residual parameterizations, manifold projection, longer context and speed-invariant projection did not help; stride-8 chained prediction gave a modest 16-26% gain (prior-art overlap).
+5. **Falsified in the first (learned-encoder) toy:** latent collapse, context noise / JEDI switching / shortcut forcing as improvements, temporal shortcut forcing as stated, target-noise as a growth law.
+
+## In flight / next
+- Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
+- Brief 9: the straight-draw leak is learned x-prediction error (oracle denoiser clears all slow draws), distributed across tau (a one-window patch recovers only ~7% of them).
+- Brief 8 (comparators): JEDI-style random switching cuts the K=3 h24 slow tail 48.5% -> 12.8% and speed deficit 42% -> 6% (3/3 seeds, CRPS slightly better), but overshoots at K=64; short self-rollout training is unstable at K=64. So switching is a real but sampler-step-specific remedy, not a general fix. No new method claimed.
+
+## Map
+- `docs/00_*` plan; `01` testbed notes (JEDI hyperparameters verified against the PDF); `03/04` frozen TSF proposal and its Codex novelty review; `05` full report; `06` gated stochastic plan; `docs/codex/` Codex briefs and write-ups.
+- `src/` testbeds and experiments; `results/` raw JSON and summaries; `ckpt/` checkpoints (gitignored).
+- Repro: `python3 -m venv venv && venv/bin/pip install torch numpy` (CPU). Example: `venv/bin/python src/oracle.py --seed 1 --steps 6000`.
+
+## Honest limits
+Tiny models, exact-position latents for the main mechanism result, one toy domain, 3 seeds, probe/diagnostic resolution issues in the learned-encoder toy, JAM never modified (code unreleased), several paper details originally taken from fetched summaries (flagged in `docs/01`). Novelty is NOT established for any method; the measured mechanism chain is the contribution so far.
+
+exec
+/usr/bin/zsh -lc "python3 -B - <<'PY'
+import json
+from pathlib import Path
+from statistics import mean
+
+gate6 = []
+for line in Path(\"docs/codex/run6.log\").read_text().splitlines():
+    if line.startswith('{\"stage\": \"h24\"'):
+        row = json.loads(line)
+        if row[\"steps\"] == 3 and row[\"churn\"] == 0:
+            gate6.append(row)
+archive = Path(\"/tmp/jepresearch-gate8.Glnqc1\")
+gate8 = [json.loads((archive / f\"eval-flow-{seed}-3.jsonl\").read_text()) for seed in (1, 2, 3)]
+assert [r[\"seed\"] for r in gate6] == [r[\"seed\"] for r in gate8] == [1, 2, 3]
+assert [r[\"true_speed\"] for r in gate6] == [r[\"true_speed\"] for r in gate8]
+denom = mean(r[\"true_speed\"] for r in gate6)
+sigma_mid = ((5 ** (1 / 7) + 0.002 ** (1 / 7)) / 2) ** 7
+tau = [1 / (1 + sigma) for sigma in (5, sigma_mid, 0.002)]
+names = [
+    (\"Gate 6, DIAMOND/Karras, churn off\", \", \".join(f\"{t:.6f}\" for t in tau) + \" → 1\", gate6),
+    (\"Gate 8, uniform flow Euler\", \"0, 1/3, 2/3 → 1\", gate8),
+]
+with Path(\"docs/codex/gate11.md\").open(\"a\") as out:
+    out.write(f\"\"\"
+## K=3 baseline reconciliation
+
+Both calculations use the original unrounded per-seed measurements on the same three saved flow checkpoints. Each seed contributes 32,768 forecast and 2,048 simulator ball displacements at h24. The signed pooled deficit is 100 × (1 − pooled forecast mean speed / pooled simulator mean speed). The pooled simulator mean speed is {denom:.10f}.
+
+| K=3 sampler | Model evaluation τ values → terminal τ | Forecast h24 mean speed, seeds 1 / 2 / 3 | Pooled forecast mean speed | Signed pooled deficit |
+| --- | --- | --- | ---: | ---: |
+\"\"\")
+    for name, grid, rows in names:
+        speeds = [row[\"speed\"] for row in rows]
+        per_seed = \" / \".join(f\"{speed:.10f}\" for speed in speeds)
+        pooled = mean(speeds)
+        out.write(f\"| {name} | {grid} | {per_seed} | {pooled:.10f} | {100 * (1 - pooled / denom):+.2f}% |\\n\")
+    out.write(\"\"\"
+Gate 6 uses the DIAMOND/Karras σ ladder (σ_max = 5, σ_min = 0.002, ρ = 7, then σ = 0) and maps it to τ = 1/(1 + σ). Its initial unit Gaussian in additive-noise coordinates reaches the flow model as noise/6 at τ = 1/6. Gate 8 starts with unit Gaussian at τ = 0 and takes uniform steps in τ. The measurements compare those two sampler configurations, which differ in both grid and initial flow state. Gate 6 source records are in [run6.log](run6.log). Gate 8 used the original flow evaluation JSON records from the run recorded in [run8.log](run8.log).
+
+Suggested README wording: “At K=3 on the same flow checkpoints, the signed pooled h24 speed deficit was **+32.86% with the DIAMOND/Karras τ grid (churn off)** and **+42.37% with the uniform flow τ grid**.” Gate 8's +42.38% is the mean of the three per-seed ratios.
+\"\"\")
+PY
+tail -15 docs/codex/gate11.md
+tail -n 1 /tmp/jepresearch-gate11.YIgdDy/train-*.jsonl" in /home/paprika/jepresearch
+ succeeded in 0ms:
+
+Rule 1 requires all three seeds at K=64 to have signed h24 speed deficit in [−5%, +5%], h24 slow-tail fraction at most the matched baseline, and h24 coordinate CRPS at most the matched baseline. Under Brief 11, a pass would support the sampler-mismatch explanation and the Self-Forcing principle. Rule 2 calls for learned, miscalibrated recovery if speed overshoot persists with the finer training sampler. Positive deficit indicates slower motion. The speed tolerance marks overshoot outside the calibration band at deficits below −5%.
+
+## K=3 baseline reconciliation
+
+Both calculations use the original unrounded per-seed measurements on the same three saved flow checkpoints. Each seed contributes 32,768 forecast and 2,048 simulator ball displacements at h24. The signed pooled deficit is 100 × (1 − pooled forecast mean speed / pooled simulator mean speed). The pooled simulator mean speed is 0.0344710444.
+
+| K=3 sampler | Model evaluation τ values → terminal τ | Forecast h24 mean speed, seeds 1 / 2 / 3 | Pooled forecast mean speed | Signed pooled deficit |
+| --- | --- | --- | ---: | ---: |
+| Gate 6, DIAMOND/Karras, churn off | 0.166667, 0.779373, 0.998004 → 1 | 0.0212761277 / 0.0254256081 / 0.0227263575 | 0.0231426978 | +32.86% |
+| Gate 8, uniform flow Euler | 0, 1/3, 2/3 → 1 | 0.0190822443 / 0.0203836622 / 0.0201244657 | 0.0198634574 | +42.38% |
+
+Gate 6 uses the DIAMOND/Karras σ ladder (σ_max = 5, σ_min = 0.002, ρ = 7, then σ = 0) and maps it to τ = 1/(1 + σ). Its initial unit Gaussian in additive-noise coordinates reaches the flow model as noise/6 at τ = 1/6. Gate 8 starts with unit Gaussian at τ = 0 and takes uniform steps in τ. The measurements compare those two sampler configurations, which differ in both grid and initial flow state. Gate 6 source records are in [run6.log](run6.log). Gate 8 used the original flow evaluation JSON records from the run recorded in [run8.log](run8.log).
+
+Suggested README wording: “At K=3 on the same flow checkpoints, the signed pooled h24 speed deficit was **+32.86% with the DIAMOND/Karras τ grid (churn off)** and **+42.37% with the uniform flow τ grid**.” Gate 8's +42.38% is the mean of the three per-seed ratios.
+==> /tmp/jepresearch-gate11.YIgdDy/train-1.jsonl <==
+{"stage": "train_progress", "seed": 1, "arm": "S16", "update": 4000, "loss": 0.9882106781005859, "seconds": 31.383133604998875}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-2.jsonl <==
+{"stage": "train_progress", "seed": 2, "arm": "S16", "update": 4000, "loss": 0.1283498853445053, "seconds": 31.61566191900056}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-3.jsonl <==
+{"stage": "train_progress", "seed": 3, "arm": "S16", "update": 4000, "loss": 0.12381694465875626, "seconds": 31.767784976000257}
+
+codex
+The original measurements give a pooled deficit of +32.86% for DIAMOND/Karras with churn off and +42.38% for uniform flow Euler. The code confirms that the samplers use different τ grids and start the flow model from different states. All three S16 training jobs are progressing.
+exec
+/usr/bin/zsh -lc "python3 -B - <<'PY'
+from pathlib import Path
+
+path = Path(\"docs/codex/gate11.md\")
+text = path.read_text()
+text = text.replace(\"Suggested README wording:\", \"Suggested README wording\").replace(\"wording “\", \"wording\\n\\n> “\")
+text = text.replace(\"**+42.37%\", \"**+42.38%\")
+text = text.replace(\".” Gate 8's +42.38% is the mean of the three per-seed ratios.\", \".”\\n\\nGate 8 originally averaged the three per-seed ratios. The signed pooled calculation rounds to the same value.\")
+path.write_text(text)
+PY
+tail -n 4 docs/codex/gate11.md
+tail -n 1 /tmp/jepresearch-gate11.YIgdDy/train-*.jsonl
+ls -l ckpt | tail -10" in /home/paprika/jepresearch
+ succeeded in 0ms:
+
+> “At K=3 on the same flow checkpoints, the signed pooled h24 speed deficit was **+32.86% with the DIAMOND/Karras τ grid (churn off)** and **+42.38% with the uniform flow τ grid**.”
+
+Gate 8 originally averaged the three per-seed ratios. The signed pooled calculation rounds to the same value.
+==> /tmp/jepresearch-gate11.YIgdDy/train-1.jsonl <==
+{"stage": "train_progress", "seed": 1, "arm": "S16", "update": 4000, "loss": 0.9882106781005859, "seconds": 31.383133604998875}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-2.jsonl <==
+{"stage": "train_progress", "seed": 2, "arm": "S16", "update": 4000, "loss": 0.1283498853445053, "seconds": 31.61566191900056}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-3.jsonl <==
+{"stage": "train_progress", "seed": 3, "arm": "S16", "update": 4000, "loss": 0.12381694465875626, "seconds": 31.767784976000257}
+total 756
+-rw-rw-r-- 1 paprika paprika 85256 Dec  6 23:28 gate5-flow-seed1.pt
+-rw-rw-r-- 1 paprika paprika 84688 Dec  6 23:28 gate5-flow-seed2.pt
+-rw-rw-r-- 1 paprika paprika 84688 Dec  6 23:28 gate5-flow-seed3.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-r-seed1.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-r-seed2.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-r-seed3.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-s-seed1.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-s-seed2.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:00 gate8-s-seed3.pt
+
+exec
+/usr/bin/zsh -lc 'run_dir=/tmp/jepresearch-gate11.YIgdDy
+tail -n 1 "$run_dir"/train-*.jsonl
+sha256sum -c "$run_dir/baseline.sha256"
+env OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= venv/bin/python -B - <<'"'PY'
+import sys
+sys.path.insert(0, \"src\")
+
+import torch
+import codex_gate8 as gate8
+
+assert gate8.comparator_path(\"S\", 1).name == \"gate8-s-seed1.pt\"
+assert gate8.comparator_path(\"R\", 1).name == \"gate8-r-seed1.pt\"
+torch.set_num_threads(1)
+prefix = torch.zeros((2, 2, 2, 2), requires_grad=True)
+with torch.random.fork_rng():
+    model = gate8.Flow(torch.ones(2, 2))
+    for k in (3, 16, 64):
+        calls = []
+        hook = model.register_forward_pre_hook(lambda module, args: calls.append(args[1][0].item()))
+        context = gate8.generate_context(model, prefix, 1, torch.Generator().manual_seed(7), k)
+        hook.remove()
+        torch.testing.assert_close(torch.tensor(calls), torch.arange(k) / k)
+        assert not context.requires_grad
+print(\"S16 sampler check passed\")
+PY" in /home/paprika/jepresearch
+ succeeded in 1867ms:
+==> /tmp/jepresearch-gate11.YIgdDy/train-1.jsonl <==
+{"stage": "train_progress", "seed": 1, "arm": "S16", "update": 8000, "loss": 0.6619686484336853, "seconds": 62.369276126999466}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-2.jsonl <==
+{"stage": "train_progress", "seed": 2, "arm": "S16", "update": 8000, "loss": 0.0932316705584526, "seconds": 62.343350062001264}
+
+==> /tmp/jepresearch-gate11.YIgdDy/train-3.jsonl <==
+{"stage": "train_progress", "seed": 3, "arm": "S16", "update": 8000, "loss": 0.08692165464162827, "seconds": 62.74270203500055}
+ckpt/gate5-flow-seed1.pt: OK
+ckpt/gate5-flow-seed2.pt: OK
+ckpt/gate5-flow-seed3.pt: OK
+ckpt/gate8-s-seed1.pt: OK
+ckpt/gate8-s-seed2.pt: OK
+ckpt/gate8-s-seed3.pt: OK
+S16 sampler check passed
+
+ succeeded in 80070ms:
+/tmp/jepresearch-gate11.YIgdDy
+
+exec
+/usr/bin/zsh -lc "set -e
+run_dir=/tmp/jepresearch-gate11.YIgdDy
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+venv/bin/python -B - <<'PY'
+import sys
+from pathlib import Path
+
+sys.path.insert(0, \"src\")
+from codex_gate5 import load_checkpoint
+from codex_gate8 import comparator_path
+from codex_gate6 import SEEDS
+
+with Path(\"docs/codex/gate11.md\").open(\"a\") as out:
+    out.write(\"\"\"
+## Training
+
+All jobs ran on CPU with one PyTorch thread per process. A forward-hook check verified the sampler uses every uniform τ point for K=3, 16, and 64 and stops gradients through generated contexts. The generated-context update counts match the saved Gate 8 S checkpoints seed by seed.
+
+| Seed | Teacher-forced updates | Generated-context updates | Total updates | CPU job wall time (s) | Checkpoint |
+| ---: | ---: | ---: | ---: | ---: | --- |
+\"\"\")
+    import json
+    for seed in SEEDS:
+        checkpoint = comparator_path(\"S16\", seed)
+        saved = load_checkpoint(checkpoint)
+        reference = load_checkpoint(comparator_path(\"S\", seed))
+        run = json.loads(Path(f\"/tmp/jepresearch-gate11.YIgdDy/train-{seed}.jsonl\").read_text().splitlines()[-1])
+        assert saved[\"steps\"] == reference[\"steps\"] == 10000
+        assert saved[\"train_k\"] == 16 and reference[\"train_k\"] == 3
+        assert saved[\"seed\"] == seed and saved[\"arm\"] == \"S16\"
+        assert saved[\"depth_counts\"] == reference[\"depth_counts\"] == run[\"depth_counts\"]
+        assert run[\"stage\"] == \"trained\" and run[\"seconds\"] < 600
+        teacher, generated, *rest = saved[\"depth_counts\"]
+        assert not any(rest) and teacher + generated == 10000
+        out.write(f\"| {seed} | {teacher} | {generated} | 10000 | {run['seconds']:.1f} | ["'`{checkpoint.name}`](../../ckpt/{checkpoint.name}) |'"\\n\")
+PY
+pids=()
+for k in 3 64; do
+  for seed in 1 2 3; do
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed \""'$seed" --k "$k" > "$run_dir/eval-$seed-$k.jsonl" 2>&1 &
+    pids+=($!)
+  done
+done
+failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || failed=1
+done
+exit "$failed"' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "tail -n 13 docs/codex/gate11.md; ls -l /tmp/jepresearch-gate11.YIgdDy/eval* /tmp/jepresearch-gate8.Glnqc1/eval-S-*-64.jsonl; sed -n '23,85p' src/codex_gate8.py" in /home/paprika/jepresearch
+ succeeded in 0ms:
+> “At K=3 on the same flow checkpoints, the signed pooled h24 speed deficit was **+32.86% with the DIAMOND/Karras τ grid (churn off)** and **+42.38% with the uniform flow τ grid**.”
+
+Gate 8 originally averaged the three per-seed ratios. The signed pooled calculation rounds to the same value.
+
+## Training
+
+All jobs ran on CPU with one PyTorch thread per process. A forward-hook check verified the sampler uses every uniform τ point for K=3, 16, and 64 and stops gradients through generated contexts. The generated-context update counts match the saved Gate 8 S checkpoints seed by seed.
+
+| Seed | Teacher-forced updates | Generated-context updates | Total updates | CPU job wall time (s) | Checkpoint |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 5028 | 4972 | 10000 | 78.0 | [`gate11-s16-seed1.pt`](../../ckpt/gate11-s16-seed1.pt) |
+| 2 | 4973 | 5027 | 10000 | 78.0 | [`gate11-s16-seed2.pt`](../../ckpt/gate11-s16-seed2.pt) |
+| 3 | 4998 | 5002 | 10000 | 78.5 | [`gate11-s16-seed3.pt`](../../ckpt/gate11-s16-seed3.pt) |
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-1-3.jsonl
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-1-64.jsonl
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-2-3.jsonl
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-2-64.jsonl
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-3-3.jsonl
+-rw-rw-r-- 1 paprika paprika   0 Dec  7 00:14 /tmp/jepresearch-gate11.YIgdDy/eval-3-64.jsonl
+-rw-rw-r-- 1 paprika paprika 484 Dec  7 00:02 /tmp/jepresearch-gate8.Glnqc1/eval-S-1-64.jsonl
+-rw-rw-r-- 1 paprika paprika 493 Dec  7 00:02 /tmp/jepresearch-gate8.Glnqc1/eval-S-2-64.jsonl
+-rw-rw-r-- 1 paprika paprika 488 Dec  7 00:02 /tmp/jepresearch-gate8.Glnqc1/eval-S-3-64.jsonl
+def comparator_path(arm, seed):
+    gate = 11 if arm == "S16" else 8
+    return CHECKPOINTS / f"gate{gate}-{arm.lower()}-seed{seed}.pt"
+
+
+def saved_model(arm, seed):
+    path = checkpoint(seed) if arm == "flow" else comparator_path(arm, seed)
+    saved = load_checkpoint(path)
+    metadata = saved.get("gate1", saved)
+    assert metadata["seed"] == seed
+    if arm != "flow":
+        assert saved["arm"] == arm
+    return saved
+
+
+@torch.no_grad()
+def generate_context(model, prefix, depth, generator, steps=TRAIN_K):
+    context = prefix
+    for _ in range(depth):
+        current = context[:, 1]
+        noise = torch.randn(current.shape, generator=generator)
+        position = current + sample(model, context, noise, steps)
+        context = torch.stack((current, position), dim=1)
+    return context
+
+
+def train(arm, seed):
+    started = monotonic()
+    output = comparator_path(arm, seed)
+    if output.exists():
+        raise SystemExit(f"Checkpoint already exists: {output}")
+    baseline = saved_model("flow", seed)
+    updates = baseline["steps"]
+    train_k = 16 if arm == "S16" else TRAIN_K
+    torch.manual_seed(seed)
+    data_rng = np.random.default_rng(seed)
+    exposure_rng = np.random.default_rng(seed + 7000)
+    rollout_rng = torch.Generator().manual_seed(seed + 8000)
+    paths = sim(16000, TRAIN_FRAMES, data_rng)
+    pairs = torch.from_numpy(np.diff(paths, axis=1))
+    scale = pairs[:, 1:].std(dim=(0, 1), correction=0)
+    torch.testing.assert_close(scale, baseline["model"]["scale"], rtol=0, atol=0)
+    model = Flow(scale)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    depth_counts = [0] * 5
+    for i in range(updates):
+        optimizer.param_groups[0]["lr"] = 1e-3 * (1 - i / updates) + 1e-5
+        rows = data_rng.integers(0, len(paths), BATCH)
+        offsets = data_rng.integers(0, TRAIN_FRAMES - 2, BATCH)
+        depth = 0
+        if exposure_rng.random() < 0.5:
+            depth = 1 if arm in ("S", "S16") else int(exposure_rng.integers(2, 5))
+            early = offsets < depth
+            offsets[early] = exposure_rng.integers(depth, TRAIN_FRAMES - 2, int(early.sum()))
+        depth_counts[depth] += 1
+
+        w = torch.from_numpy(windows(paths[rows], offsets - depth, depth + 3))
+        context = generate_context(model, w[:, :2], depth, rollout_rng, train_k)
+        target = (w[:, -1] - context[:, 1]) / scale
+        tau = torch.rand(BATCH)
+        tau[:BATCH // 2] = tau[:BATCH // 2].square()
+        t = tau[:, None, None]
+        z = (1 - t) * torch.randn_like(target) + t * target
+
+codex
+All three S16 checkpoints completed 10,000 updates, and each matched its Gate 8 S counterpart’s generated-context update count. The six held-out evaluations are running now.
+exec
+/usr/bin/zsh -lc 'for f in /tmp/jepresearch-gate11.YIgdDy/eval*.jsonl; do if test -s "$f"; then cat "$f"; fi; done; sha256sum -c /tmp/jepresearch-gate11.YIgdDy/baseline.sha256' in /home/paprika/jepresearch
+ succeeded in 0ms:
+{"stage": "evaluated", "seed": 1, "arm": "S16", "k": 3, "tail": {"8": 0.131011962890625, "16": 0.135284423828125, "24": 0.130889892578125}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.034759884762339155, "true_speed": 0.034355327419689274, "deficit_pct": -1.1775680019222357, "crps": 0.15198914706707, "inflow": 0.0843922229026332, "inflow_slow": 2205, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 5.897755636000511}
+{"stage": "evaluated", "seed": 2, "arm": "S16", "k": 3, "tail": {"8": 0.170989990234375, "16": 0.190338134765625, "24": 0.1873779296875}, "true_tail": {"8": 0.01416015625, "16": 0.01318359375, "24": 0.01806640625}, "speed": 0.0328603269769161, "true_speed": 0.03449513207687005, "deficit_pct": 4.739234209368726, "crps": 0.1540466845035553, "inflow": 0.07894736842105263, "inflow_slow": 2016, "inflow_n": 25536, "true_inflow_slow": 0, "true_inflow_n": 1596, "seconds": 5.913054474000091}
+{"stage": "evaluated", "seed": 3, "arm": "S16", "k": 3, "tail": {"8": 0.151885986328125, "16": 0.16070556640625, "24": 0.1572265625}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 0.03262983159274668, "true_speed": 0.03456267373701394, "deficit_pct": 5.592281890498918, "crps": 0.15481862425804138, "inflow": 0.07497645951035782, "inflow_slow": 1911, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 5.829845962000036}
+ckpt/gate5-flow-seed1.pt: OK
+ckpt/gate5-flow-seed2.pt: OK
+ckpt/gate5-flow-seed3.pt: OK
+ckpt/gate8-s-seed1.pt: OK
+ckpt/gate8-s-seed2.pt: OK
+ckpt/gate8-s-seed3.pt: OK
+
+exec
+/usr/bin/zsh -lc 'wc -c /tmp/jepresearch-gate11.YIgdDy/eval*; cat /tmp/jepresearch-gate11.YIgdDy/eval-*-64.jsonl; cat /tmp/jepresearch-gate8.Glnqc1/eval-S-*-64.jsonl' in /home/paprika/jepresearch
+ succeeded in 0ms:
+ 489 /tmp/jepresearch-gate11.YIgdDy/eval-1-3.jsonl
+   0 /tmp/jepresearch-gate11.YIgdDy/eval-1-64.jsonl
+ 488 /tmp/jepresearch-gate11.YIgdDy/eval-2-3.jsonl
+   0 /tmp/jepresearch-gate11.YIgdDy/eval-2-64.jsonl
+ 484 /tmp/jepresearch-gate11.YIgdDy/eval-3-3.jsonl
+   0 /tmp/jepresearch-gate11.YIgdDy/eval-3-64.jsonl
+1461 total
+{"stage": "evaluated", "seed": 1, "arm": "S", "k": 64, "tail": {"8": 0.0589599609375, "16": 0.0452880859375, "24": 0.03717041015625}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.23616965683129898, "true_speed": 0.034355327419689274, "deficit_pct": -587.4324146186088, "crps": 0.1790221631526947, "inflow": 0.036474280465401104, "inflow_slow": 953, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 132.0215420579989}
+{"stage": "evaluated", "seed": 2, "arm": "S", "k": 64, "tail": {"8": 0.057281494140625, "16": 0.049163818359375, "24": 0.041290283203125}, "true_tail": {"8": 0.01416015625, "16": 0.01318359375, "24": 0.01806640625}, "speed": 0.09020332805075171, "true_speed": 0.03449513207687005, "deficit_pct": -161.4958187425975, "crps": 0.15222065150737762, "inflow": 0.04342888471177945, "inflow_slow": 1109, "inflow_n": 25536, "true_inflow_slow": 0, "true_inflow_n": 1596, "seconds": 131.92771467199964}
+{"stage": "evaluated", "seed": 3, "arm": "S", "k": 64, "tail": {"8": 0.056365966796875, "16": 0.042572021484375, "24": 0.035552978515625}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 12.818803160517378, "true_speed": 0.03456267373701394, "deficit_pct": -36988.57496979302, "crps": 1.1453814506530762, "inflow": 0.03880257376020088, "inflow_slow": 989, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 131.56191847300033}
+
+exec
+/usr/bin/zsh -lc "python3 -B - <<'PY'
+import json
+from pathlib import Path
+
+archive = Path(\"/tmp/jepresearch-gate8.Glnqc1\")
+new = Path(\"/tmp/jepresearch-gate11.YIgdDy\")
+
+def read(path):
+    return json.loads(path.read_text())
+
+lines = [\"\"\"
+## Held-out results
+
+Each seed uses the same 1,024 paths and 16 ensemble members as Gate 8. Tail is the share of ball displacements below 0.02. CRPS is the empirical ensemble coordinate score at h24. The archived baseline is the saved Gate 5 flow at the same seed and evaluation K.
+
+### K=3 uniform flow Euler
+
+| Seed | S16 h8 tail (%) | S16 h16 tail (%) | h24 tail (%), S16 / flow | h24 signed deficit (%), S16 / flow | h24 CRPS, S16 / flow | S16 job wall time (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+\"\"\".lstrip(\"\\n\")]
+worse_crps = 0
+for seed in (1, 2, 3):
+    s = read(new / f\"eval-{seed}-3.jsonl\")
+    b = read(archive / f\"eval-flow-{seed}-3.jsonl\")
+    assert s[\"stage\"] == \"evaluated\" and s[\"arm\"] == \"S16\" and b[\"arm\"] == \"flow\"
+    assert s[\"seed\"] == b[\"seed\"] == seed and s[\"k\"] == b[\"k\"] == 3
+    assert all(s[key] == b[key] for key in (\"true_speed\", \"true_tail\", \"inflow_n\", \"true_inflow_n\", \"true_inflow_slow\"))
+    assert s[\"seconds\"] < 600
+    worse_crps += s[\"crps\"] > b[\"crps\"]
+    tail = s[\"tail\"]
+    lines.append(
+        f\"| {seed} | {100*tail['8']:.2f} | {100*tail['16']:.2f} | \"
+        f\"{100*tail['24']:.2f} / {100*b['tail']['24']:.2f} | \"
+        f\"{s['deficit_pct']:+.2f} / {b['deficit_pct']:+.2f} | \"
+        f\"{s['crps']:.5f} / {b['crps']:.5f} | {s['seconds']:.1f} |\\n\"
+    )
+assert worse_crps == 3
+lines.append(\"\\nS16 lowered the h24 slow tail and the absolute h24 speed deficit on all three seeds at K=3. Its h24 CRPS increased on all three.\\n\")
+with Path(\"docs/codex/gate11.md\").open(\"a\") as report:
+    report.write(\"\\n\" + \"\".join(lines))
+PY
+tail -n 16 docs/codex/gate11.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+| 2 | 4973 | 5027 | 10000 | 78.0 | [`gate11-s16-seed2.pt`](../../ckpt/gate11-s16-seed2.pt) |
+| 3 | 4998 | 5002 | 10000 | 78.5 | [`gate11-s16-seed3.pt`](../../ckpt/gate11-s16-seed3.pt) |
+
+## Held-out results
+
+Each seed uses the same 1,024 paths and 16 ensemble members as Gate 8. Tail is the share of ball displacements below 0.02. CRPS is the empirical ensemble coordinate score at h24. The archived baseline is the saved Gate 5 flow at the same seed and evaluation K.
+
+### K=3 uniform flow Euler
+
+| Seed | S16 h8 tail (%) | S16 h16 tail (%) | h24 tail (%), S16 / flow | h24 signed deficit (%), S16 / flow | h24 CRPS, S16 / flow | S16 job wall time (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 13.10 | 13.53 | 13.09 / 50.12 | -1.18 / +44.46 | 0.15199 / 0.14626 | 5.9 |
+| 2 | 17.10 | 19.03 | 18.74 / 46.64 | +4.74 / +40.91 | 0.15405 / 0.14244 | 5.9 |
+| 3 | 15.19 | 16.07 | 15.72 / 48.82 | +5.59 / +41.77 | 0.15482 / 0.14189 | 5.8 |
+
+S16 lowered the h24 slow tail and the absolute h24 speed deficit on all three seeds at K=3. Its h24 CRPS increased on all three.
+
+exec
+/usr/bin/zsh -lc "ps -eo pid,etime,time,pcpu,rss,args | rg 'codex_gate8.py --evaluate S16'; wc -c /tmp/jepresearch-gate11.YIgdDy/eval-*-64.jsonl" in /home/paprika/jepresearch
+2026-12-06T18:46:01.094509Z ERROR codex_models_manager::manager: failed to renew cache TTL: EOF while parsing a value at line 1 column 0
+ succeeded in 0ms:
+ 145792       01:31 00:00:00  0.0  4048 /usr/bin/zsh -c set -e run_dir=/tmp/jepresearch-gate11.YIgdDy export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= venv/bin/python -B - <<'PY' import sys from pathlib import Path  sys.path.insert(0, "src") from codex_gate5 import load_checkpoint from codex_gate8 import comparator_path from codex_gate6 import SEEDS  with Path("docs/codex/gate11.md").open("a") as out:     out.write(""" ## Training  All jobs ran on CPU with one PyTorch thread per process. A forward-hook check verified the sampler uses every uniform τ point for K=3, 16, and 64 and stops gradients through generated contexts. The generated-context update counts match the saved Gate 8 S checkpoints seed by seed.  | Seed | Teacher-forced updates | Generated-context updates | Total updates | CPU job wall time (s) | Checkpoint | | ---: | ---: | ---: | ---: | ---: | --- | """)     import json     for seed in SEEDS:         checkpoint = comparator_path("S16", seed)         saved = load_checkpoint(checkpoint)         reference = load_checkpoint(comparator_path("S", seed))         run = json.loads(Path(f"/tmp/jepresearch-gate11.YIgdDy/train-{seed}.jsonl").read_text().splitlines()[-1])         assert saved["steps"] == reference["steps"] == 10000         assert saved["train_k"] == 16 and reference["train_k"] == 3         assert saved["seed"] == seed and saved["arm"] == "S16"         assert saved["depth_counts"] == reference["depth_counts"] == run["depth_counts"]         assert run["stage"] == "trained" and run["seconds"] < 600         teacher, generated, *rest = saved["depth_counts"]         assert not any(rest) and teacher + generated == 10000         out.write(f"| {seed} | {teacher} | {generated} | 10000 | {run['seconds']:.1f} | [`{checkpoint.name}`](../../ckpt/{checkpoint.name}) |\n") PY pids=() for k in 3 64; do   for seed in 1 2 3; do     timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed "$seed" --k "$k" > "$run_dir/eval-$seed-$k.jsonl" 2>&1 &     pids+=($!)   done done failed=0 for pid in "${pids[@]}"; do   wait "$pid" || failed=1 done exit "$failed"
+ 145810       01:30 00:00:00  0.0  2100 timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 1 --k 64
+ 145812       01:30 00:00:00  0.0  2100 timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 2 --k 64
+ 145813       01:30 00:00:00  0.0  2096 timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 3 --k 64
+ 145815       01:30 00:01:30 99.9 292740 venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 1 --k 64
+ 145816       01:30 00:01:30  100 292576 venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 2 --k 64
+ 145817       01:30 00:01:30 99.9 291372 venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed 3 --k 64
+ 146748       00:00 00:00:00 66.6  4044 /usr/bin/zsh -c ps -eo pid,etime,time,pcpu,rss,args | rg 'codex_gate8.py --evaluate S16'; wc -c /tmp/jepresearch-gate11.YIgdDy/eval-*-64.jsonl
+ 146751       00:00 00:00:00  0.0  4788 rg codex_gate8.py --evaluate S16
+0 /tmp/jepresearch-gate11.YIgdDy/eval-1-64.jsonl
+0 /tmp/jepresearch-gate11.YIgdDy/eval-2-64.jsonl
+0 /tmp/jepresearch-gate11.YIgdDy/eval-3-64.jsonl
+0 total
+
+codex
+At K=3, S16 reduced the h24 slow tail and brought mean speed closer to the simulator on all three seeds. CRPS worsened on all three. The K=64 evaluations are still running.
+ succeeded in 101061ms:
+exec
+/usr/bin/zsh -lc 'cat /tmp/jepresearch-gate11.YIgdDy/eval-*-64.jsonl; cat /tmp/jepresearch-gate8.Glnqc1/eval-flow-*-64.jsonl' in /home/paprika/jepresearch
+ succeeded in 0ms:
+{"stage": "evaluated", "seed": 1, "arm": "S16", "k": 64, "tail": {"8": 0.059417724609375, "16": 0.03936767578125, "24": 0.026824951171875}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 3.11279055723816, "true_speed": 0.034355327419689274, "deficit_pct": -8960.576018420357, "crps": 0.31971055269241333, "inflow": 0.0704990814451929, "inflow_slow": 1842, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 96.90322912199917}
+{"stage": "evaluated", "seed": 2, "arm": "S16", "k": 64, "tail": {"8": 0.08148193359375, "16": 0.060333251953125, "24": 0.040618896484375}, "true_tail": {"8": 0.01416015625, "16": 0.01318359375, "24": 0.01806640625}, "speed": 141.75408088583885, "true_speed": 0.03449513207687005, "deficit_pct": -410839.37709804834, "crps": 17.69767189025879, "inflow": 0.05537280701754386, "inflow_slow": 1414, "inflow_n": 25536, "true_inflow_slow": 0, "true_inflow_n": 1596, "seconds": 97.69379582599868}
+{"stage": "evaluated", "seed": 3, "arm": "S16", "k": 64, "tail": {"8": 0.059722900390625, "16": 0.042236328125, "24": 0.028228759765625}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 2.0421904969244418, "true_speed": 0.03456267373701394, "deficit_pct": -5808.658897350914, "crps": 0.2705583870410919, "inflow": 0.052299121155053356, "inflow_slow": 1333, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 97.80128215600052}
+{"stage": "evaluated", "seed": 1, "arm": "flow", "k": 64, "tail": {"8": 0.12908935546875, "16": 0.19256591796875, "24": 0.235076904296875}, "true_tail": {"8": 0.0185546875, "16": 0.013671875, "24": 0.01708984375}, "speed": 0.029482283139423138, "true_speed": 0.034355327419689274, "deficit_pct": 14.184246363704744, "crps": 0.13458862900733948, "inflow": 0.011711573790569503, "inflow_slow": 306, "inflow_n": 26128, "true_inflow_slow": 0, "true_inflow_n": 1633, "seconds": 158.4908627450004}
+{"stage": "evaluated", "seed": 2, "arm": "flow", "k": 64, "tail": {"8": 0.131072998046875, "16": 0.1876220703125, "24": 0.23577880859375}, "true_tail": {"8": 0.01416015625, "16": 0.01318359375, "24": 0.01806640625}, "speed": 0.030479538935492906, "true_speed": 0.03449513207687005, "deficit_pct": 11.641042951882795, "crps": 0.13237270712852478, "inflow": 0.013471177944862155, "inflow_slow": 344, "inflow_n": 25536, "true_inflow_slow": 0, "true_inflow_n": 1596, "seconds": 150.48520300500059}
+{"stage": "evaluated", "seed": 3, "arm": "flow", "k": 64, "tail": {"8": 0.1126708984375, "16": 0.1597900390625, "24": 0.19610595703125}, "true_tail": {"8": 0.0146484375, "16": 0.00927734375, "24": 0.0166015625}, "speed": 0.033054031565470765, "true_speed": 0.03456267373701394, "deficit_pct": 4.36494636677236, "crps": 0.13119149208068848, "inflow": 0.01690991839296924, "inflow_slow": 431, "inflow_n": 25488, "true_inflow_slow": 0, "true_inflow_n": 1593, "seconds": 142.06536323600085}
+
+exec
+/usr/bin/zsh -lc "set -e
+sha256sum -c /tmp/jepresearch-gate11.YIgdDy/baseline.sha256
+python3 -B - <<'PY'
+import json
+import math
+from pathlib import Path
+
+archive = Path(\"/tmp/jepresearch-gate8.Glnqc1\")
+new = Path(\"/tmp/jepresearch-gate11.YIgdDy\")
+
+def read(path):
+    return json.loads(path.read_text())
+
+lines = [\"\"\"
+### K=64 uniform flow Euler
+
+| Seed | S16 h8 tail (%) | S16 h16 tail (%) | h24 tail (%), S16 / flow | h24 signed deficit (%), S16 / flow | h24 CRPS, S16 / flow | S16 job wall time (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+\"\"\".lstrip(\"\\n\")]
+checks = []
+for seed in (1, 2, 3):
+    s = read(new / f\"eval-{seed}-64.jsonl\")
+    b = read(archive / f\"eval-flow-{seed}-64.jsonl\")
+    original_s = read(archive / f\"eval-S-{seed}-64.jsonl\")
+    assert s[\"stage\"] == \"evaluated\" and s[\"arm\"] == \"S16\" and b[\"arm\"] == \"flow\"
+    assert original_s[\"arm\"] == \"S\"
+    assert s[\"seed\"] == b[\"seed\"] == original_s[\"seed\"] == seed
+    assert s[\"k\"] == b[\"k\"] == original_s[\"k\"] == 64
+    assert all(s[key] == b[key] == original_s[key] for key in
+               (\"true_speed\", \"true_tail\", \"inflow_n\", \"true_inflow_n\", \"true_inflow_slow\"))
+    assert s[\"seconds\"] < 600
+    assert math.isclose(s[\"deficit_pct\"], 100 * (1 - s[\"speed\"] / s[\"true_speed\"]))
+    tail = s[\"tail\"]
+    checks.append((abs(s[\"deficit_pct\"]) <= 5, tail[\"24\"] <= b[\"tail\"][\"24\"], s[\"crps\"] <= b[\"crps\"]))
+    assert s[\"deficit_pct\"] < -5 and original_s[\"deficit_pct\"] < -5
+    lines.append(
+        f\"| {seed} | {100*tail['8']:.2f} | {100*tail['16']:.2f} | \"
+        f\"{100*tail['24']:.2f} / {100*b['tail']['24']:.2f} | \"
+        f\"{s['deficit_pct']:+,.2f} / {b['deficit_pct']:+.2f} | \"
+        f\"{s['crps']:.5f} / {b['crps']:.5f} | {s['seconds']:.1f} |\\n\"
+    )
+assert checks == [(False, True, False)] * 3
+lines.append(\"\"\"
+## Pre-registered outcome
+
+**Rule 1 failed on all three seeds. Rule 2 was met on all three seeds.** At K=64 the h24 slow tail was below the matched baseline on 3/3 seeds, the signed deficit was within ±5% on 0/3, and CRPS was at most baseline on 0/3. The mean speeds for seeds 1–3 were 3.11279, 141.75408, and 2.04219 against simulator means of approximately 0.0344. Overshoot persisted with the finer training sampler, consistent with learned, miscalibrated recovery under Brief 11's rule. The experiment still leaves a 16-to-64 step gap between training and inference.
+
+The archived and new evaluations agree exactly on the simulator speed and tail summaries and the eligible true-context counts within each seed. The saved baseline and original switching checkpoint hashes matched their pre-run values. Every S16 training and evaluation process completed in under 100 seconds of reported job time.
+
+## Reproduce
+
+Run from the repository root with the three Gate 5 checkpoints available. Training requires unused S16 checkpoint names. Each command emits JSON lines.
+
+"'```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+for seed in 1 2 3; do
+  timeout 570s venv/bin/python -B -u src/codex_gate8.py --train S16 --seed "$seed"
+done
+for k in 3 64; do
+  for seed in 1 2 3; do
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed "$seed" --k "$k"
+  done
+done
+```
+""")
+with Path("docs/codex/gate11.md").open("a") as report:
+    report.write("'"\\n\" + \"\".join(lines))
+PY
+tail -n 34 docs/codex/gate11.md
+ls -l ckpt/gate11-s16-seed*.pt" in /home/paprika/jepresearch
+ succeeded in 0ms:
+ckpt/gate5-flow-seed1.pt: OK
+ckpt/gate5-flow-seed2.pt: OK
+ckpt/gate5-flow-seed3.pt: OK
+ckpt/gate8-s-seed1.pt: OK
+ckpt/gate8-s-seed2.pt: OK
+ckpt/gate8-s-seed3.pt: OK
+| 2 | 17.10 | 19.03 | 18.74 / 46.64 | +4.74 / +40.91 | 0.15405 / 0.14244 | 5.9 |
+| 3 | 15.19 | 16.07 | 15.72 / 48.82 | +5.59 / +41.77 | 0.15482 / 0.14189 | 5.8 |
+
+S16 lowered the h24 slow tail and the absolute h24 speed deficit on all three seeds at K=3. Its h24 CRPS increased on all three.
+
+### K=64 uniform flow Euler
+
+| Seed | S16 h8 tail (%) | S16 h16 tail (%) | h24 tail (%), S16 / flow | h24 signed deficit (%), S16 / flow | h24 CRPS, S16 / flow | S16 job wall time (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 5.94 | 3.94 | 2.68 / 23.51 | -8,960.58 / +14.18 | 0.31971 / 0.13459 | 96.9 |
+| 2 | 8.15 | 6.03 | 4.06 / 23.58 | -410,839.38 / +11.64 | 17.69767 / 0.13237 | 97.7 |
+| 3 | 5.97 | 4.22 | 2.82 / 19.61 | -5,808.66 / +4.36 | 0.27056 / 0.13119 | 97.8 |
+
+## Pre-registered outcome
+
+**Rule 1 failed on all three seeds. Rule 2 was met on all three seeds.** At K=64 the h24 slow tail was below the matched baseline on 3/3 seeds, the signed deficit was within ±5% on 0/3, and CRPS was at most baseline on 0/3. The mean speeds for seeds 1–3 were 3.11279, 141.75408, and 2.04219 against simulator means of approximately 0.0344. Overshoot persisted with the finer training sampler, consistent with learned, miscalibrated recovery under Brief 11's rule. The experiment still leaves a 16-to-64 step gap between training and inference.
+
+The archived and new evaluations agree exactly on the simulator speed and tail summaries and the eligible true-context counts within each seed. The saved baseline and original switching checkpoint hashes matched their pre-run values. Every S16 training and evaluation process completed in under 100 seconds of reported job time.
+
+## Reproduce
+
+Run from the repository root with the three Gate 5 checkpoints available. Training requires unused S16 checkpoint names. Each command emits JSON lines.
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES=
+for seed in 1 2 3; do
+  timeout 570s venv/bin/python -B -u src/codex_gate8.py --train S16 --seed "$seed"
+done
+for k in 3 64; do
+  for seed in 1 2 3; do
+    timeout 570s venv/bin/python -B -u src/codex_gate8.py --evaluate S16 --seed "$seed" --k "$k"
+  done
+done
+```
+-rw------- 1 paprika paprika 84169 Dec  7 00:14 ckpt/gate11-s16-seed1.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:14 ckpt/gate11-s16-seed2.pt
+-rw------- 1 paprika paprika 84169 Dec  7 00:14 ckpt/gate11-s16-seed3.pt
+
+codex
+S16 still overshot at K=64 on all three seeds. It reduced the h24 slow tail on 3/3 seeds, but every seed missed the ±5% speed tolerance and had worse CRPS than the matched baseline. **Rule 1 failed and Rule 2 was met.** The result supports learned, miscalibrated recovery with finer training contexts. Training at K=16 still leaves a step-count gap to K=64 inference.
+
+At K=3, S16 reduced the slow tail and absolute speed deficit on all three seeds, while CRPS worsened. The reconciled K=3 baseline deficits are **+32.86% for DIAMOND/Karras with churn off** and **+42.38% for uniform flow Euler**, both using signed pooled h24 speed deficit.
+
+All three seeds completed 10,000 CPU updates, and every job finished in under 100 seconds. The [Gate 11 report](/home/paprika/jepresearch/docs/codex/gate11.md) contains the per-seed results, checkpoint links, and suggested README wording.
+tokens used
+84,693
+S16 still overshot at K=64 on all three seeds. It reduced the h24 slow tail on 3/3 seeds, but every seed missed the ±5% speed tolerance and had worse CRPS than the matched baseline. **Rule 1 failed and Rule 2 was met.** The result supports learned, miscalibrated recovery with finer training contexts. Training at K=16 still leaves a step-count gap to K=64 inference.
+
+At K=3, S16 reduced the slow tail and absolute speed deficit on all three seeds, while CRPS worsened. The reconciled K=3 baseline deficits are **+32.86% for DIAMOND/Karras with churn off** and **+42.38% for uniform flow Euler**, both using signed pooled h24 speed deficit.
+
+All three seeds completed 10,000 CPU updates, and every job finished in under 100 seconds. The [Gate 11 report](/home/paprika/jepresearch/docs/codex/gate11.md) contains the per-seed results, checkpoint links, and suggested README wording.

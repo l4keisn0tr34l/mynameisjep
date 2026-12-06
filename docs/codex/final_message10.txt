@@ -1,0 +1,5 @@
+Wrote [Gate 10](/home/paprika/jepresearch/docs/codex/gate10.md), covering all five candidate families and their closest prior art.
+
+The top-ranked experiment is to score sampled rollouts end to end with a lower-tail term while training one checkpoint at both K=3 and K=64. Tyche already demonstrates CRPS training on self-fed generative forecasts. The narrower contribution would be correcting measured support leakage at both Euler budgets without sacrificing speed or coordinate calibration. Novelty for that exact combination remains unverified. [Tyche](https://arxiv.org/abs/2605.06916)
+
+The proposed gate requires every Brief 8 seed to pass at both budgets: h24 slow-tail fraction below 2%, signed speed deficit within ±5%, h24 coordinate CRPS below the matched saved-flow baseline, and one-step slow-bin inflow below 0.5%. The study was literature-only.

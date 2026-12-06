@@ -42,3 +42,86 @@ web search:
 web search: 
 web search: 
 web search: 
+web search: https://arxiv.org/abs/2502.02483
+web search: https://arxiv.org/abs/2402.03559
+web search: https://arxiv.org/abs/2506.08009
+web search: https://arxiv.org/abs/2410.12557
+codex
+The closest papers split across two pieces of the proposed fix. Distributional Diffusion Models scores the denoising posterior, while AIFS-CRPS scores autoregressive forecasts. I’ll check their training details before drawing the novelty boundary.
+web search: 
+web search: 
+web search: 
+web search: 'Push-T' in https://arxiv.org/html/2502.02483
+web search: Allen Ginsbourger Ziegel "Tail" "kernel scores" arxiv transformed threshold weighted proper scoring ...
+web search: 'posterior mean' in https://arxiv.org/html/2403.14404
+web search: 
+web search: 
+web search: "Continuous Visual Autoregressive Generation via Score Maximization" arxiv ...
+web search: 'roll-out' in https://www.nature.com/articles/s44387-026-00073-7
+web search: 
+web search: 
+web search: 
+web search: 'autoregressive' in https://arxiv.org/html/2610.12189
+web search: https://arxiv.org/abs/2303.01469
+web search: https://arxiv.org/abs/2610.12189
+web search: 
+web search: 
+web search: https://arxiv.org/pdf/2403.14404
+web search: 'backpropagation' in https://arxiv.org/html/2605.06916
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 'autoregressive' in https://arxiv.org/html/2412.15832
+web search: 'GenCast' in https://arxiv.org/html/2601.21033
+web search: 'curriculum' in https://arxiv.org/html/2605.06916
+web search: 'Self Forcing' in https://arxiv.org/html/2608.07981
+web search: 'Push-T' in https://arxiv.org/html/2502.02483v3
+web search: ' 1, 2, 4' in https://arxiv.org/html/2610.12189
+web search: 
+web search: 
+web search: Alet Functional Generative Networks arxiv proper scoring rule autoregressive rollout energy score ...
+web search: 'robot trajectories'
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: 
+web search: "Functional Generative Networks" Ferran Alet generative arxiv ensemble ...
+web search: 'trajectory generation'
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 'estimation' in https://arxiv.org/pdf/2403.14404
+web search: 'Abstract:' in https://arxiv.org/abs/2611.29779
+web search: 'Weather forecasting' in https://arxiv.org/html/2601.21033
+web search: 'Abla' in https://arxiv.org/html/2509.24527
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Tyche is the closest precedent for training on self-fed forecasts with CRPS. Its transitions use one network evaluation, which narrows the candidate contribution to tail calibration through a shared sampler at K=3 and K=64. I’ll make the pass criteria reject the failure Gate 8 exposed, where a smaller tail came with severe speed overshoot.
+web search: 
+web search: 
+web search: 
+web search: "Functional Generative Networks" "Alet" probabilistic forecast score ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: 'autoregressively'
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Wrote [Gate 10](/home/paprika/jepresearch/docs/codex/gate10.md), covering all five candidate families and their closest prior art.
+
+The top-ranked experiment is to score sampled rollouts end to end with a lower-tail term while training one checkpoint at both K=3 and K=64. Tyche already demonstrates CRPS training on self-fed generative forecasts. The narrower contribution would be correcting measured support leakage at both Euler budgets without sacrificing speed or coordinate calibration. Novelty for that exact combination remains unverified. [Tyche](https://arxiv.org/abs/2605.06916)
+
+The proposed gate requires every Brief 8 seed to pass at both budgets: h24 slow-tail fraction below 2%, signed speed deficit within ±5%, h24 coordinate CRPS below the matched saved-flow baseline, and one-step slow-bin inflow below 0.5%. The study was literature-only.
+tokens used
+98,747
+Wrote [Gate 10](/home/paprika/jepresearch/docs/codex/gate10.md), covering all five candidate families and their closest prior art.
+
+The top-ranked experiment is to score sampled rollouts end to end with a lower-tail term while training one checkpoint at both K=3 and K=64. Tyche already demonstrates CRPS training on self-fed generative forecasts. The narrower contribution would be correcting measured support leakage at both Euler budgets without sacrificing speed or coordinate calibration. Novelty for that exact combination remains unverified. [Tyche](https://arxiv.org/abs/2605.06916)
+
+The proposed gate requires every Brief 8 seed to pass at both budgets: h24 slow-tail fraction below 2%, signed speed deficit within ±5%, h24 coordinate CRPS below the matched saved-flow baseline, and one-step slow-bin inflow below 0.5%. The study was literature-only.
