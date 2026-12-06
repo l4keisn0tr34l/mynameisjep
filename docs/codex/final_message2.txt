@@ -1,0 +1,5 @@
+**H\* is unsupported as a general explanation of free-run error growth on this testbed.** Increasing target noise raised mean h8 RMSE from 0.180 to 0.271. The h16 and h32 errors peaked at an intermediate dose, and h32 returned to 0.360 at the highest dose. The h8-to-probe-floor ratio rose 21–24% above the clean control, just outside the ±20% band I used to judge approximate constancy.
+
+Averaging two replicas reduced latent target RMS error by 27–29% and lowered mean h8 error at every dose. At the highest dose, it increased mean h16 and h32 error by 0.029 and 0.028.
+
+All 36 runs completed 3,000 training steps on single-threaded CPU jobs. The longest took 5 minutes 53 seconds. I verified the report tables against the raw results. [Report](/home/paprika/jepresearch/docs/codex/exp8.md) · [Code](/home/paprika/jepresearch/src/codex_eiv.py) · [Raw JSON](/home/paprika/jepresearch/results)

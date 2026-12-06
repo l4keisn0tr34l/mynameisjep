@@ -10,9 +10,23 @@
   "omp_num_threads": "1",
   "torch_version": "2.15.0+cpu",
   "numpy_version": "2.5.4",
-  "status": "running",
-  "stage": "train",
-  "train_steps": 2750,
-  "secs": 262.87791067299986,
-  "train_loss": 0.183794304728508
+  "status": "complete",
+  "stage": "complete",
+  "train_steps": 3000,
+  "secs": 303.4865530949992,
+  "train_loss": 0.1878264844417572,
+  "probe_steps": 5000,
+  "probe_loss": 0.000663300568703562,
+  "probe_real": 0.028967244550585747,
+  "tf": 0.03868873877217993,
+  "free": {
+    "1": 0.028560372069478035,
+    "4": 0.12719476222991943,
+    "8": 0.2614404857158661,
+    "16": 0.3392629325389862,
+    "32": 0.3154316246509552
+  },
+  "h8_over_probe_floor": 9.025383317329695,
+  "position_step_rms": 0.02501765452325344,
+  "latent_step_rms": 0.25565269589424133
 }

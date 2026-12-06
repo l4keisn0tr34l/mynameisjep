@@ -1826,3 +1826,421 @@ B calibration
 Position step RMS span: 0.02502 0.02519
 Latent step RMS span: 0.23011 0.28242
 
+codex
+The first eight jobs finished in about five minutes each. The remaining controlled-noise jobs and the first replica pairs are on track to finish within the per-job limit. The report now includes the completed three-seed rows.
+exec
+/usr/bin/zsh -lc 'venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py' in /home/paprika/jepresearch
+ succeeded in 13ms:
+12/36 complete
+controlled durations 288.5–307.7 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+| 0.2 | 0.036 ± 0.017 | 0.042 ± 0.015 | 0.033 ± 0.016 | 0.118 ± 0.017 | 0.244 ± 0.015 | 0.417 ± 0.098 | 0.490 ± 0.202 | 7.56 ± 2.65 | 0.80 ± 0.08 |
+| 0.4 | 0.039 ± 0.014 | 0.046 ± 0.011 | 0.035 ± 0.012 | 0.135 ± 0.018 | 0.271 ± 0.032 | 0.351 ± 0.055 | 0.360 ± 0.059 | 7.39 ± 1.73 | 1.54 ± 0.17 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A paired 0.2 − 0.0 +0.064 ± 0.021 +0.099 ± 0.094 +0.130 ± 0.216
+A paired 0.4 − 0.0 +0.091 ± 0.007 +0.033 ± 0.058 +0.000 ± 0.074
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.23011 0.29411
+A free-run by dose seed 1 [[0.21984, 0.24298, 0.25957, 0.30653], [0.31901, 0.44284, 0.52238, 0.41139], [0.34149, 0.48927, 0.71837, 0.42762]]
+A free-run by dose seed 2 [[0.15712, 0.23536, 0.23009, 0.24505], [0.32598, 0.37839, 0.4, 0.30317], [0.37797, 0.37161, 0.41739, 0.33741]]
+A free-run by dose seed 3 [[0.16218, 0.19134, 0.24137, 0.26144], [0.3096, 0.33608, 0.32904, 0.33926], [0.35974, 0.39024, 0.3348, 0.31543]]
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+codex
+The controlled sweep is complete. Mean h8 RMSE rose from 0.180 to 0.271 as target noise increased. At the highest dose, h16 fell from its peak and h32 returned to its clean value. The h8-to-probe-floor ratio was 21–24% above the clean control at all three noisy doses.
+exec
+/usr/bin/zsh -lc "sed -i 's/assert all(0 < value < 1 for value in record\\[\"free\"\\].values())/assert all(math.isfinite(value) and value > 0 for value in record[\"free\"].values())/' /tmp/jep-eiv-qutdk5gx/summarize.py
+venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py" in /home/paprika/jepresearch
+ succeeded in 76ms:
+16/36 complete
+controlled durations 288.5–307.7 s
+replica-single durations 342.0–346.0 s
+replica-mean durations 342.7–350.3 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+| 0.2 | 0.036 ± 0.017 | 0.042 ± 0.015 | 0.033 ± 0.016 | 0.118 ± 0.017 | 0.244 ± 0.015 | 0.417 ± 0.098 | 0.490 ± 0.202 | 7.56 ± 2.65 | 0.80 ± 0.08 |
+| 0.4 | 0.039 ± 0.014 | 0.046 ± 0.011 | 0.035 ± 0.012 | 0.135 ± 0.018 | 0.271 ± 0.032 | 0.351 ± 0.055 | 0.360 ± 0.059 | 7.39 ± 1.73 | 1.54 ± 0.17 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A paired 0.2 − 0.0 +0.064 ± 0.021 +0.099 ± 0.094 +0.130 ± 0.216
+A paired 0.4 − 0.0 +0.091 ± 0.007 +0.033 ± 0.058 +0.000 ± 0.074
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.23011 0.29411
+A free-run by dose seed 1 [[0.21984, 0.24298, 0.25957, 0.30653], [0.31901, 0.44284, 0.52238, 0.41139], [0.34149, 0.48927, 0.71837, 0.42762]]
+A free-run by dose seed 2 [[0.15712, 0.23536, 0.23009, 0.24505], [0.32598, 0.37839, 0.4, 0.30317], [0.37797, 0.37161, 0.41739, 0.33741]]
+A free-run by dose seed 3 [[0.16218, 0.19134, 0.24137, 0.26144], [0.3096, 0.33608, 0.32904, 0.33926], [0.35974, 0.39024, 0.3348, 0.31543]]
+
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+from collections import defaultdict
+import json
+from pathlib import Path
+groups = defaultdict(list)
+for p in Path('results').glob('EIV_*.json'):
+    r = json.loads(p.read_text())
+    groups[r[\"mode\"], r[\"stage\"]].append((r[\"train_steps\"], r[\"secs\"]))
+    if r[\"mode\"].startswith(\"replica-\") and r[\"status\"] == \"complete\":
+        q = r['replicas']
+        print(r[\"mode\"], r[\"sigma\"], r[\"seed\"], \"RMS to clean\",
+              round(q[\"single_target_rms_to_clean\"], 4), round(q[\"replica_mean_rms_to_clean\"], 4))
+for group, values in sorted(groups.items()):
+    print(*group, len(values), \"steps\", min(v[0] for v in values), max(v[0] for v in values),
+          \"seconds\", round(min(v[1] for v in values)), round(max(v[1] for v in values)))
+PY" in /home/paprika/jepresearch
+ succeeded in 33ms:
+replica-mean 0.0 1 RMS to clean 0.3872 0.2829
+replica-single 0.0 1 RMS to clean 0.3648 0.2666
+replica-single 0.0 2 RMS to clean 0.3362 0.2427
+replica-mean 0.0 2 RMS to clean 0.3421 0.2465
+controlled complete 12 steps 3000 3000 seconds 288 308
+replica-mean complete 2 steps 3000 3000 seconds 343 350
+replica-mean train 4 steps 2000 2500 seconds 222 253
+replica-single complete 2 steps 3000 3000 seconds 342 346
+replica-single train 4 steps 2000 2500 seconds 215 271
+
+codex
+The first replica runs show the expected drop in target noise. At zero injected latent noise, averaging the two views cut latent RMS error against the clean encoding by about 27% in the completed runs. I’ll check whether that carries through to rollout error once the paired seed sets finish.
+exec
+/usr/bin/zsh -lc 'venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py' in /home/paprika/jepresearch
+ succeeded in 75ms:
+24/36 complete
+controlled durations 288.5–307.7 s
+replica-single durations 334.1–346.0 s
+replica-mean durations 315.2–353.1 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+| 0.2 | 0.036 ± 0.017 | 0.042 ± 0.015 | 0.033 ± 0.016 | 0.118 ± 0.017 | 0.244 ± 0.015 | 0.417 ± 0.098 | 0.490 ± 0.202 | 7.56 ± 2.65 | 0.80 ± 0.08 |
+| 0.4 | 0.039 ± 0.014 | 0.046 ± 0.011 | 0.035 ± 0.012 | 0.135 ± 0.018 | 0.271 ± 0.032 | 0.351 ± 0.055 | 0.360 ± 0.059 | 7.39 ± 1.73 | 1.54 ± 0.17 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A paired 0.2 − 0.0 +0.064 ± 0.021 +0.099 ± 0.094 +0.130 ± 0.216
+A paired 0.4 − 0.0 +0.091 ± 0.007 +0.033 ± 0.058 +0.000 ± 0.074
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.031 ± 0.013 | 0.118 ± 0.012 | 0.232 ± 0.015 | 0.349 ± 0.027 | 0.377 ± 0.032 |
+| 0.0 | mean | 0.036 ± 0.016 | 0.043 ± 0.015 | 0.029 ± 0.013 | 0.100 ± 0.014 | 0.205 ± 0.015 | 0.332 ± 0.032 | 0.371 ± 0.033 |
+| 0.1 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.032 ± 0.012 | 0.116 ± 0.012 | 0.229 ± 0.013 | 0.340 ± 0.022 | 0.361 ± 0.032 |
+| 0.1 | mean | 0.036 ± 0.015 | 0.045 ± 0.013 | 0.029 ± 0.013 | 0.111 ± 0.011 | 0.212 ± 0.011 | 0.313 ± 0.005 | 0.338 ± 0.032 |
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+| 0.0 | -0.027 ± 0.006 | -0.017 ± 0.040 | -0.006 ± 0.055 |
+| 0.1 | -0.017 ± 0.023 | -0.027 ± 0.021 | -0.024 ± 0.020 |
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.329 ± 0.023 | 0.329 ± 0.023 | 0.233 ± 0.016 | 0.338 ± 0.025 | 0.246 ± 0.020 |
+| 0.0 | mean | 0.346 ± 0.024 | 0.346 ± 0.024 | 0.245 ± 0.017 | 0.355 ± 0.028 | 0.258 ± 0.022 |
+| 0.1 | single | 0.343 ± 0.031 | 0.358 ± 0.030 | 0.253 ± 0.021 | 0.367 ± 0.033 | 0.266 ± 0.025 |
+| 0.1 | mean | 0.331 ± 0.040 | 0.346 ± 0.039 | 0.245 ± 0.027 | 0.355 ± 0.042 | 0.257 ± 0.032 |
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.21798 0.29411
+A free-run by dose seed 1 [[0.21984, 0.24298, 0.25957, 0.30653], [0.31901, 0.44284, 0.52238, 0.41139], [0.34149, 0.48927, 0.71837, 0.42762]]
+A free-run by dose seed 2 [[0.15712, 0.23536, 0.23009, 0.24505], [0.32598, 0.37839, 0.4, 0.30317], [0.37797, 0.37161, 0.41739, 0.33741]]
+A free-run by dose seed 3 [[0.16218, 0.19134, 0.24137, 0.26144], [0.3096, 0.33608, 0.32904, 0.33926], [0.35974, 0.39024, 0.3348, 0.31543]]
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+codex
+With three seeds complete at latent SD 0 and 0.1, replica averaging lowered mean h8 RMSE by 0.027 and 0.017, respectively. The higher-dose pairs are still running, and those comparisons will show whether the gain holds as injected noise rises.
+exec
+/usr/bin/zsh -lc "venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py
+rg --files --hidden --no-ignore src/__pycache__ -g 'codex_eiv*'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+30/36 complete
+controlled durations 288.5–307.7 s
+replica-single durations 332.2–346.4 s
+replica-mean durations 315.2–353.1 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+| 0.2 | 0.036 ± 0.017 | 0.042 ± 0.015 | 0.033 ± 0.016 | 0.118 ± 0.017 | 0.244 ± 0.015 | 0.417 ± 0.098 | 0.490 ± 0.202 | 7.56 ± 2.65 | 0.80 ± 0.08 |
+| 0.4 | 0.039 ± 0.014 | 0.046 ± 0.011 | 0.035 ± 0.012 | 0.135 ± 0.018 | 0.271 ± 0.032 | 0.351 ± 0.055 | 0.360 ± 0.059 | 7.39 ± 1.73 | 1.54 ± 0.17 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A paired 0.2 − 0.0 +0.064 ± 0.021 +0.099 ± 0.094 +0.130 ± 0.216
+A paired 0.4 − 0.0 +0.091 ± 0.007 +0.033 ± 0.058 +0.000 ± 0.074
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.031 ± 0.013 | 0.118 ± 0.012 | 0.232 ± 0.015 | 0.349 ± 0.027 | 0.377 ± 0.032 |
+| 0.0 | mean | 0.036 ± 0.016 | 0.043 ± 0.015 | 0.029 ± 0.013 | 0.100 ± 0.014 | 0.205 ± 0.015 | 0.332 ± 0.032 | 0.371 ± 0.033 |
+| 0.1 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.032 ± 0.012 | 0.116 ± 0.012 | 0.229 ± 0.013 | 0.340 ± 0.022 | 0.361 ± 0.032 |
+| 0.1 | mean | 0.036 ± 0.015 | 0.045 ± 0.013 | 0.029 ± 0.013 | 0.111 ± 0.011 | 0.212 ± 0.011 | 0.313 ± 0.005 | 0.338 ± 0.032 |
+| 0.2 | single | 0.037 ± 0.017 | 0.045 ± 0.017 | 0.032 ± 0.013 | 0.114 ± 0.020 | 0.225 ± 0.014 | 0.326 ± 0.024 | 0.336 ± 0.016 |
+| 0.2 | mean | 0.038 ± 0.014 | 0.047 ± 0.011 | 0.032 ± 0.010 | 0.114 ± 0.007 | 0.219 ± 0.005 | 0.317 ± 0.012 | 0.338 ± 0.007 |
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+| 0.0 | -0.027 ± 0.006 | -0.017 ± 0.040 | -0.006 ± 0.055 |
+| 0.1 | -0.017 ± 0.023 | -0.027 ± 0.021 | -0.024 ± 0.020 |
+| 0.2 | -0.006 ± 0.016 | -0.009 ± 0.035 | +0.003 ± 0.011 |
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.329 ± 0.023 | 0.329 ± 0.023 | 0.233 ± 0.016 | 0.338 ± 0.025 | 0.246 ± 0.020 |
+| 0.0 | mean | 0.346 ± 0.024 | 0.346 ± 0.024 | 0.245 ± 0.017 | 0.355 ± 0.028 | 0.258 ± 0.022 |
+| 0.1 | single | 0.343 ± 0.031 | 0.358 ± 0.030 | 0.253 ± 0.021 | 0.367 ± 0.033 | 0.266 ± 0.025 |
+| 0.1 | mean | 0.331 ± 0.040 | 0.346 ± 0.039 | 0.245 ± 0.027 | 0.355 ± 0.042 | 0.257 ± 0.032 |
+| 0.2 | single | 0.358 ± 0.025 | 0.410 ± 0.023 | 0.290 ± 0.016 | 0.419 ± 0.026 | 0.303 ± 0.021 |
+| 0.2 | mean | 0.336 ± 0.033 | 0.391 ± 0.029 | 0.277 ± 0.021 | 0.400 ± 0.032 | 0.289 ± 0.025 |
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.21798 0.29411
+A free-run by dose seed 1 [[0.21984, 0.24298, 0.25957, 0.30653], [0.31901, 0.44284, 0.52238, 0.41139], [0.34149, 0.48927, 0.71837, 0.42762]]
+A free-run by dose seed 2 [[0.15712, 0.23536, 0.23009, 0.24505], [0.32598, 0.37839, 0.4, 0.30317], [0.37797, 0.37161, 0.41739, 0.33741]]
+A free-run by dose seed 3 [[0.16218, 0.19134, 0.24137, 0.26144], [0.3096, 0.33608, 0.32904, 0.33926], [0.35974, 0.39024, 0.3348, 0.31543]]
+src/__pycache__/codex_eiv.cpython-312.pyc
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+exec
+/usr/bin/zsh -lc "venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+files = sorted(Path('results').glob('EIV_*.json'))
+runs = [json.loads(f.read_text()) for f in files]
+elapsed = [r['secs'] for r in runs if r['status'] == 'complete']
+print(f'{len(elapsed)}/{len(runs)} complete, slowest completed job {max(elapsed):.1f} seconds')
+for r in runs:
+    if r['status'] "'!= '"'complete':
+        print(r['mode'], r['seed'], r['stage'], r['train_steps'], round(r['secs']))
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+32/36 complete, slowest completed job 353.1 seconds
+replica-mean 2 train 2000 135
+replica-mean 3 train 1500 99
+replica-single 2 train 1750 129
+replica-single 3 train 1750 119
+
+codex
+32 of 36 jobs are complete. At latent SD 0.2, replica averaging still reduced measured target noise. The paired rollout changes were small relative to seed variation. Only the highest-dose comparisons remain.
+exec
+/usr/bin/zsh -lc "cat > /tmp/jep-eiv-qutdk5gx/check_report.py <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(\".\")
+source = root / \"src/codex_eiv.py\"
+compile(source.read_text(), str(source), \"exec\")
+summary = subprocess.check_output([sys.executable, str(Path(__file__).with_name(\"summarize.py\")),
+                                   \"--complete\"], text=True)
+report = (root / \"docs/codex/exp8.md\").read_text()
+assert \"in progress\" not in report
+assert \"H* is unsupported\" in report
+
+def rows(doc):
+    return [line.lower().replace(\"−\", \"-\") for line in doc.splitlines()
+            if line.startswith((\"| 0.0 |\", \"| 0.1 |\", \"| 0.2 |\", \"| 0.4 |\"))]
+
+assert len(rows(report)) == len(rows(summary)) == 24
+assert rows(report) == rows(summary)
+assert not list((root / \"results\").glob(\"EIV_*.tmp.*\"))
+print(\"All 36 full runs and 24 report table rows match the raw JSON. Source compiles.\")
+PY
+venv/bin/python - <<'PY'
+from pathlib import Path
+for path in Path('src/__pycache__').glob('codex_eiv.cpython-*.pyc'):
+    path.unlink()
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+ succeeded in 1509060ms:
+Logs: /tmp/jep-eiv-qutdk5gx
+controlled s=0.1 seed=2 exit=0
+controlled s=0.0 seed=3 exit=0
+controlled s=0.2 seed=2 exit=0
+controlled s=0.2 seed=1 exit=0
+controlled s=0.1 seed=1 exit=0
+controlled s=0.1 seed=3 exit=0
+controlled s=0.0 seed=1 exit=0
+controlled s=0.0 seed=2 exit=0
+controlled s=0.4 seed=1 exit=0
+controlled s=0.4 seed=3 exit=0
+controlled s=0.2 seed=3 exit=0
+controlled s=0.4 seed=2 exit=0
+replica-single s=0.0 seed=1 exit=0
+replica-single s=0.0 seed=2 exit=0
+replica-mean s=0.0 seed=1 exit=0
+replica-mean s=0.0 seed=2 exit=0
+replica-mean s=0.1 seed=1 exit=0
+replica-single s=0.0 seed=3 exit=0
+replica-single s=0.1 seed=1 exit=0
+replica-mean s=0.0 seed=3 exit=0
+replica-mean s=0.1 seed=2 exit=0
+replica-single s=0.1 seed=2 exit=0
+replica-mean s=0.1 seed=3 exit=0
+replica-single s=0.1 seed=3 exit=0
+replica-single s=0.2 seed=1 exit=0
+replica-mean s=0.2 seed=1 exit=0
+replica-single s=0.2 seed=2 exit=0
+replica-mean s=0.2 seed=2 exit=0
+replica-single s=0.2 seed=3 exit=0
+replica-mean s=0.2 seed=3 exit=0
+replica-mean s=0.4 seed=1 exit=0
+replica-single s=0.4 seed=1 exit=0
+replica-mean s=0.4 seed=2 exit=0
+replica-single s=0.4 seed=3 exit=0
+replica-single s=0.4 seed=2 exit=0
+replica-mean s=0.4 seed=3 exit=0
+
+exec
+/usr/bin/zsh -lc "venv/bin/python /tmp/jep-eiv-qutdk5gx/summarize.py --complete
+venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+runs = {}
+reductions = []
+for path in Path('results').glob('EIV_replica-*.json'):
+    r = json.loads(path.read_text())
+    runs[r['mode'], r['sigma'], r['seed']] = r
+    q = r['replicas']
+    reductions.append(1-q['replica_mean_rms_to_clean']/q['single_target_rms_to_clean'])
+print('Per-run target RMS reductions, range', min(reductions), max(reductions))
+for s in (0, 0.1, 0.2, 0.4):
+    diffs = [[runs['replica-mean', s, seed]['free'][h] - runs['replica-single', s, seed]['free'][h]
+              for seed in (1, 2, 3)] for h in ('8', '16', '32')]
+    print(s, [[round(v, 4) for v in row] for row in diffs])
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+36/36 complete
+controlled durations 288.5–307.7 s
+replica-single durations 202.0–346.4 s
+replica-mean durations 193.4–353.1 s
+
+A
+| Latent SD s | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 | h8 / floor | s / latent step RMS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 0.033 ± 0.018 | 0.036 ± 0.018 | 0.028 ± 0.017 | 0.079 ± 0.026 | 0.180 ± 0.035 | 0.318 ± 0.008 | 0.360 ± 0.018 | 6.12 ± 1.95 | 0.00 ± 0.00 |
+| 0.1 | 0.034 ± 0.017 | 0.038 ± 0.016 | 0.029 ± 0.015 | 0.099 ± 0.016 | 0.223 ± 0.028 | 0.386 ± 0.054 | 0.417 ± 0.063 | 7.38 ± 2.50 | 0.40 ± 0.04 |
+| 0.2 | 0.036 ± 0.017 | 0.042 ± 0.015 | 0.033 ± 0.016 | 0.118 ± 0.017 | 0.244 ± 0.015 | 0.417 ± 0.098 | 0.490 ± 0.202 | 7.56 ± 2.65 | 0.80 ± 0.08 |
+| 0.4 | 0.039 ± 0.014 | 0.046 ± 0.011 | 0.035 ± 0.012 | 0.135 ± 0.018 | 0.271 ± 0.032 | 0.351 ± 0.055 | 0.360 ± 0.059 | 7.39 ± 1.73 | 1.54 ± 0.17 |
+A paired 0.1 − 0.0 +0.044 ± 0.030 +0.068 ± 0.050 +0.057 ± 0.080
+A paired 0.2 − 0.0 +0.064 ± 0.021 +0.099 ± 0.094 +0.130 ± 0.216
+A paired 0.4 − 0.0 +0.091 ± 0.007 +0.033 ± 0.058 +0.000 ± 0.074
+A seed 1 historical max absolute delta 0.000000000
+A seed 2 historical max absolute delta 0.000000000
+A seed 3 historical max absolute delta 0.000000000
+
+B
+| Latent SD s | Target | Probe floor | Teacher-forced | h1 | h4 | h8 | h16 | h32 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.031 ± 0.013 | 0.118 ± 0.012 | 0.232 ± 0.015 | 0.349 ± 0.027 | 0.377 ± 0.032 |
+| 0.0 | mean | 0.036 ± 0.016 | 0.043 ± 0.015 | 0.029 ± 0.013 | 0.100 ± 0.014 | 0.205 ± 0.015 | 0.332 ± 0.032 | 0.371 ± 0.033 |
+| 0.1 | single | 0.037 ± 0.016 | 0.045 ± 0.015 | 0.032 ± 0.012 | 0.116 ± 0.012 | 0.229 ± 0.013 | 0.340 ± 0.022 | 0.361 ± 0.032 |
+| 0.1 | mean | 0.036 ± 0.015 | 0.045 ± 0.013 | 0.029 ± 0.013 | 0.111 ± 0.011 | 0.212 ± 0.011 | 0.313 ± 0.005 | 0.338 ± 0.032 |
+| 0.2 | single | 0.037 ± 0.017 | 0.045 ± 0.017 | 0.032 ± 0.013 | 0.114 ± 0.020 | 0.225 ± 0.014 | 0.326 ± 0.024 | 0.336 ± 0.016 |
+| 0.2 | mean | 0.038 ± 0.014 | 0.047 ± 0.011 | 0.032 ± 0.010 | 0.114 ± 0.007 | 0.219 ± 0.005 | 0.317 ± 0.012 | 0.338 ± 0.007 |
+| 0.4 | single | 0.039 ± 0.016 | 0.052 ± 0.014 | 0.035 ± 0.014 | 0.136 ± 0.013 | 0.249 ± 0.010 | 0.317 ± 0.020 | 0.327 ± 0.019 |
+| 0.4 | mean | 0.037 ± 0.015 | 0.047 ± 0.013 | 0.034 ± 0.012 | 0.125 ± 0.015 | 0.238 ± 0.006 | 0.346 ± 0.017 | 0.355 ± 0.041 |
+
+B paired deltas
+| Latent SD s | Δh8 | Δh16 | Δh32 |
+|---:|---:|---:|---:|
+| 0.0 | -0.027 ± 0.006 | -0.017 ± 0.040 | -0.006 ± 0.055 |
+| 0.1 | -0.017 ± 0.023 | -0.027 ± 0.021 | -0.024 ± 0.020 |
+| 0.2 | -0.006 ± 0.016 | -0.009 ± 0.035 | +0.003 ± 0.011 |
+| 0.4 | -0.010 ± 0.009 | +0.029 ± 0.035 | +0.028 ± 0.059 |
+
+B calibration
+| Latent SD s | Encoder trained with | Augmentation-only SD | Single-view SD | Two-view mean SD | Single-view RMS to clean | Two-view mean RMS to clean |
+|---:|---|---:|---:|---:|---:|---:|
+| 0.0 | single | 0.329 ± 0.023 | 0.329 ± 0.023 | 0.233 ± 0.016 | 0.338 ± 0.025 | 0.246 ± 0.020 |
+| 0.0 | mean | 0.346 ± 0.024 | 0.346 ± 0.024 | 0.245 ± 0.017 | 0.355 ± 0.028 | 0.258 ± 0.022 |
+| 0.1 | single | 0.343 ± 0.031 | 0.358 ± 0.030 | 0.253 ± 0.021 | 0.367 ± 0.033 | 0.266 ± 0.025 |
+| 0.1 | mean | 0.331 ± 0.040 | 0.346 ± 0.039 | 0.245 ± 0.027 | 0.355 ± 0.042 | 0.257 ± 0.032 |
+| 0.2 | single | 0.358 ± 0.025 | 0.410 ± 0.023 | 0.290 ± 0.016 | 0.419 ± 0.026 | 0.303 ± 0.021 |
+| 0.2 | mean | 0.336 ± 0.033 | 0.391 ± 0.029 | 0.277 ± 0.021 | 0.400 ± 0.032 | 0.289 ± 0.025 |
+| 0.4 | single | 0.344 ± 0.030 | 0.527 ± 0.021 | 0.373 ± 0.015 | 0.534 ± 0.024 | 0.382 ± 0.018 |
+| 0.4 | mean | 0.361 ± 0.048 | 0.540 ± 0.033 | 0.382 ± 0.023 | 0.547 ± 0.035 | 0.391 ± 0.027 |
+Position step RMS span: 0.02502 0.02519
+Latent step RMS span: 0.21798 0.30858
+A free-run by dose seed 1 [[0.21984, 0.24298, 0.25957, 0.30653], [0.31901, 0.44284, 0.52238, 0.41139], [0.34149, 0.48927, 0.71837, 0.42762]]
+A free-run by dose seed 2 [[0.15712, 0.23536, 0.23009, 0.24505], [0.32598, 0.37839, 0.4, 0.30317], [0.37797, 0.37161, 0.41739, 0.33741]]
+A free-run by dose seed 3 [[0.16218, 0.19134, 0.24137, 0.26144], [0.3096, 0.33608, 0.32904, 0.33926], [0.35974, 0.39024, 0.3348, 0.31543]]
+Per-run target RMS reductions, range 0.26929373651072286 0.2869040849882939
+0 [[-0.0249, -0.034, -0.0235], [0.0223, -0.0575, -0.016], [0.0487, -0.0614, -0.006]]
+0.1 [[-0.0229, -0.0364, 0.0089], [-0.0133, -0.0517, -0.0165], [-0.0097, -0.0146, -0.0464]]
+0.2 [[-0.0195, 0.011, -0.009], [0.0322, -0.0308, -0.0269], [0.0148, -0.0076, 0.0005]]
+0.4 [[-0.0017, -0.0095, -0.0202], [0.0341, 0.0609, -0.0087], [0.014, 0.0932, -0.0226]]
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/exp8.md
+exec
+/usr/bin/zsh -lc 'venv/bin/python /tmp/jep-eiv-qutdk5gx/check_report.py' in /home/paprika/jepresearch
+ succeeded in 0ms:
+All 36 full runs and 24 report table rows match the raw JSON. Source compiles.
+
+codex
+**H\* is unsupported as a general explanation of free-run error growth on this testbed.** Increasing target noise raised mean h8 RMSE from 0.180 to 0.271. The h16 and h32 errors peaked at an intermediate dose, and h32 returned to 0.360 at the highest dose. The h8-to-probe-floor ratio rose 21–24% above the clean control, just outside the ±20% band I used to judge approximate constancy.
+
+Averaging two replicas reduced latent target RMS error by 27–29% and lowered mean h8 error at every dose. At the highest dose, it increased mean h16 and h32 error by 0.029 and 0.028.
+
+All 36 runs completed 3,000 training steps on single-threaded CPU jobs. The longest took 5 minutes 53 seconds. I verified the report tables against the raw results. [Report](/home/paprika/jepresearch/docs/codex/exp8.md) · [Code](/home/paprika/jepresearch/src/codex_eiv.py) · [Raw JSON](/home/paprika/jepresearch/results)
+tokens used
+92,053
+**H\* is unsupported as a general explanation of free-run error growth on this testbed.** Increasing target noise raised mean h8 RMSE from 0.180 to 0.271. The h16 and h32 errors peaked at an intermediate dose, and h32 returned to 0.360 at the highest dose. The h8-to-probe-floor ratio rose 21–24% above the clean control, just outside the ±20% band I used to judge approximate constancy.
+
+Averaging two replicas reduced latent target RMS error by 27–29% and lowered mean h8 error at every dose. At the highest dose, it increased mean h16 and h32 error by 0.029 and 0.028.
+
+All 36 runs completed 3,000 training steps on single-threaded CPU jobs. The longest took 5 minutes 53 seconds. I verified the report tables against the raw results. [Report](/home/paprika/jepresearch/docs/codex/exp8.md) · [Code](/home/paprika/jepresearch/src/codex_eiv.py) · [Raw JSON](/home/paprika/jepresearch/results)
