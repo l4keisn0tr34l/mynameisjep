@@ -18,3 +18,102 @@ Enable it with `--enable memories` or `[features].memories` in config.toml. See 
 codex
 I’ll read `docs/codex/BRIEF7.md` and check the workspace instructions before proceeding.
 mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Brief 7 calls for two Markov predictions and a comparison with measured rollout tail mass. I’ll use the research-to-resolution, ponytail, and graphify skills to check the setup and reuse the existing inference helpers.
+web search: 
+web search: Aithal 2024 Understanding Hallucinations in Diffusion Models through Mode Interpolation arxiv
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "venv/bin/python -B -c 'import numpy, torch; print(torch.__version__)'" in /home/paprika/jepresearch
+web search: 
+web search: 'fingers'
+ succeeded in 1255ms:
+2.15.0+cpu
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+I recorded the cohort definitions, transition rates, and success criterion before inference. The run will also check that the one-step probe matches the first rollout step.
+exec
+/usr/bin/zsh -lc 'set -o pipefail
+GATE7_LOG=$(mktemp /tmp/jepresearch-gate7.XXXXXX)
+print -r -- "$GATE7_LOG"
+venv/bin/python -B src/codex_gate7.py | tee "$GATE7_LOG"' in /home/paprika/jepresearch
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The one-step probe found slow draws on 1.40% of true interior model samples and zero of 4,822 simulator successors. Turns had a higher slow-entry rate, but straight draws accounted for 93.25% of entries. The rollout measurement is still running.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Two of the three rollout seeds have finished. The first seed shows recovery falling sharply over the rollout, so I’ll report the per-step flux alongside the constant-rate predictions.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+ succeeded in 142355ms:
+/tmp/jepresearch-gate7.BBrFtk
+{"stage": "one_step", "seed": 1, "flow": [[25195, 287], [933, 19]], "simulator": [[1557, 0], [76, 0]]}
+{"stage": "one_step", "seed": 2, "flow": [[24546, 313], [990, 31]], "simulator": [[1528, 0], [68, 0]]}
+{"stage": "one_step", "seed": 3, "flow": [[24548, 408], [940, 23]], "simulator": [[1529, 0], [64, 0]]}
+{"stage": "one_step", "seed": "pooled", "flow": [[74289, 1008], [2863, 73]], "simulator": [[4614, 0], [208, 0]]}
+{"stage": "rollout", "seed": 1, "transitions": [[[41, 426, 29], [990, 30774, 508], [0, 0, 0]], [[643, 376, 12], [1107, 29723, 370], [0, 43, 494]], [[1206, 514, 30], [1104, 28841, 197], [16, 53, 807]], [[1706, 576, 44], [1252, 27931, 225], [12, 80, 942]], [[2240, 687, 43], [901, 27503, 183], [2, 95, 1114]], [[2524, 591, 28], [1106, 26926, 253], [18, 96, 1226]], [[2946, 670, 32], [934, 26487, 192], [14, 128, 1365]], [[3256, 607, 31], [969, 26131, 185], [5, 144, 1440]], [[3620, 584, 26], [967, 25728, 187], [16, 122, 1518]], [[3941, 625, 37], [843, 25366, 225], [20, 121, 1590]], [[4169, 593, 42], [837, 25117, 158], [8, 173, 1671]], [[4433, 561, 20], [929, 24773, 181], [30, 138, 1703]], [[4681, 680, 31], [834, 24451, 187], [22, 140, 1742]], [[4901, 599, 37], [840, 24283, 148], [20, 159, 1781]], [[5059, 669, 33], [877, 24033, 131], [29, 156, 1781]], [[5341, 587, 37], [924, 23811, 123], [45, 145, 1755]], [[5562, 706, 42], [856, 23556, 131], [27, 188, 1700]], [[5746, 653, 46], [881, 23454, 115], [25, 176, 1672]], [[5943, 682, 27], [804, 23332, 147], [26, 171, 1636]], [[6095, 645, 33], [812, 23242, 131], [24, 157, 1629]], [[6238, 655, 38], [757, 23155, 132], [29, 159, 1605]], [[6391, 604, 29], [784, 23050, 135], [23, 154, 1598]], [[6605, 565, 28], [775, 22898, 135], [13, 146, 1603]], [[6795, 567, 31], [883, 22598, 128], [25, 130, 1611]]], "slow": [496, 1031, 1750, 2326, 2970, 3143, 3648, 3894, 4230, 4603, 4804, 5014, 5392, 5537, 5761, 5965, 6310, 6445, 6652, 6773, 6931, 7024, 7198, 7393, 7703], "true_slow": [31, 38, 23, 30, 46, 14, 50, 39, 38, 33, 29, 30, 31, 30, 28, 32, 28, 31, 26, 40, 26, 35, 24, 22, 35], "n": 32768, "true_n": 2048}
+{"stage": "rollout", "seed": 2, "transitions": [[[24, 376, 16], [1143, 30938, 271], [0, 0, 0]], [[772, 365, 30], [1106, 30047, 161], [0, 39, 248]], [[1228, 616, 34], [1183, 29103, 165], [1, 38, 400]], [[1779, 589, 44], [1038, 28539, 180], [22, 24, 553]], [[2268, 523, 48], [997, 27944, 211], [1, 37, 739]], [[2801, 417, 48], [802, 27513, 189], [11, 43, 944]], [[3138, 441, 35], [962, 26806, 205], [13, 74, 1094]], [[3557, 513, 43], [736, 26444, 141], [2, 66, 1266]], [[3764, 495, 36], [761, 26078, 184], [5, 55, 1390]], [[4017, 472, 41], [682, 25778, 168], [4, 75, 1531]], [[4248, 415, 40], [904, 25264, 157], [7, 90, 1643]], [[4496, 619, 44], [761, 24845, 163], [28, 98, 1714]], [[4747, 502, 36], [787, 24601, 174], [17, 89, 1815]], [[5021, 492, 38], [806, 24236, 150], [23, 113, 1889]], [[5237, 558, 55], [786, 23894, 161], [16, 122, 1939]], [[5465, 533, 41], [661, 23776, 137], [22, 123, 2010]], [[5648, 465, 35], [693, 23565, 174], [30, 133, 2025]], [[5817, 527, 27], [746, 23263, 154], [24, 132, 2078]], [[6035, 520, 32], [737, 23043, 142], [23, 141, 2095]], [[6246, 519, 30], [661, 22882, 161], [28, 144, 2097]], [[6467, 437, 31], [689, 22681, 175], [25, 164, 2099]], [[6674, 476, 31], [652, 22469, 161], [27, 150, 2128]], [[6832, 494, 27], [668, 22266, 161], [26, 157, 2137]], [[7027, 474, 25], [671, 22108, 138], [28, 147, 2150]]], "slow": [416, 1167, 1878, 2412, 2839, 3266, 3614, 4113, 4295, 4530, 4703, 5159, 5285, 5551, 5850, 6039, 6148, 6371, 6587, 6795, 6935, 7181, 7353, 7526, 7726], "true_slow": [26, 42, 40, 39, 29, 32, 26, 44, 29, 41, 28, 38, 34, 20, 37, 22, 27, 25, 25, 35, 24, 26, 23, 36, 37], "n": 32768, "true_n": 2048}
+{"stage": "rollout", "seed": 3, "transitions": [[[48, 412, 36], [1007, 30940, 325], [0, 0, 0]], [[718, 309, 28], [873, 30075, 404], [0, 24, 337]], [[1198, 347, 46], [924, 29167, 317], [14, 63, 692]], [[1638, 445, 53], [939, 28333, 305], [3, 117, 935]], [[2149, 390, 41], [907, 27718, 270], [12, 54, 1227]], [[2481, 539, 48], [958, 26877, 327], [1, 122, 1415]], [[2819, 575, 46], [737, 26502, 299], [3, 91, 1696]], [[3002, 502, 55], [679, 26234, 255], [11, 152, 1878]], [[3232, 411, 49], [673, 25940, 275], [10, 110, 2068]], [[3461, 415, 39], [730, 25421, 310], [13, 120, 2259]], [[3725, 441, 38], [690, 24970, 296], [30, 166, 2412]], [[3961, 423, 61], [712, 24546, 319], [43, 138, 2565]], [[4156, 505, 55], [581, 24257, 269], [21, 160, 2764]], [[4277, 436, 45], [585, 24087, 250], [40, 188, 2860]], [[4435, 435, 32], [619, 23823, 269], [24, 187, 2944]], [[4568, 475, 35], [646, 23542, 257], [22, 212, 3011]], [[4728, 461, 47], [634, 23370, 225], [56, 204, 3043]], [[4892, 483, 43], [538, 23224, 273], [25, 175, 3115]], [[5047, 364, 44], [565, 23072, 245], [28, 199, 3204]], [[5176, 417, 47], [597, 22759, 279], [37, 209, 3247]], [[5345, 422, 43], [607, 22553, 225], [45, 210, 3318]], [[5503, 452, 42], [589, 22320, 276], [35, 198, 3353]], [[5630, 445, 52], [568, 22151, 251], [28, 244, 3399]], [[5821, 361, 44], [552, 22016, 272], [53, 217, 3432]]], "slow": [496, 1055, 1591, 2136, 2580, 3068, 3440, 3559, 3692, 3915, 4204, 4445, 4716, 4758, 4902, 5078, 5236, 5418, 5455, 5640, 5810, 5997, 6127, 6226, 6426], "true_slow": [31, 33, 33, 29, 33, 27, 41, 35, 30, 26, 25, 34, 34, 38, 24, 30, 19, 22, 21, 29, 39, 24, 41, 34, 34], "n": 32768, "true_n": 2048}
+{"stage": "rates", "seed": "pooled", "teacher_inflow": 0.014011302364164247, "rollout_inflow": 0.029526993284031296, "recovery": 0.119230339099342, "initial_tail": 0.014322916666666666, "counts": [[291400, 36725, 2722], [58508, 1819143, 15383], [1386, 8888, 125141]]}
+{"stage": "rollout", "seed": "pooled", "transitions": [[[113, 1214, 81], [3140, 92652, 1104], [0, 0, 0]], [[2133, 1050, 70], [3086, 89845, 935], [0, 106, 1079]], [[3632, 1477, 110], [3211, 87111, 679], [31, 154, 1899]], [[5123, 1610, 141], [3229, 84803, 710], [37, 221, 2430]], [[6657, 1600, 132], [2805, 83165, 664], [15, 186, 3080]], [[7806, 1547, 124], [2866, 81316, 769], [30, 261, 3585]], [[8903, 1686, 113], [2633, 79795, 696], [30, 293, 4155]], [[9815, 1622, 129], [2384, 78809, 581], [18, 362, 4584]], [[10616, 1490, 111], [2401, 77746, 646], [31, 287, 4976]], [[11419, 1512, 117], [2255, 76565, 703], [37, 316, 5380]], [[12142, 1449, 120], [2431, 75351, 611], [45, 429, 5726]], [[12890, 1603, 125], [2402, 74164, 663], [101, 374, 5982]], [[13584, 1687, 122], [2202, 73309, 630], [60, 389, 6321]], [[14199, 1527, 120], [2231, 72606, 548], [83, 460, 6530]], [[14731, 1662, 120], [2282, 71750, 561], [69, 465, 6664]], [[15374, 1595, 113], [2231, 71129, 517], [89, 480, 6776]], [[15938, 1632, 124], [2183, 70491, 530], [113, 525, 6768]], [[16455, 1663, 116], [2165, 69941, 542], [74, 483, 6865]], [[17025, 1566, 103], [2106, 69447, 534], [77, 511, 6935]], [[17517, 1581, 110], [2070, 68883, 571], [89, 510, 6973]], [[18050, 1514, 112], [2053, 68389, 532], [99, 533, 7022]], [[18568, 1532, 102], [2025, 67839, 572], [85, 502, 7079]], [[19067, 1504, 107], [2011, 67315, 547], [67, 547, 7139]], [[19643, 1402, 100], [2106, 66722, 538], [106, 494, 7193]]], "slow": [1408, 3253, 5219, 6874, 8389, 9477, 10702, 11566, 12217, 13048, 13711, 14618, 15393, 15846, 16513, 17082, 17694, 18234, 18694, 19208, 19676, 20202, 20678, 21145, 21855], "true_slow": [88, 113, 96, 98, 108, 73, 117, 118, 97, 100, 82, 102, 99, 88, 89, 84, 74, 78, 72, 104, 89, 85, 88, 92, 106], "n": 98304, "true_n": 6144}
+{"stage": "prediction", "seed": "pooled", "h": 8, "teacher": 0.07622141311290706, "rollout": 0.14771700065241827, "measured": 0.12427775065104167, "true": 0.015787760416666668, "teacher_relative_error": 0.38668496401316077, "rollout_relative_error": 0.18860375150489683}
+{"stage": "prediction", "seed": "pooled", "h": 16, "teacher": 0.09593948326560336, "rollout": 0.18449292872920228, "measured": 0.17999267578125, "true": 0.012044270833333334, "teacher_relative_error": 0.46698118215542705, "rollout_relative_error": 0.02500242261758223}
+{"stage": "prediction", "seed": "pooled", "h": 24, "teacher": 0.10222077138839858, "rollout": 0.1946318257889343, "measured": 0.222320556640625, "true": 0.017252604166666668, "teacher_relative_error": 0.5402099880775505, "rollout_relative_error": 0.12454417742597135}
+
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The measured one-step inflow from true interior contexts **missed Brief 7’s h24 criterion**. It predicted a 10.22% slow tail against 22.23% measured, a 54.02% relative error. Using rollout-measured inflow brought the error to 12.45%. That comparison used rates fitted over the same 24 rollout steps.
+
+| Horizon | Measured slow tail | True-context inflow | Rollout inflow |
+| --- | ---: | ---: | ---: |
+| h8 | 12.43% | 7.62% | 14.77% |
+| h16 | 18.00% | 9.59% | 18.45% |
+| h24 | 22.23% | 10.22% | 19.46% |
+
+On true interior contexts, 1.40% of model draws entered the slow bin, compared with zero of 4,822 simulator successors. Straight draws accounted for 93.25% of those entries, so the predicted concentration in turning draws was absent. Rollout inflow exceeded outflow at every step, and recovery fell to 7.10% by h24. The results point to reducing one-step interior inflow and using self-rollout training as a comparator for late persistence.
+
+Completed and verified CPU inference at K=64 on all three checkpoints. [Full report](/home/paprika/jepresearch/docs/codex/gate7.md) · [Inference script](/home/paprika/jepresearch/src/codex_gate7.py)
+tokens used
+70,003
+The measured one-step inflow from true interior contexts **missed Brief 7’s h24 criterion**. It predicted a 10.22% slow tail against 22.23% measured, a 54.02% relative error. Using rollout-measured inflow brought the error to 12.45%. That comparison used rates fitted over the same 24 rollout steps.
+
+| Horizon | Measured slow tail | True-context inflow | Rollout inflow |
+| --- | ---: | ---: | ---: |
+| h8 | 12.43% | 7.62% | 14.77% |
+| h16 | 18.00% | 9.59% | 18.45% |
+| h24 | 22.23% | 10.22% | 19.46% |
+
+On true interior contexts, 1.40% of model draws entered the slow bin, compared with zero of 4,822 simulator successors. Straight draws accounted for 93.25% of those entries, so the predicted concentration in turning draws was absent. Rollout inflow exceeded outflow at every step, and recovery fell to 7.10% by h24. The results point to reducing one-step interior inflow and using self-rollout training as a comparator for late persistence.
+
+Completed and verified CPU inference at K=64 on all three checkpoints. [Full report](/home/paprika/jepresearch/docs/codex/gate7.md) · [Inference script](/home/paprika/jepresearch/src/codex_gate7.py)

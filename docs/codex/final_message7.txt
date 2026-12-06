@@ -1,0 +1,11 @@
+The measured one-step inflow from true interior contexts **missed Brief 7’s h24 criterion**. It predicted a 10.22% slow tail against 22.23% measured, a 54.02% relative error. Using rollout-measured inflow brought the error to 12.45%. That comparison used rates fitted over the same 24 rollout steps.
+
+| Horizon | Measured slow tail | True-context inflow | Rollout inflow |
+| --- | ---: | ---: | ---: |
+| h8 | 12.43% | 7.62% | 14.77% |
+| h16 | 18.00% | 9.59% | 18.45% |
+| h24 | 22.23% | 10.22% | 19.46% |
+
+On true interior contexts, 1.40% of model draws entered the slow bin, compared with zero of 4,822 simulator successors. Straight draws accounted for 93.25% of those entries, so the predicted concentration in turning draws was absent. Rollout inflow exceeded outflow at every step, and recovery fell to 7.10% by h24. The results point to reducing one-step interior inflow and using self-rollout training as a comparator for late persistence.
+
+Completed and verified CPU inference at K=64 on all three checkpoints. [Full report](/home/paprika/jepresearch/docs/codex/gate7.md) · [Inference script](/home/paprika/jepresearch/src/codex_gate7.py)

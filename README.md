@@ -10,7 +10,7 @@
 5. **Falsified in the first (learned-encoder) toy:** latent collapse, context noise / JEDI switching / shortcut forcing as improvements, temporal shortcut forcing as stated, target-noise as a growth law.
 
 ## In flight / next
-- Brief 7 (`docs/codex/BRIEF7.md`): does a 2-state Markov chain built from measured ONE-step rates predict the h8/h16/h24 slow-tail mass (success = within ~20% at h24)? Pre-registered; decides between mode interpolation at kick branch points and other causes.
+- Brief 7 result (`docs/codex/gate7.md`): pre-registered Markov prediction from true-context one-step rates MISSED (10.2% predicted vs 22.2% measured tail at h24). One-step defect is real (1.4% of K=64 draws in the slow bin vs 0/4822 in the simulator, mostly straight samples, so not mode interpolation at kicks), and drifted contexts have ~2x the inflow (feedback). Mechanism of the straight-draw leak is open.
 - Then comparators only (no new method claimed): JEDI-style random switching and short self-rollout training, scored on tail fraction, speed and CRPS at h24 for K=3 and K=64.
 
 ## Map
