@@ -1,0 +1,10 @@
+JAM.pdf
+*.pdf
+venv/
+.venv/
+__pycache__/
+*.pt
+*.npz
+data/
+ckpt/
+.research/state.sqlite3-*
