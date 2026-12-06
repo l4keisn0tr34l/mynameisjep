@@ -1,0 +1,2368 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24d15-5cb8-7141-a016-9ab063a24cf1
+--------
+user
+Follow docs/codex/BRIEF18.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF18.md` and check the workspace instructions before starting.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF18.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 18 (HIGH effort; CUDA via venv_gpu): make the learned-latent F0 baseline COMPETENT, then re-ask. Read docs/05_report.md (CORRECTION section), gate15.md, gate16.md, gate17.md, src/codex_gate17.py.
+Competence gate (pre-registered): h15 latent skill >= +10% over latent climatology at K=3 on EVERY seed 2-5, with the position probe floor <= 0.004. (Skill = 1 - ES_model/ES_climatology as in gate16.)
+Start from the F0 config (clamp in loop, encoder LR 0.3x, L=4). Levers in this order, at most 3 LOGGED attempts total: (1) wider/deeper predictor; (2) 30-50k joint updates (Brief 15 took ~80 s per 10k); (3) a per-ball shared predictor (the encoder already splits balls) and/or feeding the predictor the simulator-agnostic velocity features it already gets. Do not add simulator-specific engineered inputs (no wall distances, no true positions).
+IF the gate passes: on the competent model re-run ONLY (a) 13a-style 1-NN drift ratio at K=3 and K=64 (h8/h15/h24), (b) the normal fraction of the one-step ERROR (prediction - true next latent) on TRUE contexts, using gate16's tangent basis, against the isotropic null 6/8 = 75% and the true-transition reference, (c) F1 JEDI switching (as in Brief 17) vs F0, same pre-registered rule (F1 h15 K=3 drift <= 50% of F0's and skill >= F0's on every seed).
+IF it fails after 3 attempts: stop, report the best h15 skill achieved and say the learned-latent toy cannot answer the question in this regime.
+Rules: new code src/codex_gate18.py; checkpoints under ckpt/; write docs/codex/gate18.md incrementally; no git; do not edit other files; stop and save before any limit.
+
+codex
+I’ll use the ponytail and research-to-resolution skills to keep the changes scoped and log each attempt against the pre-registered gate.
+exec
+/usr/bin/zsh -lc 'for f in /home/AGENTS.md /home/paprika/AGENTS.md AGENTS.md docs/AGENTS.md docs/codex/AGENTS.md src/AGENTS.md ckpt/AGENTS.md; do if test -f "$f"; then rg -n '"'"'^'"' \""'$f"; fi; done' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'cat /home/paprika/.codex/skills/ponytail/SKILL.md /home/paprika/.codex/skills/research-to-resolution/SKILL.md' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'cat docs/codex/gate15.md docs/codex/gate16.md docs/codex/gate17.md' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg -n -A 90 'CORRECTION' docs/05_report.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'cat src/codex_gate17.py' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 15 — Learned-latent flow with a trained clamp
+
+## Preregistration
+
+This protocol was recorded before training or evaluating Brief 15 models. The two fixed settings are V0 (the Brief 13a unclamped flow recipe) and V1 (the same recipe with a trained clamp). V0 reuses the existing seed 2 and 3 checkpoints and trains seeds 4 and 5 from scratch. V1 trains seeds 2, 3, 4, and 5 from scratch. Both settings use width 8, 10,000 joint updates on the 10,000-update schedule, and 8,000 clean-position probe updates. Evaluate a model only if its held-out coordinate RMSE is at most 0.004. Record any failure and stop that model. The settings and probe gate are fixed for all four seeds.
+
+Brief 12 parameterizes the flow endpoint as a scaled latent displacement. V1 applies `C(x) = 3 tanh(x / 3)` to that endpoint before the training loss and before each Euler update. The target, interpolant, and Euler schedule follow Brief 13a. V1 also applies `C` to the resulting next-frame latent after adding the displacement to the current latent. This final latent is measured and fed back as context. The encoder clamp is already present in both settings.
+
+- **H1.** Drift persists under the trained clamp if and only if the V1 h24 K=3 mean 1-NN distance is at least 2× its matched real mean on every seed.
+- **H2.** Report whether V1 K=64 drift is at most V1 K=3 drift at h24 on each seed. If this holds on all four seeds, the brief attributes the earlier ordering to the missing clamp. The comparison is descriptive. Report the ordering at h8 and h16 as well.
+
+## Measurement
+
+Use 1,024 held-out 64-frame simulator paths and 16 members per path, initialized with two real encoder frames. Draw paths and offsets in [0, 38) using NumPy seed `seed + 3000`. Use the same Gaussian noise stream (Torch seed `seed + 5000`) across K=3 and K=64 and across variants within a seed. Each encoder has its own 40,000-latent bank from the same 1,000 simulator paths, sampled with NumPy seed `seed + 15000`. The denominator at each horizon is the mean 1-NN distance from matching real frames to that bank. Measure h8, h16, and h24.
+
+Use the Brief 14 render grid to decode each ball independently on [0, 1]² at 0.0025 spacing. Report the fractions of latent components with `z > 3` and `|z| > 3`, the fraction of decoded balls outside [0.05, 0.95]², and the fraction whose grid-decoded displacement from the preceding frame is below 0.02. The simulator slow tail uses exact simulator positions. Report marginal empirical position CRPS at h24 over the 16 members, averaged across paths, balls, and coordinates. Off-support latents can share a grid assignment, and the decoded slow tail depends on the resolution and extent of the grid. The clean grid-inversion RMSE is a diagnostic. The probe gate controls admission to rollout evaluation.
+
+## Probe gates
+
+| Variant | Seed | Held-out ball positions | Coordinate RMSE | Result | Checkpoint |
+|---|---:|---:|---:|---|---|
+| V0 | 2 | 81,920 | 0.001962 | Pass (Brief 13a) | `ckpt/gate12-flow-seed2-w8-u10000.pt` |
+| V0 | 3 | 81,920 | 0.002303 | Pass (Brief 13a) | `ckpt/gate12-flow-seed3-w8-u10000.pt` |
+| V0 | 4 | 81,920 | 0.002074 | Pass | `ckpt/gate15-v0-seed4-w8-u10000.pt` |
+| V0 | 5 | 81,920 | 0.001938 | Pass | `ckpt/gate15-v0-seed5-w8-u10000.pt` |
+| V1 | 2 | 81,920 | 0.002180 | Pass | `ckpt/gate15-v1-seed2-w8-u10000.pt` |
+| V1 | 3 | 81,920 | 0.002152 | Pass | `ckpt/gate15-v1-seed3-w8-u10000.pt` |
+| V1 | 4 | 81,920 | 0.002425 | Pass | `ckpt/gate15-v1-seed4-w8-u10000.pt` |
+| V1 | 5 | 81,920 | 0.002242 | Pass | `ckpt/gate15-v1-seed5-w8-u10000.pt` |
+
+## Rollout results
+
+Each row has 32,768 decoded ball positions and displacements, 262,144 latent components, and 2,048 simulator ball displacements. CRPS is measured at h24. A dash indicates an unmeasured horizon.
+
+| Variant | Seed | K | Horizon | Rollout 1-NN | Real 1-NN | Ratio | z > 3 | Magnitude > 3 | Outside walls | Decoded slow tail | Simulator slow tail | Position CRPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V0 | 2 | 3 | h8 | 1.994116 | 0.835655 | 2.386× | 0.0954% (250) | 0.1415% (371) | 14.38% (4,712) | 35.76% (11,717) | 1.42% (29) | — |
+| V0 | 2 | 3 | h16 | 2.438672 | 0.825907 | 2.953× | 0.2007% (526) | 0.2666% (699) | 18.44% (6,043) | 58.88% (19,293) | 1.32% (27) | — |
+| V0 | 2 | 3 | h24 | 2.507122 | 0.810878 | 3.092× | 0.2369% (621) | 0.3204% (840) | 17.56% (5,755) | 66.15% (21,677) | 1.81% (37) | 0.170346 |
+| V0 | 2 | 64 | h8 | 2.119679 | 0.835655 | 2.537× | 0.6290% (1,649) | 1.1410% (2,991) | 18.05% (5,916) | 21.59% (7,074) | 1.42% (29) | — |
+| V0 | 2 | 64 | h16 | 3.682537 | 0.825907 | 4.459× | 3.2372% (8,486) | 5.8571% (15,354) | 21.41% (7,014) | 41.64% (13,644) | 1.32% (27) | — |
+| V0 | 2 | 64 | h24 | 7.919724 | 0.810878 | 9.767× | 8.5587% (22,436) | 15.9710% (41,867) | 19.39% (6,353) | 45.52% (14,915) | 1.81% (37) | 0.190023 |
+| V1 | 2 | 3 | h8 | 2.497522 | 0.812776 | 3.073× | 0.0000% (0) | 0.0000% (0) | 49.85% (16,335) | 57.55% (18,859) | 1.42% (29) | — |
+| V1 | 2 | 3 | h16 | 2.601090 | 0.803941 | 3.235× | 0.0000% (0) | 0.0000% (0) | 29.65% (9,716) | 71.66% (23,481) | 1.32% (27) | — |
+| V1 | 2 | 3 | h24 | 2.729179 | 0.785934 | 3.473× | 0.0000% (0) | 0.0000% (0) | 28.08% (9,202) | 80.09% (26,245) | 1.81% (37) | 0.196312 |
+| V1 | 2 | 64 | h8 | 2.388471 | 0.812776 | 2.939× | 0.0000% (0) | 0.0000% (0) | 55.00% (18,024) | 52.76% (17,287) | 1.42% (29) | — |
+| V1 | 2 | 64 | h16 | 2.528399 | 0.803941 | 3.145× | 0.0000% (0) | 0.0000% (0) | 29.32% (9,609) | 66.23% (21,703) | 1.32% (27) | — |
+| V1 | 2 | 64 | h24 | 2.733884 | 0.785934 | 3.479× | 0.0000% (0) | 0.0000% (0) | 30.32% (9,934) | 81.99% (26,865) | 1.81% (37) | 0.239049 |
+| V0 | 3 | 3 | h8 | 1.891419 | 0.760868 | 2.486× | 0.0664% (174) | 0.1553% (407) | 11.62% (3,809) | 37.61% (12,323) | 1.46% (30) | — |
+| V0 | 3 | 3 | h16 | 2.469844 | 0.780433 | 3.165× | 0.1591% (417) | 0.3544% (929) | 17.12% (5,609) | 58.98% (19,326) | 0.93% (19) | — |
+| V0 | 3 | 3 | h24 | 2.590255 | 0.782147 | 3.312× | 0.2216% (581) | 0.5192% (1,361) | 15.39% (5,044) | 66.04% (21,640) | 1.66% (34) | 0.166663 |
+| V0 | 3 | 64 | h8 | 1.988979 | 0.760868 | 2.614× | 0.4215% (1,105) | 0.9251% (2,425) | 15.19% (4,977) | 21.89% (7,173) | 1.46% (30) | — |
+| V0 | 3 | 64 | h16 | 3.712263 | 0.780433 | 4.757× | 3.3241% (8,714) | 6.3080% (16,536) | 23.14% (7,581) | 39.15% (12,830) | 0.93% (19) | — |
+| V0 | 3 | 64 | h24 | 9.320512 | 0.782147 | 11.917× | 10.3588% (27,155) | 18.3311% (48,054) | 22.69% (7,436) | 44.52% (14,587) | 1.66% (34) | 0.184426 |
+| V1 | 3 | 3 | h8 | 2.658037 | 0.772639 | 3.440× | 0.0000% (0) | 0.0000% (0) | 50.79% (16,643) | 52.80% (17,303) | 1.46% (30) | — |
+| V1 | 3 | 3 | h16 | 2.768280 | 0.791196 | 3.499× | 0.0000% (0) | 0.0000% (0) | 37.88% (12,411) | 68.05% (22,299) | 0.93% (19) | — |
+| V1 | 3 | 3 | h24 | 2.833296 | 0.792333 | 3.576× | 0.0000% (0) | 0.0000% (0) | 31.33% (10,266) | 74.33% (24,357) | 1.66% (34) | 0.199166 |
+| V1 | 3 | 64 | h8 | 2.547738 | 0.772639 | 3.297× | 0.0000% (0) | 0.0000% (0) | 51.93% (17,017) | 47.22% (15,473) | 1.46% (30) | — |
+| V1 | 3 | 64 | h16 | 2.669420 | 0.791196 | 3.374× | 0.0000% (0) | 0.0000% (0) | 36.49% (11,956) | 61.20% (20,055) | 0.93% (19) | — |
+| V1 | 3 | 64 | h24 | 2.690019 | 0.792333 | 3.395× | 0.0000% (0) | 0.0000% (0) | 24.77% (8,115) | 77.10% (25,265) | 1.66% (34) | 0.220873 |
+| V0 | 4 | 3 | h8 | 2.358673 | 0.929280 | 2.538× | 0.2243% (588) | 0.3586% (940) | 19.79% (6,485) | 39.19% (12,842) | 1.61% (33) | — |
+| V0 | 4 | 3 | h16 | 2.641632 | 0.938502 | 2.815× | 0.4555% (1,194) | 0.7225% (1,894) | 20.93% (6,858) | 56.60% (18,547) | 1.42% (29) | — |
+| V0 | 4 | 3 | h24 | 2.677669 | 0.943389 | 2.838× | 0.4707% (1,234) | 0.7484% (1,962) | 20.16% (6,606) | 59.82% (19,602) | 1.42% (29) | 0.168480 |
+| V0 | 4 | 64 | h8 | 2.592423 | 0.929280 | 2.790× | 1.0689% (2,802) | 1.9142% (5,018) | 21.40% (7,012) | 28.31% (9,276) | 1.61% (33) | — |
+| V0 | 4 | 64 | h16 | 4.881058 | 0.938502 | 5.201× | 4.6341% (12,148) | 9.1679% (24,033) | 20.06% (6,572) | 42.17% (13,819) | 1.42% (29) | — |
+| V0 | 4 | 64 | h24 | 14.082740 | 0.943389 | 14.928× | 10.4759% (27,462) | 22.1764% (58,134) | 18.44% (6,041) | 43.16% (14,144) | 1.42% (29) | 0.184699 |
+| V1 | 4 | 3 | h8 | 2.450424 | 1.013407 | 2.418× | 0.0000% (0) | 0.0000% (0) | 34.54% (11,318) | 56.04% (18,363) | 1.61% (33) | — |
+| V1 | 4 | 3 | h16 | 2.536131 | 1.018419 | 2.490× | 0.0000% (0) | 0.0000% (0) | 18.38% (6,022) | 67.69% (22,181) | 1.42% (29) | — |
+| V1 | 4 | 3 | h24 | 2.591195 | 1.040062 | 2.491× | 0.0000% (0) | 0.0000% (0) | 13.43% (4,400) | 75.82% (24,844) | 1.42% (29) | 0.192637 |
+| V1 | 4 | 64 | h8 | 2.353108 | 1.013407 | 2.322× | 0.0000% (0) | 0.0000% (0) | 38.03% (12,461) | 46.32% (15,179) | 1.61% (33) | — |
+| V1 | 4 | 64 | h16 | 2.465749 | 1.018419 | 2.421× | 0.0000% (0) | 0.0000% (0) | 25.12% (8,232) | 63.82% (20,914) | 1.42% (29) | — |
+| V1 | 4 | 64 | h24 | 2.568807 | 1.040062 | 2.470× | 0.0000% (0) | 0.0000% (0) | 13.92% (4,560) | 80.15% (26,263) | 1.42% (29) | 0.216481 |
+| V0 | 5 | 3 | h8 | 2.088936 | 0.865069 | 2.415× | 0.0286% (75) | 0.0919% (241) | 15.90% (5,211) | 34.79% (11,401) | 1.81% (37) | — |
+| V0 | 5 | 3 | h16 | 2.522261 | 0.842208 | 2.995× | 0.0511% (134) | 0.1492% (391) | 25.61% (8,393) | 59.59% (19,526) | 1.22% (25) | — |
+| V0 | 5 | 3 | h24 | 2.593382 | 0.841640 | 3.081× | 0.0587% (154) | 0.1846% (484) | 26.16% (8,571) | 67.10% (21,987) | 2.10% (43) | 0.176110 |
+| V0 | 5 | 64 | h8 | 2.290086 | 0.865069 | 2.647× | 0.5692% (1,492) | 1.3382% (3,508) | 16.25% (5,325) | 21.93% (7,187) | 1.81% (37) | — |
+| V0 | 5 | 64 | h16 | 4.305289 | 0.842208 | 5.112× | 3.6823% (9,653) | 7.8621% (20,610) | 22.18% (7,268) | 42.25% (13,844) | 1.22% (25) | — |
+| V0 | 5 | 64 | h24 | 10.184564 | 0.841640 | 12.101× | 10.0529% (26,353) | 20.2206% (53,007) | 21.82% (7,151) | 46.66% (15,290) | 2.10% (43) | 0.184550 |
+| V1 | 5 | 3 | h8 | 2.592405 | 0.872918 | 2.970× | 0.0000% (0) | 0.0000% (0) | 37.33% (12,232) | 49.20% (16,121) | 1.81% (37) | — |
+| V1 | 5 | 3 | h16 | 2.694507 | 0.857908 | 3.141× | 0.0000% (0) | 0.0000% (0) | 26.90% (8,814) | 64.23% (21,046) | 1.22% (25) | — |
+| V1 | 5 | 3 | h24 | 2.727013 | 0.846440 | 3.222× | 0.0000% (0) | 0.0000% (0) | 21.31% (6,982) | 73.97% (24,240) | 2.10% (43) | 0.191400 |
+| V1 | 5 | 64 | h8 | 2.473361 | 0.872918 | 2.833× | 0.0000% (0) | 0.0000% (0) | 39.45% (12,927) | 42.19% (13,825) | 1.81% (37) | — |
+| V1 | 5 | 64 | h16 | 2.620213 | 0.857908 | 3.054× | 0.0000% (0) | 0.0000% (0) | 27.00% (8,848) | 61.59% (20,182) | 1.22% (25) | — |
+| V1 | 5 | 64 | h24 | 2.730931 | 0.846440 | 3.226× | 0.0000% (0) | 0.0000% (0) | 19.12% (6,265) | 78.82% (25,828) | 2.10% (43) | 0.214875 |
+
+| Variant | Seed | Clean grid-inversion coordinate RMSE | Evaluation time (s) |
+|---|---:|---:|---:|
+| V0 | 2 | 0.000776 | 13.2 |
+| V1 | 2 | 0.000836 | 13.3 |
+| V0 | 3 | 0.000794 | 13.2 |
+| V1 | 3 | 0.000763 | 13.3 |
+| V0 | 4 | 0.000828 | 13.2 |
+| V1 | 4 | 0.000788 | 13.3 |
+| V0 | 5 | 0.000734 | 13.3 |
+| V1 | 5 | 0.000765 | 13.3 |
+
+## Preregistered results
+
+**H1 met.** Every V1 seed exceeded 2× its matched real-latent 1-NN distance at h24 and K=3. Off-support drift persists with the trained clamp in this simulator.
+
+**H2 ordering.** At h24, V1 K=64 drift was at most V1 K=3 drift on 2 of the 4 evaluable seeds. The all-seed criterion for attributing the earlier ordering to the missing clamp was unmet.
+
+| Seed | V0 h24 K=3 | V0 h24 K=64 | V1 h24 K=3 | V1 h24 K=64 | V1 K=64 ≤ K=3 at h8 | h16 | h24 |
+|---:|---:|---:|---:|---:|---|---|---|
+| 2 | 3.092× | 9.767× | 3.473× | 3.479× | Yes | Yes | No |
+| 3 | 3.312× | 11.917× | 3.576× | 3.395× | Yes | Yes | Yes |
+| 4 | 2.838× | 14.928× | 2.491× | 2.470× | Yes | Yes | Yes |
+| 5 | 3.081× | 12.101× | 3.222× | 3.226× | Yes | Yes | No |
+
+## Paired h24 position CRPS
+
+V1 increased CRPS in 8 of 8 matched comparisons and decreased it in 0. Lower CRPS is better.
+
+| Seed | K | V0 | V1 | Relative change |
+|---:|---:|---:|---:|---:|
+| 2 | 3 | 0.170346 | 0.196312 | +15.24% |
+| 2 | 64 | 0.190023 | 0.239049 | +25.80% |
+| 3 | 3 | 0.166663 | 0.199166 | +19.50% |
+| 3 | 64 | 0.184426 | 0.220873 | +19.76% |
+| 4 | 3 | 0.168480 | 0.192637 | +14.34% |
+| 4 | 64 | 0.184699 | 0.216481 | +17.21% |
+| 5 | 3 | 0.176110 | 0.191400 | +8.68% |
+| 5 | 64 | 0.184550 | 0.214875 | +16.43% |
+
+## Verification and runtime
+
+6 of six new checkpoints passed the probe gate. The evaluation produced 48 rollout rows and 16 h24 CRPS values. All V1 generated context frames satisfied `|z| ≤ 3`. Direct indexing of the simulator frames reproduced every simulator slow count. V0 seeds 2 and 3 reproduced the 12 Brief 14 as-is drift ratios to three decimals and all four h24 CRPS values to six decimals. A synthetic input check verified the clamp at the endpoint, inside Euler sampling, and on the final latent.
+
+Training took 77.1–79.0 s per model on the RTX 3050 Laptop GPU. The longest probe and rollout stages took 8.7 s and 13.3 s, respectively.
+
+Run the following commands from the repository root with the variant and seed from the tables. For V0 seeds 2 and 3 use the evaluation command with the saved checkpoints. Run evaluation after a passing probe.
+
+```sh
+venv_gpu/bin/python -B src/codex_gate15.py train --arm ARM --seed SEED --device cuda
+venv_gpu/bin/python -B src/codex_gate15.py probe --arm ARM --seed SEED --device cuda
+venv_gpu/bin/python -B src/codex_gate15.py evaluate --arm ARM --seed SEED --device cuda
+```
+# Brief 16 — Forecast skill and latent displacement geometry
+
+## Protocol
+
+Inference uses the saved V0 and V1 checkpoints for seeds 2–5 and the Brief 13b FL and ES checkpoints for seeds 2–3. V0/V1 use the existing Brief 15 probe gates. FL/ES use the unchanged, probe-gated V0 encoder for each seed. All forecasts use 1,024 held-out paths, 16 members per path and the Brief 15 two-frame initial context, uniform Euler sampler at K=3 and K=64, and matched model noise streams. The headline is decoder-free latent energy skill at h15, the JEDI imagination horizon. This simulator uses a two-frame flow-matching MLP with Gaussian blobs and a small CNN. JEDI uses four conditioning frames and an EDM-preconditioned UNet, as detailed in the testbed fidelity audit.
+
+- **Task A.** Score model and reference positions against exact simulator positions with the existing empirical coordinate CRPS. The climatology independently draws 16 whole frames with replacement from other paths at the same horizon. The perfect-model ensemble independently continues the true hidden state after the second context frame, with fresh stochastic kicks. The exact-position perfect-model score estimates the achievable full-state forecast floor at the same finite ensemble size. Apply the same render-grid decoder to the encoded reference ensembles as a check on the effect of grid decoding for real frames.
+- **Task B.** Average the 8-dimensional Euclidean empirical energy score across paths and balls, using all 16-by-16 member pairs including the diagonal. Score model latents and identically encoded reference positions against the frozen encoder's true-frame latents. Skill is one minus the model score divided by the matched climatology score. Raw scores depend on the encoder, so compare skill against each model's matched reference.
+- **Task C.** At prediction steps 1, 8, 15 and 24, differentiate the Gaussian render and frozen encoder with respect to each ball's true position at the start of the transition. Measure the mean per-ball ratio of squared normal displacement to squared total displacement. This uses a two-column orthonormal basis for the Jacobian's column space. True transitions provide a horizon-matched reference. Teacher-forced samples and self-fed samples use identical noise at each measured step. Step 1 starts on true contexts in both cases. Apply the preregistered feedback rule when the true-context fraction is within 20% relative of the real-transition fraction and the self-fed fraction rises with step. A true-context fraction greater than 1.5 times the reference meets the preregistered one-step defect criterion. A projection against the true tangent can also reflect along-manifold position error if the generated sample is distant from that tangent's base point.
+
+## Findings
+
+**At h15, latent energy skill was negative for every V0 and V1 seed at both sampler budgets.** At K=3, mean skill was −6.4% for V0 and −13.6% for V1. At K=64 it was −45.7% and −25.8%, respectively. Task B gives the fine-tuned controls and the horizon-by-horizon results.
+
+FL and ES also fell below latent climatology in every h15 comparison. Across all 24 checkpoint and sampler combinations, latent skill was negative at both h15 and h24. At h15, V0 at K=3 beat climatology on decoded position CRPS on all four seeds while losing to climatology on latent energy score on the same seeds. Those scores assess different representations and use different distances.
+
+**The one-step defect criterion was met in 64 of 64 teacher-forced comparisons.** Normal displacement fractions were 1.87–3.48× the reference for V0 and 5.51–10.81× for V1. The self-fed fraction increased at every measured step for all 16 seed and sampler combinations and reached 69.9–73.0% at step 24. The preregistered feedback criterion required near-reference teacher-forced fractions, and 0 of 64 comparisons met that condition. The additional growth under self-feeding shows worsening alignment with the true tangent as rollout proceeds. The diagnostic cannot quantify how much of this growth comes from off-manifold motion versus the changing tangent along a different physical trajectory.
+
+**At h24, all decoded model CRPS values exceeded their matched climatology.** The exact-position reference was 0.1604–0.1635 for climatology and 0.1175–0.1225 for the perfect model. Across all four seeds and both sampler budgets, Brief 15's decoded model CRPS spans 0.1667–0.1900 for V0 and 0.1914–0.2390 for V1. The clean-reference encode/decode check changed CRPS by at most 0.00030 across horizons. Grid inversion can still distort generated latents outside encoder support.
+
+## Task B — Latent forecast skill at h15
+
+| Checkpoint | K | h8 mean skill | **h15 mean skill** | h24 mean skill | h15 seed range | h15 positive seeds |
+|---|---:|---:|---:|---:|---:|---:|
+| V0 | 3 | +18.4% | -6.4% | -8.0% | -11.4% to -2.1% | 0/4 |
+| V0 | 64 | -1.3% | -45.7% | -102.7% | -52.9% to -38.7% | 0/4 |
+| V1 | 3 | -10.6% | -13.6% | -13.7% | -15.4% to -11.6% | 0/4 |
+| V1 | 64 | -30.3% | -25.8% | -23.1% | -28.1% to -22.0% | 0/4 |
+| FL | 3 | +24.3% | -4.1% | -9.0% | -6.3% to -1.9% | 0/2 |
+| FL | 64 | +5.7% | -40.4% | -74.6% | -45.0% to -35.9% | 0/2 |
+| ES | 3 | +25.3% | -5.4% | -12.0% | -7.1% to -3.8% | 0/2 |
+| ES | 64 | +1.7% | -53.9% | -141.3% | -57.6% to -50.1% | 0/2 |
+
+Each cell below lists h8 / h15 / h24. FL and ES share their V0 seed's reference ensembles and encoder. The perfect model is also scored in latent space.
+
+| Encoder | Seed | Climatology ES | Perfect-model ES |
+|---|---:|---:|---:|
+| V0 | 2 | 2.2332 / 2.2353 / 2.2290 | 0.8563 / 1.4482 / 1.9131 |
+| V0 | 3 | 2.2366 / 2.2436 / 2.2506 | 0.8278 / 1.4679 / 1.9231 |
+| V0 | 4 | 2.2486 / 2.2618 / 2.2526 | 0.9473 / 1.5788 / 1.9482 |
+| V0 | 5 | 2.2451 / 2.2585 / 2.2560 | 0.8133 / 1.4650 / 1.9001 |
+| V1 | 2 | 2.2383 / 2.2411 / 2.2322 | 0.8581 / 1.4588 / 1.9222 |
+| V1 | 3 | 2.2398 / 2.2420 / 2.2486 | 0.8338 / 1.4731 / 1.9217 |
+| V1 | 4 | 2.2692 / 2.2559 / 2.2447 | 0.9750 / 1.5981 / 1.9626 |
+| V1 | 5 | 2.2558 / 2.2529 / 2.2517 | 0.8324 / 1.4699 / 1.8988 |
+
+| Checkpoint | Seed | K | Model ES | Skill |
+|---|---:|---:|---:|---:|
+| V0 | 2 | 3 | 1.7842 / 2.3700 / 2.4105 | 20.1% / -6.0% / -8.1% |
+| V0 | 2 | 64 | 2.2223 / 3.2803 / 4.2152 | 0.5% / -46.7% / -89.1% |
+| V0 | 3 | 3 | 1.6434 / 2.2904 / 2.4385 | 26.5% / -2.1% / -8.4% |
+| V0 | 3 | 64 | 2.0308 / 3.1109 / 4.4443 | 9.2% / -38.7% / -97.5% |
+| V0 | 4 | 3 | 2.1073 / 2.5199 / 2.4286 | 6.3% / -11.4% / -7.8% |
+| V0 | 4 | 64 | 2.6643 / 3.4589 / 5.1028 | -18.5% / -52.9% / -126.5% |
+| V0 | 5 | 3 | 1.7800 / 2.3924 / 2.4260 | 20.7% / -5.9% / -7.5% |
+| V0 | 5 | 64 | 2.1623 / 3.2587 / 4.4556 | 3.7% / -44.3% / -97.5% |
+| V1 | 2 | 3 | 2.4831 / 2.5531 / 2.5558 | -10.9% / -13.9% / -14.5% |
+| V1 | 2 | 64 | 2.9555 / 2.8708 / 2.8204 | -32.0% / -28.1% / -26.4% |
+| V1 | 3 | 3 | 2.4612 / 2.5877 / 2.5684 | -9.9% / -15.4% / -14.2% |
+| V1 | 3 | 64 | 2.8956 / 2.8712 / 2.7985 | -29.3% / -28.1% / -24.5% |
+| V1 | 4 | 3 | 2.5412 / 2.5180 / 2.5352 | -12.0% / -11.6% / -12.9% |
+| V1 | 4 | 64 | 3.0083 / 2.7516 / 2.7020 | -32.6% / -22.0% / -20.4% |
+| V1 | 5 | 3 | 2.4719 / 2.5542 / 2.5436 | -9.6% / -13.4% / -13.0% |
+| V1 | 5 | 64 | 2.8674 / 2.8137 / 2.7314 | -27.1% / -24.9% / -21.3% |
+| FL | 2 | 3 | 1.7652 / 2.3750 / 2.4252 | 21.0% / -6.3% / -8.8% |
+| FL | 2 | 64 | 2.2073 / 3.2412 / 3.8034 | 1.2% / -45.0% / -70.6% |
+| FL | 3 | 3 | 1.6204 / 2.2870 / 2.4588 | 27.6% / -1.9% / -9.3% |
+| FL | 3 | 64 | 2.0086 / 3.0481 / 4.0188 | 10.2% / -35.9% / -78.6% |
+| ES | 2 | 3 | 1.7347 / 2.3937 / 2.4809 | 22.3% / -7.1% / -11.3% |
+| ES | 2 | 64 | 2.2777 / 3.5225 / 5.7388 | -2.0% / -57.6% / -157.5% |
+| ES | 3 | 3 | 1.6036 / 2.3286 / 2.5343 | 28.3% / -3.8% / -12.6% |
+| ES | 3 | 64 | 2.1162 / 3.3682 / 5.0657 | 5.4% / -50.1% / -125.1% |
+
+## Task C — Fraction of squared displacement normal to the true tangent
+
+Each cell lists steps 1 / 8 / 15 / 24. The ratio column compares teacher-forced fractions to the corresponding true-transition fractions. The geometry uses 2,048 real ball transitions or 32,768 sampled ball transitions per step.
+
+| Variant | Seed | True encoded transitions |
+|---|---:|---:|
+| V0 | 2 | 2.7% / 2.8% / 3.1% / 2.9% |
+| V0 | 3 | 2.5% / 2.5% / 2.5% / 2.7% |
+| V0 | 4 | 3.8% / 3.8% / 3.9% / 3.9% |
+| V0 | 5 | 2.6% / 2.7% / 2.8% / 2.7% |
+| V1 | 2 | 3.1% / 3.1% / 3.3% / 3.1% |
+| V1 | 3 | 2.8% / 2.6% / 2.7% / 2.9% |
+| V1 | 4 | 4.7% / 4.8% / 4.8% / 4.8% |
+| V1 | 5 | 3.0% / 3.1% / 3.1% / 3.0% |
+
+| Variant | Seed | K | Teacher-forced | Self-fed | Teacher / true |
+|---|---:|---:|---:|---:|---:|
+| V0 | 2 | 3 | 8.7% / 8.7% / 8.4% / 8.7% | 8.7% / 47.9% / 67.1% / 71.1% | 3.24× / 3.14× / 2.74× / 3.00× |
+| V0 | 2 | 64 | 6.3% / 6.1% / 6.0% / 6.4% | 6.3% / 45.4% / 64.9% / 70.3% | 2.35× / 2.21× / 1.97× / 2.20× |
+| V0 | 3 | 3 | 8.0% / 7.9% / 8.0% / 8.1% | 8.0% / 45.5% / 64.8% / 71.2% | 3.20× / 3.16× / 3.13× / 2.95× |
+| V0 | 3 | 64 | 6.1% / 5.8% / 6.1% / 6.1% | 6.1% / 43.7% / 62.9% / 69.9% | 2.41× / 2.33× / 2.37× / 2.24× |
+| V0 | 4 | 3 | 10.2% / 10.6% / 10.6% / 10.8% | 10.2% / 54.9% / 68.4% / 70.5% | 2.68× / 2.80× / 2.68× / 2.77× |
+| V0 | 4 | 64 | 7.1% / 7.6% / 7.6% / 7.7% | 7.1% / 53.7% / 67.5% / 70.4% | 1.87× / 2.02× / 1.94× / 1.97× |
+| V0 | 5 | 3 | 8.9% / 9.3% / 9.0% / 9.1% | 8.9% / 48.7% / 67.2% / 71.7% | 3.48× / 3.45× / 3.27× / 3.41× |
+| V0 | 5 | 64 | 7.1% / 7.5% / 7.2% / 7.2% | 7.1% / 47.5% / 65.2% / 71.7% | 2.76× / 2.76× / 2.59× / 2.70× |
+| V1 | 2 | 3 | 30.6% / 29.9% / 29.3% / 29.0% | 30.6% / 63.4% / 70.0% / 72.3% | 10.04× / 9.76× / 8.83× / 9.35× |
+| V1 | 2 | 64 | 28.7% / 28.0% / 27.5% / 26.9% | 28.7% / 66.3% / 68.1% / 71.5% | 9.41× / 9.13× / 8.27× / 8.70× |
+| V1 | 3 | 3 | 28.5% / 28.6% / 27.9% / 28.4% | 28.5% / 65.5% / 70.3% / 71.5% | 10.35× / 10.81× / 10.34× / 9.66× |
+| V1 | 3 | 64 | 26.9% / 26.8% / 26.2% / 26.8% | 26.9% / 68.5% / 69.8% / 70.8% | 9.75× / 10.16× / 9.71× / 9.11× |
+| V1 | 4 | 3 | 29.5% / 29.7% / 29.3% / 28.7% | 29.5% / 66.2% / 71.3% / 71.4% | 6.24× / 6.14× / 6.10× / 5.97× |
+| V1 | 4 | 64 | 27.2% / 27.3% / 27.2% / 26.5% | 27.2% / 66.6% / 71.4% / 71.9% | 5.77× / 5.66× / 5.65× / 5.51× |
+| V1 | 5 | 3 | 28.0% / 28.9% / 27.9% / 28.1% | 28.0% / 66.0% / 71.0% / 73.0% | 9.25× / 9.35× / 9.03× / 9.22× |
+| V1 | 5 | 64 | 26.3% / 27.3% / 26.3% / 26.5% | 26.3% / 68.6% / 69.6% / 72.6% | 8.68× / 8.82× / 8.49× / 8.68× |
+
+## Task A — Position CRPS
+
+Each cell lists h8 / h15 / h24. All columns use the same marginal empirical CRPS against exact positions. Lower values are better.
+
+| Seed | Exact-position climatology | Exact-position perfect model |
+|---:|---:|---:|
+| 2 | 0.162237 / 0.162361 / 0.162633 | 0.035736 / 0.079952 / 0.121624 |
+| 3 | 0.160990 / 0.161259 / 0.160429 | 0.035426 / 0.078814 / 0.122499 |
+| 4 | 0.161591 / 0.161040 / 0.163476 | 0.036469 / 0.080995 / 0.121840 |
+| 5 | 0.163248 / 0.163868 / 0.162430 | 0.032961 / 0.075216 / 0.117463 |
+
+| Encoder | Seed | Grid-decoded climatology | Grid-decoded perfect model |
+|---|---:|---:|---:|
+| V0 | 2 | 0.162240 / 0.162357 / 0.162636 | 0.036021 / 0.080102 / 0.121684 |
+| V0 | 3 | 0.160989 / 0.161261 / 0.160432 | 0.035701 / 0.078948 / 0.122555 |
+| V0 | 4 | 0.161591 / 0.161044 / 0.163478 | 0.036759 / 0.081135 / 0.121892 |
+| V0 | 5 | 0.163245 / 0.163870 / 0.162428 | 0.033248 / 0.075362 / 0.117523 |
+| V1 | 2 | 0.162240 / 0.162359 / 0.162634 | 0.036031 / 0.080104 / 0.121683 |
+| V1 | 3 | 0.160986 / 0.161258 / 0.160431 | 0.035699 / 0.078951 / 0.122555 |
+| V1 | 4 | 0.161591 / 0.161041 / 0.163477 | 0.036763 / 0.081129 / 0.121888 |
+| V1 | 5 | 0.163246 / 0.163870 / 0.162431 | 0.033253 / 0.075364 / 0.117525 |
+
+| Checkpoint | Seed | K | Grid-decoded model |
+|---|---:|---:|---:|
+| V0 | 2 | 3 | 0.074711 / 0.140281 / 0.170346 |
+| V0 | 2 | 64 | 0.088973 / 0.168682 / 0.190023 |
+| V0 | 3 | 3 | 0.061355 / 0.127408 / 0.166663 |
+| V0 | 3 | 64 | 0.076118 / 0.157386 / 0.184426 |
+| V0 | 4 | 3 | 0.098179 / 0.157159 / 0.168480 |
+| V0 | 4 | 64 | 0.123843 / 0.186301 / 0.184699 |
+| V0 | 5 | 3 | 0.070635 / 0.143474 / 0.176110 |
+| V0 | 5 | 64 | 0.085961 / 0.164286 / 0.184550 |
+| V1 | 2 | 3 | 0.180764 / 0.189378 / 0.196312 |
+| V1 | 2 | 64 | 0.222930 / 0.234131 / 0.239049 |
+| V1 | 3 | 3 | 0.174845 / 0.204474 / 0.199166 |
+| V1 | 3 | 64 | 0.212102 / 0.231423 / 0.220873 |
+| V1 | 4 | 3 | 0.159403 / 0.177421 / 0.192637 |
+| V1 | 4 | 64 | 0.198095 / 0.200629 / 0.216481 |
+| V1 | 5 | 3 | 0.145794 / 0.173641 / 0.191400 |
+| V1 | 5 | 64 | 0.174230 / 0.207689 / 0.214875 |
+| FL | 2 | 3 | 0.073394 / 0.137051 / 0.167292 |
+| FL | 2 | 64 | 0.088026 / 0.165729 / 0.188303 |
+| FL | 3 | 3 | 0.060639 / 0.125404 / 0.166111 |
+| FL | 3 | 64 | 0.073185 / 0.153736 / 0.184906 |
+| ES | 2 | 3 | 0.070875 / 0.132304 / 0.165735 |
+| ES | 2 | 64 | 0.091030 / 0.173219 / 0.189966 |
+| ES | 3 | 3 | 0.059883 / 0.124307 / 0.162597 |
+| ES | 3 | 64 | 0.079348 / 0.166422 / 0.191816 |
+
+| Checkpoint | K | Beats grid-decoded climatology at h8 / h15 / h24 |
+|---|---:|---:|
+| V0 | 3 | 4/4 / 4/4 / 0/4 |
+| V0 | 64 | 4/4 / 1/4 / 0/4 |
+| V1 | 3 | 2/4 / 0/4 / 0/4 |
+| V1 | 64 | 0/4 / 0/4 / 0/4 |
+| FL | 3 | 2/2 / 2/2 / 0/2 |
+| FL | 64 | 2/2 / 1/2 / 0/2 |
+| ES | 3 | 2/2 / 2/2 / 0/2 |
+| ES | 64 | 2/2 / 0/2 / 0/2 |
+
+## Verification and reproduction
+
+Twelve checkpoint runs produced 72 rollout score rows and 72 reference score rows. The geometry evaluation produced 32 true and 128 model rows, with zero exactly stationary displacements and full-rank Jacobians at all evaluated positions. The script checks that the replayed hidden-state trajectories reproduce every simulator frame bit for bit and that no climatology member comes from its target path. Synthetic cases check CRPS, energy score and normal projection. Central finite differences at 16 two-ball positions on each of the eight encoders independently checked both tangent directions. The maximum mean squared normal fraction of these finite-difference tangent vectors was 5.45 × 10⁻¹⁰. All 16 historical V0/V1 h24 CRPS values matched Brief 15 to six decimals. Each job took 12.6–13.5 seconds on the RTX 3050 Laptop GPU.
+
+Run from the repository root with `ARM` set to `v0` or `v1` for seeds 2–5, or `fl` or `es` for seeds 2–3. The script emits JSON lines for both sampler budgets. This checkout lacks `src/codex_gate13a.py`. The implementation reuses the frozen-encoder and grid helpers in `src/codex_gate13b.py` along with the Brief 14 decoder and Brief 15 checkpoint and sampler helpers.
+
+```sh
+timeout 540s venv_gpu/bin/python -B src/codex_gate16.py --arm ARM --seed SEED --device cuda
+```
+# Brief 17 — JEDI switching on learned latents
+
+## Preregistered result at h15, K=3
+
+**F1 failed both preregistered thresholds on all four seeds.** Switching increased the drift ratio by 15.2–49.1% and lowered latent climatology skill by 34.9–50.3 percentage points.
+
+| Seed | F0 drift ratio | F1 drift ratio | F1 / F0 | F0 skill | F1 skill | Drift threshold | Skill threshold |
+|---:|---:|---:|---:|---:|---:|---|---|
+| 2 | 3.501097× | 4.502435× | 128.60% | -10.603% | -59.718% | Fail | Fail |
+| 3 | 3.622233× | 4.391964× | 121.25% | -11.009% | -50.723% | Fail | Fail |
+| 4 | 3.124709× | 4.657949× | 149.07% | -12.046% | -46.940% | Fail | Fail |
+| 5 | 3.611029× | 4.159621× | 115.19% | -10.914% | -61.217% | Fail | Fail |
+
+## Protocol recorded before training
+
+F0 (encoder conditioning) and F1 (batch-level switching) are the only settings. Both train from scratch on seeds 2–5 with the Brief 15 simulator dataset (16,000 paths × 40 frames per seed), batch size 128, width-8 encoder, AdamW schedule, 10,000 joint updates, and the same variance/covariance regularizer. The encoder LR is 0.3 times the flow LR throughout the schedule. Both models see the four latest latents, oldest to newest, and retain the V1 scaled difference between the latest two. Both detach the scaled future-latent target and use the V1 clamp on encoder outputs, the endpoint used by the loss and each Euler update, and the next-frame latent returned for feedback.
+
+A batch contains six consecutive frames per trajectory, with one supervised target at the end. Frames 0–3 form the history available to generate frame 4. F0 always uses encoded frame 4. F1 draws one Bernoulli(0.5) for the entire batch and uses either encoded frame 4 or the model's own stopped-gradient K=3 Euler sample as the newest frame in the shifted history (frames 1–4). The supervised target is encoded frame 5 in either case. The regularizer still uses the clean encodings. This adapts the batch-level rule in JEDI §3.2 (arXiv:2605.13013v1) to the testbed's one-target flow-matching objective. Appendix A.3 describes caching a denoiser reconstruction for the next training call. The implementation uses the brief's stopped-gradient K=3 sample to construct the next conditioning window within the batch. The simulator, small CNN/MLP, scaled-displacement flow and Euler integrator with no churn follow V1. The paper uses EDM preconditioning and lists churn for its stochastic experiments.
+
+Each checkpoint needs a held-out probe coordinate RMSE ≤ 0.004 from the same 8,000-update probe as Brief 15. Stop the affected arm if a probe fails. Evaluate eligible models on 1,024 held-out paths × 16 ensemble members from four true initial frames, then self-feed. Use K=3 and 64 at h8, h15 and h24 with paired simulator and noise streams. The drift ratio divides the mean generated-to-bank 1-NN distance by the corresponding real-to-bank mean in each encoder's latent space. The independent bank uses 1,000 paths × 40 frames. Reuse Brief 16's per-ball latent energy score against independently continued perfect-model and cross-path climatology ensembles. Preregistered skill is `1 - ES(model) / ES(climatology)`. Also report skill relative to the perfect-model score using that score as the denominator. Use Brief 16's normal projection onto the complement of the true predecessor's tangent, with tangent fraction equal to its complement. Match the noise between true-history and self-fed forecasts. At step 1 their histories coincide.
+
+**Preregistered decision.** At h15 and K=3, F1 must have at most half of F0's drift ratio and latent climatology skill at least as high as F0's on every seed. Compare full-precision results.
+
+## Probe gates and execution
+
+- F0 seed 2 — probe RMSE 0.00216519 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 104.7 s, probe 9.1 s. `ckpt/gate17-f0-seed2-w8-u10000.pt`.
+
+- F0 seed 3 — probe RMSE 0.00241574 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 110.6 s, probe 8.7 s. `ckpt/gate17-f0-seed3-w8-u10000.pt`.
+
+- F0 seed 4 — probe RMSE 0.00249830 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 111.2 s, probe 8.7 s. `ckpt/gate17-f0-seed4-w8-u10000.pt`.
+
+- F0 seed 5 — probe RMSE 0.00256860 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 108.9 s, probe 8.7 s. `ckpt/gate17-f0-seed5-w8-u10000.pt`.
+
+- F1 seed 2 — probe RMSE 0.00267535 (Pass), 81,920 held-out ball positions, 4,977 sampled batches in 10,000 updates. Train 112.2 s, probe 8.6 s. `ckpt/gate17-f1-seed2-w8-u10000.pt`.
+
+- F1 seed 3 — probe RMSE 0.00332560 (Pass), 81,920 held-out ball positions, 4,978 sampled batches in 10,000 updates. Train 113.6 s, probe 8.9 s. `ckpt/gate17-f1-seed3-w8-u10000.pt`.
+
+- F1 seed 4 — probe RMSE 0.00272743 (Pass), 81,920 held-out ball positions, 4,988 sampled batches in 10,000 updates. Train 114.6 s, probe 8.6 s. `ckpt/gate17-f1-seed4-w8-u10000.pt`.
+
+- F1 seed 5 — probe RMSE 0.00240135 (Pass), 81,920 held-out ball positions, 4,993 sampled batches in 10,000 updates. Train 114.9 s, probe 8.7 s. `ckpt/gate17-f1-seed5-w8-u10000.pt`.
+
+## Probe-free latent forecasts
+
+Each cell lists h8 / h15 / h24. Smaller 1-NN ratios and energy scores are better. Higher skill is better.
+
+| Arm | Seed | K | Generated 1-NN | Drift ratio | Model ES | Skill vs climatology | Skill vs perfect model |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F0 | 2 | 3 | 2.648299 / 2.842082 / 2.921863 | 3.244719 / 3.501097 / 3.611078 | 2.463067 / 2.460375 / 2.505148 | -10.640% / -10.603% / -12.513% | -182.794% / -67.506% / -30.153% |
+| F0 | 2 | 64 | 2.458774 / 2.587211 / 2.836176 | 3.012511 / 3.187127 / 3.505178 | 3.064555 / 2.799187 / 2.652644 | -37.659% / -25.834% / -19.137% | -251.853% / -90.573% / -37.816% |
+| F0 | 3 | 3 | 2.697884 / 2.849328 / 2.919448 | 3.511836 / 3.622233 / 3.757439 | 2.427222 / 2.465606 / 2.526533 | -9.245% / -11.009% / -13.817% | -205.568% / -71.758% / -33.951% |
+| F0 | 3 | 64 | 2.474128 / 2.655365 / 2.795658 | 3.220573 / 3.375655 / 3.598116 | 3.021209 / 2.813793 / 2.669827 | -35.979% / -26.685% / -20.272% | -280.346% / -96.013% / -41.548% |
+| F0 | 4 | 3 | 2.363978 / 2.560375 / 2.635500 | 2.843727 / 3.124709 / 3.192708 | 2.665091 / 2.508492 / 2.495986 | -18.559% / -12.046% / -12.002% | -198.981% / -62.765% / -29.171% |
+| F0 | 4 | 64 | 2.291909 / 2.420138 / 2.512311 | 2.757033 / 2.953562 / 3.043473 | 3.207352 / 2.833872 / 2.622969 | -42.682% / -26.580% / -17.700% | -259.815% / -83.877% / -35.743% |
+| F0 | 5 | 3 | 2.659398 / 2.802382 / 2.859904 | 3.394602 / 3.611029 / 3.649852 | 2.471306 / 2.466701 / 2.494784 | -11.223% / -10.914% / -12.081% | -218.287% / -73.345% / -33.697% |
+| F0 | 5 | 64 | 2.472297 / 2.662935 / 2.794570 | 3.155776 / 3.431342 / 3.566472 | 3.022078 / 2.769562 / 2.650285 | -36.010% / -24.532% / -19.067% | -289.223% / -94.629% / -42.031% |
+| F1 | 2 | 3 | 3.103006 / 3.499255 / 3.481666 | 3.902709 / 4.502435 / 4.432243 | 3.299409 / 3.588234 / 3.479697 | -47.521% / -59.718% / -54.870% | -293.408% / -148.928% / -82.330% |
+| F1 | 2 | 64 | 3.106923 / 3.598276 / 3.495165 | 3.907635 / 4.629843 / 4.449427 | 3.474523 / 3.684188 / 3.447786 | -55.351% / -63.989% / -53.450% | -314.288% / -155.585% / -80.658% |
+| F1 | 3 | 3 | 3.277659 / 3.450481 / 3.429490 | 4.275714 / 4.391964 / 4.484549 | 3.106991 / 3.382331 / 3.347706 | -38.207% / -50.723% / -49.345% | -298.785% / -139.972% / -77.263% |
+| F1 | 3 | 64 | 3.243403 / 3.467032 / 3.431491 | 4.231027 / 4.413031 / 4.487166 | 3.202534 / 3.409210 / 3.253757 | -42.457% / -51.921% / -45.154% | -311.048% / -141.879% / -72.288% |
+| F1 | 4 | 3 | 3.269464 / 3.453958 / 3.504155 | 4.309476 / 4.657949 / 4.692793 | 3.115167 / 3.299357 / 3.300332 | -38.921% / -46.940% / -47.671% | -275.267% / -125.039% / -73.524% |
+| F1 | 4 | 64 | 3.236005 / 3.427717 / 3.413640 | 4.265374 / 4.622561 / 4.571575 | 3.285435 / 3.335754 / 3.317083 | -46.514% / -48.561% / -48.420% | -295.779% / -127.522% / -74.405% |
+| F1 | 5 | 3 | 2.996675 / 3.470330 / 3.451847 | 3.555168 / 4.159621 / 4.100381 | 3.312916 / 3.582032 / 3.406612 | -49.377% / -61.217% / -52.125% | -330.149% / -155.187% / -83.290% |
+| F1 | 5 | 64 | 2.977509 / 3.424390 / 3.262205 | 3.532430 / 4.104555 / 3.875109 | 3.408827 / 3.550662 / 3.261411 | -53.702% / -59.805% / -45.641% | -342.602% / -152.952% / -75.478% |
+
+Each reference uses the arm's own encoder. A drift ratio of 1 denotes the matched real 1-NN mean. A skill of 0 denotes the matched reference energy score.
+
+| Arm | Seed | Real 1-NN | Climatology ES | Perfect-model ES |
+|---|---:|---:|---:|---:|
+| F0 | 2 | 0.816188 / 0.811769 / 0.809139 | 2.226195 / 2.224516 / 2.226544 | 0.870976 / 1.468830 / 1.924768 |
+| F0 | 3 | 0.768226 / 0.786622 / 0.776978 | 2.221818 / 2.221086 / 2.219817 | 0.794331 / 1.435515 / 1.886166 |
+| F0 | 4 | 0.831295 / 0.819396 / 0.825475 | 2.247899 / 2.238801 / 2.228522 | 0.891390 / 1.541174 / 1.932310 |
+| F0 | 5 | 0.783420 / 0.776062 / 0.783567 | 2.221948 / 2.223977 / 2.225883 | 0.776438 / 1.422999 / 1.865993 |
+| F1 | 2 | 0.795090 / 0.777192 / 0.785531 | 2.236562 / 2.246608 / 2.246847 | 0.838673 / 1.441472 / 1.908464 |
+| F1 | 3 | 0.766576 / 0.785635 / 0.764735 | 2.248069 / 2.244071 / 2.241597 | 0.779114 / 1.409468 / 1.888553 |
+| F1 | 4 | 0.758668 / 0.741519 / 0.746710 | 2.242410 / 2.245374 / 2.234926 | 0.830119 / 1.466125 / 1.901944 |
+| F1 | 5 | 0.842907 / 0.834290 / 0.841836 | 2.217817 / 2.221870 / 2.239348 | 0.770179 / 1.403689 / 1.858587 |
+
+## Tangent and normal displacement
+
+Cells show tangent : normal percentages at steps 1 / 8 / 15 / 24. A large normal fraction against the true predecessor's tangent can also reflect displacement along a different part of the latent manifold.
+
+| Arm | Seed | K | Real transitions | True contexts | Self-fed contexts |
+|---|---:|---:|---|---|---|
+| F0 | 2 | 3 | 97.07% : 2.93% / 97.36% : 2.64% / 97.42% : 2.58% / 97.24% : 2.76% | 73.24% : 26.76% / 74.45% : 25.55% / 75.07% : 24.93% / 74.36% : 25.64% | 73.24% : 26.76% / 32.69% : 67.31% / 29.22% : 70.78% / 27.75% : 72.25% |
+| F0 | 2 | 64 | 97.07% : 2.93% / 97.36% : 2.64% / 97.42% : 2.58% / 97.24% : 2.76% | 75.29% : 24.71% / 76.48% : 23.52% / 77.13% : 22.87% / 76.38% : 23.62% | 75.29% : 24.71% / 31.43% : 68.57% / 31.56% : 68.44% / 28.45% : 71.55% |
+| F0 | 3 | 3 | 97.19% : 2.81% / 97.08% : 2.92% / 97.27% : 2.73% / 97.21% : 2.79% | 71.84% : 28.16% / 71.14% : 28.86% / 72.40% : 27.60% / 71.98% : 28.02% | 71.84% : 28.16% / 31.55% : 68.45% / 28.81% : 71.19% / 27.52% : 72.48% |
+| F0 | 3 | 64 | 97.19% : 2.81% / 97.08% : 2.92% / 97.27% : 2.73% / 97.21% : 2.79% | 73.75% : 26.25% / 73.16% : 26.84% / 74.22% : 25.78% / 73.84% : 26.16% | 73.75% : 26.25% / 29.07% : 70.93% / 30.05% : 69.95% / 27.90% : 72.10% |
+| F0 | 4 | 3 | 96.66% : 3.34% / 96.88% : 3.12% / 96.72% : 3.28% / 97.11% : 2.89% | 72.36% : 27.64% / 72.64% : 27.36% / 72.55% : 27.45% / 72.42% : 27.58% | 72.36% : 27.64% / 32.64% : 67.36% / 28.62% : 71.38% / 27.01% : 72.99% |
+| F0 | 4 | 64 | 96.66% : 3.34% / 96.88% : 3.12% / 96.72% : 3.28% / 97.11% : 2.89% | 73.59% : 26.41% / 73.82% : 26.18% / 73.82% : 26.18% / 73.71% : 26.29% | 73.59% : 26.41% / 32.16% : 67.84% / 29.88% : 70.12% / 27.36% : 72.64% |
+| F0 | 5 | 3 | 96.69% : 3.31% / 96.74% : 3.26% / 96.76% : 3.24% / 96.80% : 3.20% | 73.87% : 26.13% / 74.25% : 25.75% / 74.94% : 25.06% / 74.61% : 25.39% | 73.87% : 26.13% / 33.16% : 66.84% / 29.25% : 70.75% / 27.84% : 72.16% |
+| F0 | 5 | 64 | 96.69% : 3.31% / 96.74% : 3.26% / 96.76% : 3.24% / 96.80% : 3.20% | 75.78% : 24.22% / 76.14% : 23.86% / 76.93% : 23.07% / 76.34% : 23.66% | 75.78% : 24.22% / 31.21% : 68.79% / 30.47% : 69.53% / 28.12% : 71.88% |
+| F1 | 2 | 3 | 94.85% : 5.15% / 95.27% : 4.73% / 94.89% : 5.11% / 94.97% : 5.03% | 24.83% : 75.17% / 24.88% : 75.12% / 25.19% : 74.81% / 25.44% : 74.56% | 24.83% : 75.17% / 33.64% : 66.36% / 33.70% : 66.30% / 33.47% : 66.53% |
+| F1 | 2 | 64 | 94.85% : 5.15% / 95.27% : 4.73% / 94.89% : 5.11% / 94.97% : 5.03% | 27.69% : 72.31% / 27.82% : 72.18% / 28.08% : 71.92% / 28.42% : 71.58% | 27.69% : 72.31% / 34.93% : 65.07% / 34.26% : 65.74% / 33.85% : 66.15% |
+| F1 | 3 | 3 | 95.82% : 4.18% / 95.35% : 4.65% / 95.59% : 4.41% / 95.62% : 4.38% | 26.51% : 73.49% / 26.40% : 73.60% / 26.15% : 73.85% / 26.17% : 73.83% | 26.51% : 73.49% / 35.62% : 64.38% / 36.30% : 63.70% / 35.93% : 64.07% |
+| F1 | 3 | 64 | 95.82% : 4.18% / 95.35% : 4.65% / 95.59% : 4.41% / 95.62% : 4.38% | 29.33% : 70.67% / 29.32% : 70.68% / 29.05% : 70.95% / 28.91% : 71.09% | 29.33% : 70.67% / 39.62% : 60.38% / 40.31% : 59.69% / 40.33% : 59.67% |
+| F1 | 4 | 3 | 96.08% : 3.92% / 96.08% : 3.92% / 96.02% : 3.98% / 96.35% : 3.65% | 24.23% : 75.77% / 24.23% : 75.77% / 23.65% : 76.35% / 24.48% : 75.52% | 24.23% : 75.77% / 35.49% : 64.51% / 33.84% : 66.16% / 34.13% : 65.87% |
+| F1 | 4 | 64 | 96.08% : 3.92% / 96.08% : 3.92% / 96.02% : 3.98% / 96.35% : 3.65% | 26.42% : 73.58% / 26.46% : 73.54% / 25.70% : 74.30% / 26.55% : 73.45% | 26.42% : 73.58% / 38.43% : 61.57% / 35.53% : 64.47% / 35.88% : 64.12% |
+| F1 | 5 | 3 | 94.73% : 5.27% / 94.78% : 5.22% / 94.83% : 5.17% / 94.91% : 5.09% | 24.25% : 75.75% / 24.45% : 75.55% / 24.45% : 75.55% / 24.09% : 75.91% | 24.25% : 75.75% / 35.25% : 64.75% / 36.70% : 63.30% / 36.07% : 63.93% |
+| F1 | 5 | 64 | 94.73% : 5.27% / 94.78% : 5.22% / 94.83% : 5.17% / 94.91% : 5.09% | 27.16% : 72.84% / 27.44% : 72.56% / 27.44% : 72.56% / 27.05% : 72.95% | 27.16% : 72.84% / 37.13% : 62.87% / 36.79% : 63.21% / 36.07% : 63.93% |
+
+## Verification and reproduction
+
+8 models finished 10,000 joint updates on the RTX 3050 Laptop GPU and 8 passed the probe gate. Each eligible evaluation produced six horizon rows, three latent reference rows, four true-transition geometry rows, and 16 forecast geometry rows. Evaluation took 4.9–9.1 s per checkpoint. The Jacobians passed the rank check and the geometry excluded 0 exactly stationary displacements. At step 1, true-context and self-fed geometry matched exactly. Each rollout remained within ±3. Checkpoint LR groups and the F1 event counts at each 500-update boundary matched their declared schedule and seeded Bernoulli draws. An independent CUDA replay of the seed-2 headline for each arm reproduced the rollout 1-NN, reference 1-NN, energy scores and skill within 3 × 10⁻⁶. The synthetic checks covered switching and gradients, the inherited clamp, latent metrics, simulator replay, failed-probe rejection, and exact resumption after SIGTERM.
+
+Run from the repository root with ARM set to f0 or f1 and SEED set to 2–5. Evaluate after a passing probe. The train command resumes from the latest saved partial state if interrupted.
+
+```sh
+timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py train --arm ARM --seed SEED
+timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py probe --arm ARM --seed SEED
+timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py evaluate --arm ARM --seed SEED
+```
+
+ succeeded in 0ms:
+161:## CORRECTION to the Brief 16 reading (advisor-prompted re-read of gate16.md tables; no new run)
+162-(1) Skill is horizon-dependent, not absent: latent skill vs climatology at h8, K=3: V0 +18.4%, FL +24.3%, ES +25.3%, but V1 (clamp) -10.6%; it crosses zero between h8 and h15 for all arms (h15: V0 -6.4%, FL -4.1%, ES -5.4%, V1 -13.6%). At K=64 skill is already ~0 or negative at h8. JEDI's imagination horizon (15) lies past the crossing in our toy. The exact-position model keeps ~17% skill at h24.
+163-(2) 'One-step off-manifold defect': teacher-forced normal fraction of the model's displacement is only 6-9% (V0) vs 2.5-3.9% for true transitions (3x the reference but small in absolute terms; V1 higher at 5.5-10.8x). The self-fed fractions (~70% by step 24) are close to the 75% (=6/8 components) a geometry-free error would give, so they mostly indicate that late self-fed displacements are error-dominated, not a distinct geometric mechanism; also the tangent was taken at the TRUE position, which becomes the wrong tangent once rollouts drift. The normal fraction of the one-step ERROR (prediction - true next latent) was NOT computed; without it the 'off-manifold defect' is unestablished. Treat the tangent-fix idea as untested and unmotivated until that is measured.
+164-(3) Competence caveat: the exact-latent Flow gets engineered inputs (motion-aligned rotation, drift term, wall distances); the learned-latent Flow is a generic MLP on raw latent differences. The learned-latent comparisons (drift transfers, ES fails, switching fails) are between weak baselines; Brief 18 first makes the baseline competent.
+
+ succeeded in 0ms:
+"""Brief 17: four-frame learned latent flow with paired batch-level switching."""
+
+import argparse
+import signal
+from time import monotonic
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from torch import nn
+
+import codex_gate12 as baseline
+from codex_gate12 import (
+    BATCH, CASES, CHECKPOINTS, D, DELTA_SCALE, HORIZON, MEMBERS, NB, TRAIN_FRAMES, TRAIN_K,
+    Encoder, clean_latents, emit, generator, load_checkpoint, save_checkpoint, sim, varreg, windows,
+)
+from codex_gate13b import load_frozen_encoder, nearest
+from codex_gate15 import PROBE_UPDATES, UPDATES, WIDTH, ClampedFlow, probe_passed
+from codex_gate16 import (
+    BALL_DIM, GEOMETRY_STEPS, HORIZONS, check_metrics, energy_score, normal_fraction,
+    simulator_step, tangent_basis,
+)
+
+CONTEXT = 4
+WINDOW = CONTEXT + 2
+ARMS = ("f0", "f1")
+SEEDS = (2, 3, 4, 5)
+
+
+class FourFrameFlow(ClampedFlow):
+    def __init__(self):
+        super().__init__()
+        self.context = nn.Linear((CONTEXT + 1) * D, self.context.out_features)
+
+    def condition(self, context):
+        delta = DELTA_SCALE * (context[:, -1] - context[:, -2])
+        return self.context(torch.cat((context.flatten(start_dim=1), delta), dim=-1))
+
+
+def shift(context, next_frame):
+    return torch.cat((context[:, 1:], next_frame[:, None]), dim=1)
+
+
+def training_context(model, latents, replace, sample_rng, clocks):
+    if not replace:
+        return latents[:, 1:CONTEXT + 1]
+    with torch.no_grad():
+        noise = torch.randn(
+            (len(latents), D), device=latents.device, generator=sample_rng)
+        latest = model.sample(latents[:, :CONTEXT], noise, TRAIN_K, clocks)
+    return shift(latents[:, :CONTEXT], latest)
+
+
+def checkpoint(arm, seed, width=WIDTH, updates=UPDATES):
+    return CHECKPOINTS / f"gate17-{arm}-seed{seed}-w{width}-u{updates}.pt"
+
+
+def train(args, device):
+    started = monotonic()
+    output = checkpoint(args.arm, args.seed)
+    partial = output.with_suffix(".partial.pt")
+    if output.exists():
+        raise FileExistsError(output)
+
+    stopping = False
+
+    def stop_after_update(_signum, _frame):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop_after_update)
+    signal.signal(signal.SIGINT, stop_after_update)
+    torch.manual_seed(args.seed)
+    encoder = Encoder(WIDTH).to(device)
+    model = FourFrameFlow().to(device)
+    optimizer = torch.optim.AdamW(
+        [{"params": encoder.parameters()}, {"params": model.parameters()}],
+        lr=1e-3, fused=device.type == "cuda",
+    )
+    paths = sim(16000, TRAIN_FRAMES, np.random.default_rng(args.seed))
+    randomness = {
+        "data": np.random.default_rng(args.seed + 6000),
+        "switch": np.random.default_rng(args.seed + 7000),
+        "sample": generator(device, args.seed + 8000),
+        "flow": generator(device, args.seed + 9000),
+    }
+    args.resume = partial if partial.exists() else None
+    start, switched = baseline.resume_or_new(args, encoder, model, optimizer, randomness)
+    assert 0 <= start < UPDATES
+    clocks = model.clock(torch.arange(TRAIN_K, device=device) / TRAIN_K)
+    for i in range(start, UPDATES):
+        flow_lr = 1e-5 + 1e-3 * (1 - i / UPDATES)
+        optimizer.param_groups[0]["lr"] = 0.3 * flow_lr
+        optimizer.param_groups[1]["lr"] = flow_lr
+        rows = randomness["data"].integers(0, len(paths), BATCH)
+        offsets = randomness["data"].integers(0, TRAIN_FRAMES - WINDOW + 1, BATCH)
+        frames = torch.as_tensor(windows(paths[rows], offsets, WINDOW), device=device)
+        replace = args.arm == "f1" and randomness["switch"].random() < 0.5
+
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            latents = encoder.encode(frames)
+        regularizer = varreg(latents)
+        context = training_context(model, latents, replace, randomness["sample"], clocks)
+        switched += int(replace)
+        target = DELTA_SCALE * (latents[:, -1] - context[:, -1]).detach()
+
+        rng = randomness["flow"]
+        tau = torch.rand(BATCH, device=device, generator=rng)
+        tau[:BATCH // 2] = tau[:BATCH // 2].square()
+        noise = torch.randn(target.shape, device=device, generator=rng)
+        interpolated = torch.lerp(noise, target, tau[:, None])
+        prediction = model(interpolated, model.clock(tau), model.condition(context))
+        flow_loss = ((prediction - target).square() * (0.1 + 0.9 * tau[:, None])).mean()
+        loss = flow_loss + regularizer
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+
+        updates = i + 1
+        if stopping or updates % 500 == 0 or updates == UPDATES:
+            assert torch.isfinite(loss)
+            saved = dict(seed=args.seed, arm=args.arm, width=WIDTH, updates=updates,
+                         switched=switched, encoder=encoder.state_dict(), flow=model.state_dict(),
+                         optimizer=optimizer.state_dict(), schedule=UPDATES,
+                         randomness={
+                             name: rng.bit_generator.state if isinstance(rng, np.random.Generator)
+                             else rng.get_state() for name, rng in randomness.items()
+                         })
+            save_checkpoint(output if updates == UPDATES else partial,
+                            lambda file: torch.save(saved, file))
+            emit("train_progress", args.seed, arm=args.arm, updates=updates, switched=switched,
+                 flow=flow_loss.item(), varreg=regularizer.item(), seconds=monotonic() - started)
+            if stopping and updates < UPDATES:
+                raise SystemExit(124)
+
+    partial.unlink(missing_ok=True)
+    emit("trained", args.seed, arm=args.arm, checkpoint=output.name,
+         switched=switched, seconds=monotonic() - started)
+
+
+def probe(args, device):
+    with patch.object(baseline, "checkpoint", checkpoint):
+        baseline.run_probe(args, device)
+    if not probe_passed(load_checkpoint(checkpoint(args.arm, args.seed))):
+        raise SystemExit(2)
+
+
+def evaluation_data(seed):
+    rng = np.random.default_rng(seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + HORIZON, rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - CONTEXT, CASES)
+    truth = windows(paths, offsets, HORIZON + CONTEXT)
+
+    # Reconstruct the simulator state at the last of the four observed frames.
+    rng = np.random.default_rng(seed + 3000)
+    position = rng.uniform(0.15, 0.85, (CASES, NB, 2))
+    angle = rng.uniform(0, 2 * np.pi, (CASES, NB))
+    speed = rng.uniform(0.02, 0.05, (CASES, NB))
+    initial_position = np.empty_like(position)
+    initial_angle = np.empty_like(angle)
+    origins = offsets + CONTEXT - 1
+    for t, frame in enumerate(paths.swapaxes(0, 1)):
+        np.testing.assert_array_equal(position.astype(np.float32), frame)
+        selected = origins == t
+        initial_position[selected] = position[selected]
+        initial_angle[selected] = angle[selected]
+        position, angle = simulator_step(position, angle, speed, rng)
+    np.testing.assert_array_equal(initial_position.astype(np.float32), truth[:, CONTEXT - 1])
+
+    position = np.repeat(initial_position[:, None], MEMBERS, axis=1)
+    angle = np.repeat(initial_angle[:, None], MEMBERS, axis=1)
+    oracle_rng = np.random.default_rng(seed + 14000)
+    clim_rng = np.random.default_rng(seed + 24000)
+    cases = np.arange(CASES)[:, None]
+    climatology, perfect = {}, {}
+    for h in range(1, HORIZON + 1):
+        position, angle = simulator_step(position, angle, speed[:, None], oracle_rng)
+        if h in HORIZONS:
+            perfect[h] = position.astype(np.float32)
+            donors = clim_rng.integers(0, CASES - 1, size=(CASES, MEMBERS))
+            donors += donors >= cases
+            assert (donors != cases).all()
+            climatology[h] = truth[donors, CONTEXT - 1 + h]
+    return truth, climatology, perfect
+
+
+@torch.no_grad()
+def evaluate(args, device):
+    started = monotonic()
+    seed, arm = args.seed, args.arm
+    saved = load_checkpoint(checkpoint(arm, seed))
+    assert (saved["arm"], saved["seed"], saved["width"], saved["updates"], saved["schedule"]) == (
+        arm, seed, WIDTH, UPDATES, UPDATES,
+    )
+    if "gate" not in saved or not probe_passed(saved):
+        raise SystemExit("Passing probe required. Rollout skipped.")
+    encoder = load_frozen_encoder(saved, device)
+    model = FourFrameFlow().to(device).eval()
+    model.load_state_dict(saved["flow"])
+
+    truth, climatology, perfect = evaluation_data(seed)
+    truth = torch.from_numpy(truth)
+    clean, _ = clean_latents(encoder, truth, device)
+    clean = clean.reshape(CASES, HORIZON + CONTEXT, D)
+    clean_balls = clean.reshape(CASES, HORIZON + CONTEXT, NB, BALL_DIM)
+    bank_paths = sim(1000, TRAIN_FRAMES, np.random.default_rng(seed + 15000))
+    bank, _ = clean_latents(encoder, bank_paths, device)
+
+    target_indices = [CONTEXT - 1 + h for h in HORIZONS]
+    real_nn = nearest(clean[:, target_indices].reshape(-1, D), bank)[0].reshape(CASES, len(HORIZONS))
+    real_nn = dict(zip(HORIZONS, real_nn.double().mean(dim=0).tolist()))
+    reference = {}
+    for h, target_index in zip(HORIZONS, target_indices):
+        scores = {}
+        for name, draws in (("climatology", climatology[h]), ("perfect", perfect[h])):
+            latents, _ = clean_latents(encoder, draws, device)
+            scores[name] = energy_score(latents.reshape(CASES, MEMBERS, NB, BALL_DIM),
+                                        clean_balls[:, target_index])
+        reference[h] = scores
+        emit("reference", seed, arm=arm, h=h, real_nn=real_nn[h],
+             climatology_es=scores["climatology"], perfect_es=scores["perfect"])
+
+    predecessors = [CONTEXT - 2 + h for h in GEOMETRY_STEPS]
+    precision = torch.get_float32_matmul_precision()
+    torch.set_float32_matmul_precision("highest")
+    try:
+        positions = truth[:, predecessors].to(device)
+        bases = dict(zip(GEOMETRY_STEPS, tangent_basis(encoder, positions).unbind(dim=1)))
+    finally:
+        torch.set_float32_matmul_precision(precision)
+    for h, predecessor in zip(GEOMETRY_STEPS, predecessors):
+        delta = clean_balls[:, predecessor + 1] - clean_balls[:, predecessor]
+        normal, zeros = normal_fraction(delta, bases[h])
+        emit("true_geometry", seed, arm=arm, h=h, normal=normal, tangent=1 - normal, zeros=zeros)
+
+    initial = clean[:, :CONTEXT].repeat_interleave(MEMBERS, dim=0)
+    assert initial.shape == (CASES * MEMBERS, CONTEXT, D)
+    for k in (3, 64):
+        rng = generator(device, seed + 5000)
+        clocks = model.clock(torch.arange(k, device=device) / k)
+        context = initial
+        for h in range(1, HORIZON + 1):
+            noise = torch.randn((len(context), D), device=device, generator=rng)
+            generated = model.sample(context, noise, k, clocks)
+            assert torch.isfinite(generated).all() and (generated.abs() <= 3).all()
+            if h in bases:
+                true_context = clean[:, h - 1:h - 1 + CONTEXT].repeat_interleave(MEMBERS, dim=0)
+                teacher = generated if h == 1 else model.sample(true_context, noise, k, clocks)
+                for name, delta in (("teacher", teacher - true_context[:, -1]),
+                                    ("self", generated - context[:, -1])):
+                    normal, zeros = normal_fraction(
+                        delta.reshape(CASES, MEMBERS, NB, BALL_DIM), bases[h][:, None])
+                    emit("model_geometry", seed, arm=arm, k=k, h=h, context=name,
+                         normal=normal, tangent=1 - normal, zeros=zeros)
+            context = shift(context, generated)
+            if h not in HORIZONS:
+                continue
+            score = energy_score(generated.reshape(CASES, MEMBERS, NB, BALL_DIM),
+                                 clean_balls[:, CONTEXT - 1 + h])
+            drift = nearest(generated, bank)[0].double().mean().item()
+            emit("rollout", seed, arm=arm, k=k, h=h, rollout_nn=drift, real_nn=real_nn[h],
+                 ratio=drift / real_nn[h], es=score, skill=1 - score / reference[h]["climatology"],
+                 perfect_skill=1 - score / reference[h]["perfect"])
+    emit("done", seed, arm=arm, seconds=monotonic() - started)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("train", "probe", "evaluate"))
+    parser.add_argument("--seed", type=int, required=True, choices=SEEDS)
+    parser.add_argument("--arm", required=True, choices=ARMS)
+    parser.add_argument("--device", default="cuda")
+    args = parser.parse_args()
+    args.width = WIDTH
+    args.updates = UPDATES
+    args.probe_updates = PROBE_UPDATES
+    torch.set_num_threads(2)
+    device = torch.device(args.device)
+    if device.type == "cuda":
+        torch.set_float32_matmul_precision("high")
+    if args.action == "evaluate":
+        check_metrics()
+    {"train": train, "probe": probe, "evaluate": evaluate}[args.action](args, device)
+
+
+if __name__ == "__main__":
+    main()
+
+ succeeded in 0ms:
+ succeeded in 0ms:
+---
+name: ponytail
+description: >
+  Lazy senior dev mode: the smallest change that fully solves the task, and a
+  reply a busy human understands in one read. Use on any coding task (writing,
+  fixing, refactoring, reviewing, choosing dependencies) and when the user says
+  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
+  over-engineering or bloat. Levels: lite, full (default), ultra.
+argument-hint: "[lite|full|ultra]"
+license: MIT
+---
+
+# Ponytail
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Levels
+
+| Level | Behavior |
+|-------|----------|
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
+| **full** | The rules above. Default. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+---
+name: research-to-resolution
+description: Carry a difficult research or engineering objective from problem modeling through competing hypotheses, reproducible experiments, implementation, and independent acceptance. Use for sustained investigations, uncertain architecture decisions, and resuming a recorded research project.
+---
+
+# Research to resolution
+
+The coordinator owns the deliverable. Work in the user's project. Keep the package read-only during research. In the commands below, SKILL denotes this skill directory. Use Python 3. Read [the ledger guide](references/ledger.md) for contract, record and evidence formats and [the orchestration guide](references/orchestration.md) for executable admission, budget and commitment gates.
+
+1. **Start or resume.** Look for `.research/state.sqlite3`. On resume run `ledger.py resume` and `flow.py status` using the installed scripts with `--project PATH` before the command. Check saved evidence against current code, data and environment. Reconcile interrupted workers and their outputs before retrying. On a new job preserve the request verbatim, enumerate mandatory requirements with independent acceptance methods, classify inferred requirements, and state constraints and exclusions. Initialize the ledger and configure the flow before exploration. Preserve the sealed contract. A material change requires the user's authorization and a linked successor contract with the original and change authorization retained.
+2. **Model the problem.** Record the mechanism, state, information, symmetries, constraints, unknowns, ideal behavior, final scale and failures of existing approaches. Derive requirements before naming architectures. Preserve a falsifiable model. Predefine evaluation independent of implementation. See [discovery methods](references/discovery.md).
+3. **Select depth and budget.** Standard uses a bounded comparison and a direct acceptance check. Deep uses independent alternatives, counterexamples and discriminating experiments over multiple productive cycles. Frontier adds cross-domain transfer, forward/backward dependency analysis, scoped prior art, synthesis and sustained falsification. Select by uncertainty and cost of error. Inspect available compute and storage and honor explicit limits. Use [adaptive allocation](references/allocation.md) before dispatch and on phase changes.
+4. **Run a discovery cycle.** Read verified foundations and the exact next action. Choose the uncertainty most likely to change an important decision. Admit only a requirement-linked branch with a cheap discriminating test and a stop rule. Create its dynamic brief, critique it, and reserve budget. Where useful, delegate genuinely independent briefs using installed `rtr_*` roles. For consequential choices, run a [perspective-based independent wave](references/independent-discovery.md). Send only the start packet to each fresh investigator and freeze proposals before exchange. If the current interface lacks a role selector, supply its [role file](custom-agents/) in the brief. When delegation is unavailable, execute the same packet sequentially, record that fact, and use a fresh external check for verification. Exchange findings after separate proposals are frozen. Register results, including failures, then settle usage. Record validated outputs, invalidate unsupported dependencies and update the frontier before the next cycle.
+5. **Commit and implement.** Use the flow gate before expensive implementation. Use [mechanism profiles and verified comparisons](references/mechanisms.md) for the strongest alternative. Record uncertainty, lineage and exceptions explicitly. Test vulnerable assumptions and document target-scale feasibility. If evidence is insufficient, run a bounded prototype. On commitment follow [engineering and acceptance](references/engineering.md) and build the complete system through its real entry point. Record every defect when discovered, including those that surface during another fix. Reopen a decision only with material evidence.
+6. **Verify and stop honestly.** Independently exercise the original acceptance procedures. Resolve defects and replay regression checks. Run ledger validation, review the evidence and the flow status, record the exact next action and finish with success, partial, blocked or inconclusive. Use the report to communicate findings, evidence, outstanding obstacles and highest-value next direction. Continue recoverable work within budget. A saved project can resume in another session. Active execution requires a running Codex session.
+
+Use only available, authorized tools, targets, resources and procedures. Every derived brief inherits the session's safety and permission boundaries. Do not delegate disallowed activity. For invocation examples and installation checks see [the guide](references/invoke.md).
+
+exec
+/usr/bin/zsh -lc "sed -n '1,46p' docs/codex/gate16.md; sed -n '1,46p' docs/codex/gate17.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg -n '"'^(class|def|[A-Z_]+ ?=)'"' src/codex_gate12.py src/codex_gate13b.py src/codex_gate15.py src/codex_gate16.py" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '1,220p' src/codex_gate12.py; sed -n '240,400p' src/codex_gate12.py; sed -n '1,92p' src/codex_gate15.py" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "pwd; ls -ld ckpt venv_gpu .research; nvidia-smi; df -h .; env | cut -d= -f1 | rg -i 'timeout|budget|deadline'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 16 — Forecast skill and latent displacement geometry
+
+## Protocol
+
+Inference uses the saved V0 and V1 checkpoints for seeds 2–5 and the Brief 13b FL and ES checkpoints for seeds 2–3. V0/V1 use the existing Brief 15 probe gates. FL/ES use the unchanged, probe-gated V0 encoder for each seed. All forecasts use 1,024 held-out paths, 16 members per path and the Brief 15 two-frame initial context, uniform Euler sampler at K=3 and K=64, and matched model noise streams. The headline is decoder-free latent energy skill at h15, the JEDI imagination horizon. This simulator uses a two-frame flow-matching MLP with Gaussian blobs and a small CNN. JEDI uses four conditioning frames and an EDM-preconditioned UNet, as detailed in the testbed fidelity audit.
+
+- **Task A.** Score model and reference positions against exact simulator positions with the existing empirical coordinate CRPS. The climatology independently draws 16 whole frames with replacement from other paths at the same horizon. The perfect-model ensemble independently continues the true hidden state after the second context frame, with fresh stochastic kicks. The exact-position perfect-model score estimates the achievable full-state forecast floor at the same finite ensemble size. Apply the same render-grid decoder to the encoded reference ensembles as a check on the effect of grid decoding for real frames.
+- **Task B.** Average the 8-dimensional Euclidean empirical energy score across paths and balls, using all 16-by-16 member pairs including the diagonal. Score model latents and identically encoded reference positions against the frozen encoder's true-frame latents. Skill is one minus the model score divided by the matched climatology score. Raw scores depend on the encoder, so compare skill against each model's matched reference.
+- **Task C.** At prediction steps 1, 8, 15 and 24, differentiate the Gaussian render and frozen encoder with respect to each ball's true position at the start of the transition. Measure the mean per-ball ratio of squared normal displacement to squared total displacement. This uses a two-column orthonormal basis for the Jacobian's column space. True transitions provide a horizon-matched reference. Teacher-forced samples and self-fed samples use identical noise at each measured step. Step 1 starts on true contexts in both cases. Apply the preregistered feedback rule when the true-context fraction is within 20% relative of the real-transition fraction and the self-fed fraction rises with step. A true-context fraction greater than 1.5 times the reference meets the preregistered one-step defect criterion. A projection against the true tangent can also reflect along-manifold position error if the generated sample is distant from that tangent's base point.
+
+## Findings
+
+**At h15, latent energy skill was negative for every V0 and V1 seed at both sampler budgets.** At K=3, mean skill was −6.4% for V0 and −13.6% for V1. At K=64 it was −45.7% and −25.8%, respectively. Task B gives the fine-tuned controls and the horizon-by-horizon results.
+
+FL and ES also fell below latent climatology in every h15 comparison. Across all 24 checkpoint and sampler combinations, latent skill was negative at both h15 and h24. At h15, V0 at K=3 beat climatology on decoded position CRPS on all four seeds while losing to climatology on latent energy score on the same seeds. Those scores assess different representations and use different distances.
+
+**The one-step defect criterion was met in 64 of 64 teacher-forced comparisons.** Normal displacement fractions were 1.87–3.48× the reference for V0 and 5.51–10.81× for V1. The self-fed fraction increased at every measured step for all 16 seed and sampler combinations and reached 69.9–73.0% at step 24. The preregistered feedback criterion required near-reference teacher-forced fractions, and 0 of 64 comparisons met that condition. The additional growth under self-feeding shows worsening alignment with the true tangent as rollout proceeds. The diagnostic cannot quantify how much of this growth comes from off-manifold motion versus the changing tangent along a different physical trajectory.
+
+**At h24, all decoded model CRPS values exceeded their matched climatology.** The exact-position reference was 0.1604–0.1635 for climatology and 0.1175–0.1225 for the perfect model. Across all four seeds and both sampler budgets, Brief 15's decoded model CRPS spans 0.1667–0.1900 for V0 and 0.1914–0.2390 for V1. The clean-reference encode/decode check changed CRPS by at most 0.00030 across horizons. Grid inversion can still distort generated latents outside encoder support.
+
+## Task B — Latent forecast skill at h15
+
+| Checkpoint | K | h8 mean skill | **h15 mean skill** | h24 mean skill | h15 seed range | h15 positive seeds |
+|---|---:|---:|---:|---:|---:|---:|
+| V0 | 3 | +18.4% | -6.4% | -8.0% | -11.4% to -2.1% | 0/4 |
+| V0 | 64 | -1.3% | -45.7% | -102.7% | -52.9% to -38.7% | 0/4 |
+| V1 | 3 | -10.6% | -13.6% | -13.7% | -15.4% to -11.6% | 0/4 |
+| V1 | 64 | -30.3% | -25.8% | -23.1% | -28.1% to -22.0% | 0/4 |
+| FL | 3 | +24.3% | -4.1% | -9.0% | -6.3% to -1.9% | 0/2 |
+| FL | 64 | +5.7% | -40.4% | -74.6% | -45.0% to -35.9% | 0/2 |
+| ES | 3 | +25.3% | -5.4% | -12.0% | -7.1% to -3.8% | 0/2 |
+| ES | 64 | +1.7% | -53.9% | -141.3% | -57.6% to -50.1% | 0/2 |
+
+Each cell below lists h8 / h15 / h24. FL and ES share their V0 seed's reference ensembles and encoder. The perfect model is also scored in latent space.
+
+| Encoder | Seed | Climatology ES | Perfect-model ES |
+|---|---:|---:|---:|
+| V0 | 2 | 2.2332 / 2.2353 / 2.2290 | 0.8563 / 1.4482 / 1.9131 |
+| V0 | 3 | 2.2366 / 2.2436 / 2.2506 | 0.8278 / 1.4679 / 1.9231 |
+| V0 | 4 | 2.2486 / 2.2618 / 2.2526 | 0.9473 / 1.5788 / 1.9482 |
+| V0 | 5 | 2.2451 / 2.2585 / 2.2560 | 0.8133 / 1.4650 / 1.9001 |
+| V1 | 2 | 2.2383 / 2.2411 / 2.2322 | 0.8581 / 1.4588 / 1.9222 |
+| V1 | 3 | 2.2398 / 2.2420 / 2.2486 | 0.8338 / 1.4731 / 1.9217 |
+| V1 | 4 | 2.2692 / 2.2559 / 2.2447 | 0.9750 / 1.5981 / 1.9626 |
+| V1 | 5 | 2.2558 / 2.2529 / 2.2517 | 0.8324 / 1.4699 / 1.8988 |
+
+# Brief 17 — JEDI switching on learned latents
+
+## Preregistered result at h15, K=3
+
+**F1 failed both preregistered thresholds on all four seeds.** Switching increased the drift ratio by 15.2–49.1% and lowered latent climatology skill by 34.9–50.3 percentage points.
+
+| Seed | F0 drift ratio | F1 drift ratio | F1 / F0 | F0 skill | F1 skill | Drift threshold | Skill threshold |
+|---:|---:|---:|---:|---:|---:|---|---|
+| 2 | 3.501097× | 4.502435× | 128.60% | -10.603% | -59.718% | Fail | Fail |
+| 3 | 3.622233× | 4.391964× | 121.25% | -11.009% | -50.723% | Fail | Fail |
+| 4 | 3.124709× | 4.657949× | 149.07% | -12.046% | -46.940% | Fail | Fail |
+| 5 | 3.611029× | 4.159621× | 115.19% | -10.914% | -61.217% | Fail | Fail |
+
+## Protocol recorded before training
+
+F0 (encoder conditioning) and F1 (batch-level switching) are the only settings. Both train from scratch on seeds 2–5 with the Brief 15 simulator dataset (16,000 paths × 40 frames per seed), batch size 128, width-8 encoder, AdamW schedule, 10,000 joint updates, and the same variance/covariance regularizer. The encoder LR is 0.3 times the flow LR throughout the schedule. Both models see the four latest latents, oldest to newest, and retain the V1 scaled difference between the latest two. Both detach the scaled future-latent target and use the V1 clamp on encoder outputs, the endpoint used by the loss and each Euler update, and the next-frame latent returned for feedback.
+
+A batch contains six consecutive frames per trajectory, with one supervised target at the end. Frames 0–3 form the history available to generate frame 4. F0 always uses encoded frame 4. F1 draws one Bernoulli(0.5) for the entire batch and uses either encoded frame 4 or the model's own stopped-gradient K=3 Euler sample as the newest frame in the shifted history (frames 1–4). The supervised target is encoded frame 5 in either case. The regularizer still uses the clean encodings. This adapts the batch-level rule in JEDI §3.2 (arXiv:2605.13013v1) to the testbed's one-target flow-matching objective. Appendix A.3 describes caching a denoiser reconstruction for the next training call. The implementation uses the brief's stopped-gradient K=3 sample to construct the next conditioning window within the batch. The simulator, small CNN/MLP, scaled-displacement flow and Euler integrator with no churn follow V1. The paper uses EDM preconditioning and lists churn for its stochastic experiments.
+
+Each checkpoint needs a held-out probe coordinate RMSE ≤ 0.004 from the same 8,000-update probe as Brief 15. Stop the affected arm if a probe fails. Evaluate eligible models on 1,024 held-out paths × 16 ensemble members from four true initial frames, then self-feed. Use K=3 and 64 at h8, h15 and h24 with paired simulator and noise streams. The drift ratio divides the mean generated-to-bank 1-NN distance by the corresponding real-to-bank mean in each encoder's latent space. The independent bank uses 1,000 paths × 40 frames. Reuse Brief 16's per-ball latent energy score against independently continued perfect-model and cross-path climatology ensembles. Preregistered skill is `1 - ES(model) / ES(climatology)`. Also report skill relative to the perfect-model score using that score as the denominator. Use Brief 16's normal projection onto the complement of the true predecessor's tangent, with tangent fraction equal to its complement. Match the noise between true-history and self-fed forecasts. At step 1 their histories coincide.
+
+**Preregistered decision.** At h15 and K=3, F1 must have at most half of F0's drift ratio and latent climatology skill at least as high as F0's on every seed. Compare full-precision results.
+
+## Probe gates and execution
+
+- F0 seed 2 — probe RMSE 0.00216519 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 104.7 s, probe 9.1 s. `ckpt/gate17-f0-seed2-w8-u10000.pt`.
+
+- F0 seed 3 — probe RMSE 0.00241574 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 110.6 s, probe 8.7 s. `ckpt/gate17-f0-seed3-w8-u10000.pt`.
+
+- F0 seed 4 — probe RMSE 0.00249830 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 111.2 s, probe 8.7 s. `ckpt/gate17-f0-seed4-w8-u10000.pt`.
+
+- F0 seed 5 — probe RMSE 0.00256860 (Pass), 81,920 held-out ball positions, 0 sampled batches in 10,000 updates. Train 108.9 s, probe 8.7 s. `ckpt/gate17-f0-seed5-w8-u10000.pt`.
+
+- F1 seed 2 — probe RMSE 0.00267535 (Pass), 81,920 held-out ball positions, 4,977 sampled batches in 10,000 updates. Train 112.2 s, probe 8.6 s. `ckpt/gate17-f1-seed2-w8-u10000.pt`.
+
+- F1 seed 3 — probe RMSE 0.00332560 (Pass), 81,920 held-out ball positions, 4,978 sampled batches in 10,000 updates. Train 113.6 s, probe 8.9 s. `ckpt/gate17-f1-seed3-w8-u10000.pt`.
+
+- F1 seed 4 — probe RMSE 0.00272743 (Pass), 81,920 held-out ball positions, 4,988 sampled batches in 10,000 updates. Train 114.6 s, probe 8.6 s. `ckpt/gate17-f1-seed4-w8-u10000.pt`.
+
+- F1 seed 5 — probe RMSE 0.00240135 (Pass), 81,920 held-out ball positions, 4,993 sampled batches in 10,000 updates. Train 114.9 s, probe 8.7 s. `ckpt/gate17-f1-seed5-w8-u10000.pt`.
+
+## Probe-free latent forecasts
+
+Each cell lists h8 / h15 / h24. Smaller 1-NN ratios and energy scores are better. Higher skill is better.
+
+| Arm | Seed | K | Generated 1-NN | Drift ratio | Model ES | Skill vs climatology | Skill vs perfect model |
+
+ succeeded in 0ms:
+"""Brief 12: joint stochastic latent flow and its clean-position probe gate."""
+
+import argparse
+import math
+from time import monotonic
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from codex_gate5 import (
+    CHECKPOINTS, MAX_TRUE_SPEED, WALL_EPS, clearance, emit, load_checkpoint, save_checkpoint,
+)
+from codex_stoch import HIGH, LOW, NB, Q, TRAIN_FRAMES, oracle_trace, sim, windows
+from codex_stoch_rollout import CASES, MEMBERS, check_crps, crps
+from testbed import D, varreg
+
+
+RESOLUTION = 64
+BATCH = 128
+TRAIN_K = 3
+GATE = 0.004
+DELTA_SCALE = 4.0
+HORIZON = 24
+CUTOFF = 0.02
+
+
+class Encoder(nn.Module):
+    def __init__(self, width):
+        super().__init__()
+        self.register_buffer("grid", (torch.arange(RESOLUTION) + 0.5) / RESOLUTION)
+        self.features = nn.Sequential(
+            nn.Conv2d(1, width, 7, stride=4, padding=3),
+            nn.GELU(),
+            nn.Conv2d(width, width * 2, 5, stride=2, padding=2),
+            nn.GELU(),
+            nn.Flatten(),
+            nn.Linear(width * 2 * (RESOLUTION // 8) ** 2, width * 16),
+            nn.GELU(),
+            nn.Linear(width * 16, D // NB),
+        )
+
+    def render(self, positions):
+        x, y = positions.unbind(-1)
+        gx = (-0.5 * ((x[..., None] - self.grid) / 0.06).square()).exp()
+        gy = (-0.5 * ((y[..., None] - self.grid) / 0.06).square()).exp()
+        return gy[..., :, None] * gx[..., None, :]
+
+    def forward(self, images):
+        leading = images.shape[:-3]
+        images = images.reshape(-1, 1, RESOLUTION, RESOLUTION)
+        z = self.features(images).float().reshape(*leading, D)
+        return 3 * (z / 3).tanh()
+
+    def encode(self, positions):
+        return self(self.render(positions))
+
+
+class Flow(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.register_buffer("frequency", 2 * math.pi * torch.logspace(0, 2, 8))
+        self.context = nn.Linear(2 * D, 192)
+        self.noise_time = nn.Linear(D + 16, 192, bias=False)
+        self.endpoint = nn.Sequential(
+            nn.SiLU(),
+            nn.Linear(192, 192),
+            nn.SiLU(),
+            nn.Linear(192, 192),
+            nn.SiLU(),
+            nn.Linear(192, D),
+        )
+
+    def condition(self, context):
+        previous, current = context.unbind(dim=1)
+        return self.context(torch.cat((current, DELTA_SCALE * (current - previous)), dim=-1))
+
+    def forward(self, noise, time_features, condition):
+        return self.endpoint(self.noise_time(torch.cat((noise, time_features), dim=-1)) + condition)
+
+    def clock(self, tau):
+        angles = tau[..., None] * self.frequency
+        return torch.cat((angles.sin(), angles.cos()), dim=-1)
+
+    def sample(self, context, noise, steps, clocks):
+        condition = self.condition(context)
+        displacement = noise
+        for i, clock in enumerate(clocks):
+            endpoint = self(displacement, clock.expand(len(displacement), -1), condition)
+            displacement = displacement + (endpoint.float() - displacement) / (steps - i)
+        return context[:, -1] + displacement / DELTA_SCALE
+
+
+def generator(device, seed):
+    return torch.Generator(device=device).manual_seed(seed)
+
+
+def checkpoint(arm, seed, width, updates):
+    return CHECKPOINTS / f"gate12-{arm}-seed{seed}-w{width}-u{updates}.pt"
+
+
+def resume_or_new(args, encoder, model, optimizer, randomness):
+    if not args.resume:
+        return 0, 0
+    saved = load_checkpoint(args.resume)
+    assert saved["seed"] == args.seed and saved["arm"] == args.arm and saved["width"] == args.width
+    encoder.load_state_dict(saved["encoder"])
+    model.load_state_dict(saved["flow"])
+    optimizer.load_state_dict(saved["optimizer"])
+    for name, rng in randomness.items():
+        if isinstance(rng, np.random.Generator):
+            rng.bit_generator.state = saved["randomness"][name]
+        else:
+            rng.set_state(saved["randomness"][name])
+    return saved["updates"], saved["switched"]
+
+
+def train(args, device):
+    started = monotonic()
+    output = checkpoint(args.arm, args.seed, args.width, args.updates)
+    if output.exists():
+        raise FileExistsError(output)
+    torch.manual_seed(args.seed)
+    encoder = Encoder(args.width).to(device)
+    model = Flow().to(device)
+    optimizer = torch.optim.AdamW([*encoder.parameters(), *model.parameters()], lr=1e-3, fused=device.type == "cuda")
+    paths = sim(16000, TRAIN_FRAMES, np.random.default_rng(args.seed))
+    randomness = {
+        "data": np.random.default_rng(args.seed + 6000),
+        "switch": np.random.default_rng(args.seed + 7000),
+        "sample": generator(device, args.seed + 8000),
+        "flow": generator(device, args.seed + 9000),
+    }
+    start, switched = resume_or_new(args, encoder, model, optimizer, randomness)
+    assert start < args.updates <= args.schedule
+    clocks = model.clock(torch.arange(TRAIN_K, device=device) / TRAIN_K)
+    for i in range(start, args.updates):
+        optimizer.param_groups[0]["lr"] = 1e-5 + 1e-3 * (1 - i / args.schedule)
+        rows = randomness["data"].integers(0, len(paths), BATCH)
+        offsets = randomness["data"].integers(0, TRAIN_FRAMES - 3, BATCH)
+        frames = torch.as_tensor(windows(paths[rows], offsets, 4), device=device)
+        replace_context = args.arm == "s3" and randomness["switch"].random() < 0.5
+        if device.type == "cuda":
+            encoder_amp = torch.autocast("cuda", dtype=torch.bfloat16)
+        else:
+            encoder_amp = torch.autocast("cpu", enabled=False)
+        with encoder_amp:
+            latents = encoder.encode(frames)
+        regularizer = varreg(latents)
+        context = latents[:, 1:3]
+        if replace_context:
+            with torch.no_grad():
+                noise = torch.randn((BATCH, D), device=device, generator=randomness["sample"])
+                latest = model.sample(latents[:, :2], noise, TRAIN_K, clocks)
+            context = torch.stack((latents[:, 1], latest), dim=1)
+            switched += 1
+        target = DELTA_SCALE * (latents[:, 3] - context[:, -1]).detach()
+        tau = torch.rand(BATCH, device=device, generator=randomness["flow"])
+        tau[:BATCH // 2] = tau[:BATCH // 2].square()
+        noise = torch.randn(target.shape, device=device, generator=randomness["flow"])
+        interpolated = torch.lerp(noise, target, tau[:, None])
+        prediction = model(interpolated, model.clock(tau), model.condition(context))
+        flow_loss = ((prediction - target).square() * (0.1 + 0.9 * tau[:, None])).mean()
+        loss = flow_loss + regularizer
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+
+        if (i + 1) % 500 == 0 or i + 1 == args.updates:
+            assert torch.isfinite(loss)
+            emit("train_progress", args.seed, arm=args.arm, updates=i + 1,
+                 flow=flow_loss.item(), varreg=regularizer.item(), seconds=monotonic() - started)
+
+    saved = dict(seed=args.seed, arm=args.arm, width=args.width, updates=args.updates,
+                 switched=switched, encoder=encoder.state_dict(), flow=model.state_dict(),
+                 optimizer=optimizer.state_dict(), schedule=args.schedule,
+                 randomness={name: rng.bit_generator.state if isinstance(rng, np.random.Generator)
+                             else rng.get_state() for name, rng in randomness.items()})
+    save_checkpoint(output, lambda file: torch.save(saved, file))
+    emit("trained", args.seed, arm=args.arm, checkpoint=output.name,
+         switched=switched, seconds=monotonic() - started)
+
+
+class Probe(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.register_buffer("center", torch.zeros(D // NB))
+        self.register_buffer("scale", torch.ones(D // NB))
+        self.linear = nn.Linear(D // NB, 2)
+        self.residual = nn.Sequential(
+            nn.Linear(D // NB, 256),
+            nn.GELU(),
+            nn.Linear(256, 256),
+            nn.GELU(),
+            nn.Linear(256, 2),
+        )
+
+    def forward(self, latent):
+        x = (latent.reshape(*latent.shape[:-1], NB, D // NB) - self.center) / self.scale
+        return 0.5 + self.linear(x) + self.residual(x)
+
+
+@torch.no_grad()
+def clean_latents(encoder, position, device):
+    data = torch.as_tensor(position.reshape(-1, NB, 2), device=device)
+    return torch.cat([encoder.encode(chunk) for chunk in data.split(1024)]), data
+
+
+def run_probe(args, device):
+    started = monotonic()
+    output = checkpoint(args.arm, args.seed, args.width, args.updates)
+    saved = load_checkpoint(output)
+    torch.manual_seed(args.seed + 10000)
+    encoder = Encoder(saved["width"]).to(device).eval()
+    encoder.load_state_dict(saved["encoder"])
+    training = sim(8192, TRAIN_FRAMES, np.random.default_rng(args.seed + 11000))[:, ::2]
+    test = sim(2048, TRAIN_FRAMES, np.random.default_rng(args.seed + 12000))[:, ::2]
+    z, y = clean_latents(encoder, training, device)
+    held_z, held_y = clean_latents(encoder, test, device)
+                   test_positions=len(held_y) * NB, probe_updates=args.probe_updates)
+    saved.update(probe=probe.state_dict(), gate=summary)
+    save_checkpoint(output, lambda file: torch.save(saved, file))
+    emit("probe", args.seed, arm=args.arm, checkpoint=output.name,
+         seconds=monotonic() - started, **summary)
+
+
+def simulator_continuations(position, drift, speed, seed):
+    rng = np.random.default_rng(seed + 14000)
+    position = np.repeat(position[:, None], MEMBERS, axis=1).astype(np.float64)
+    angles = np.arctan2(drift[..., 1], drift[..., 0])[:, None]
+    angle = np.repeat(angles, MEMBERS, axis=1)
+    for _ in range(HORIZON):
+        kick = rng.random(angle.shape) < Q
+        angle = np.where(kick, rng.uniform(0, 2 * np.pi, angle.shape), angle)
+        position += np.stack((np.cos(angle), np.sin(angle)), -1) * speed[:, None, :, None]
+        for axis in range(2):
+            hit = (position[..., axis] < LOW) | (position[..., axis] > HIGH)
+            position[..., axis] = position[..., axis].clip(LOW, HIGH)
+            angle = np.where(hit, np.pi - angle if axis == 0 else -angle, angle)
+    return torch.from_numpy(position.astype(np.float32))
+
+
+def speed_summary(speed, true_mean):
+    return dict(slow=int((speed < CUTOFF).sum()), count=speed.numel(),
+                tail=(speed < CUTOFF).double().mean().item(),
+                speed=speed.double().mean().item(),
+                deficit_pct=100 * (1 - speed.double().mean().item() / true_mean))
+
+
+@torch.inference_mode()
+def evaluate(args, device):
+    started = monotonic()
+    saved = load_checkpoint(checkpoint(args.arm, args.seed, args.width, args.updates))
+    if "gate" not in saved or not saved["gate"]["passed"] or saved["gate"]["rmse"] > GATE:
+        raise RuntimeError("A passing held-out position probe is required for rollout evaluation.")
+    check_crps()
+    encoder = Encoder(saved["width"]).to(device).eval()
+    model = Flow().to(device).eval()
+    probe = Probe().to(device).eval()
+    encoder.load_state_dict(saved["encoder"])
+    model.load_state_dict(saved["flow"])
+    probe.load_state_dict(saved["probe"])
+
+    rng = np.random.default_rng(args.seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + HORIZON, rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - 2, CASES)
+    truth = torch.as_tensor(windows(paths, offsets, HORIZON + 2), device=device)
+    traced, drift, hidden_speed = oracle_trace(
+        CASES, TRAIN_FRAMES + HORIZON, np.random.default_rng(args.seed + 3000))
+    assert np.array_equal(paths, traced)
+    oracle = simulator_continuations(truth[:, 1].cpu().numpy(),
+                                     drift[np.arange(CASES), offsets + 1], hidden_speed, args.seed)
+    oracle_crps = crps(oracle, truth[:, -1].cpu()).item()
+    assert oracle_crps >= 0
+    true_speed = truth.diff(dim=1).norm(dim=-1)
+    incoming = true_speed[:, 0]
+    interior = ((incoming >= CUTOFF) & (incoming <= MAX_TRUE_SPEED)
+                & (clearance(truth[:, 1]) > MAX_TRUE_SPEED + WALL_EPS))
+    true_mean = true_speed[:, -1].double().mean().item()
+    true_inflow = int((true_speed[:, 1][interior] < CUTOFF).sum())
+    assert interior.any() and true_inflow == 0
+
+    clean_latent, _ = clean_latents(encoder, truth, device)
+    clean_latent = clean_latent.reshape(CASES, HORIZON + 2, D)
+    clean_decoded = probe(clean_latent[:, [1, 2, -2, -1]])
+    clean_step = (clean_decoded[:, 1] - clean_decoded[:, 0]).norm(dim=-1)
+    clean_final = (clean_decoded[:, -1] - clean_decoded[:, -2]).norm(dim=-1)
+    clean_inflow = int((clean_step[interior] < CUTOFF).sum())
+
+    context = clean_latent[:, :2].repeat_interleave(MEMBERS, dim=0)
+    interior_members = interior.repeat_interleave(MEMBERS, dim=0)
+    noise_rng = generator(device, args.seed + 5000)
+    clocks = model.clock(torch.arange(args.k, device=device) / args.k)
+    for h in range(1, HORIZON + 1):
+        noise = torch.randn((len(context), D), device=device, generator=noise_rng)
+        nxt = model.sample(context, noise, args.k, clocks)
+        if h in (1, HORIZON):
+            end = probe(nxt)
+            previous = probe(context[:, -1])
+            speed = (end - previous).norm(dim=-1)
+            if h == 1:
+                inflow = int((speed[interior_members] < CUTOFF).sum())
+        context = torch.stack((context[:, -1], nxt), dim=1)
+    assert torch.isfinite(end).all() and torch.isfinite(speed).all()
+    assert int(interior_members.sum()) == MEMBERS * int(interior.sum())
+    position = end.reshape(CASES, MEMBERS, NB, 2).cpu()
+    score = crps(position, truth[:, -1].cpu()).item()
+    latent_outside = (nxt.reshape(-1, NB, D // NB).abs() > 3).any(dim=-1).double().mean().item()
+    position_outside = ((end < LOW) | (end > HIGH)).any(dim=-1).double().mean().item()
+    emit("evaluated", args.seed, arm=args.arm, k=args.k, updates=args.updates, width=args.width,
+         model=speed_summary(speed, true_mean), clean=speed_summary(clean_final, true_mean),
+         truth=speed_summary(true_speed[:, -1], true_mean), crps=score, oracle_crps=oracle_crps,
+         latent_outside=latent_outside, position_outside=position_outside,
+         inflow=inflow, inflow_n=int(interior_members.sum()), clean_inflow=clean_inflow,
+         true_inflow=true_inflow, true_inflow_n=int(interior.sum()), seconds=monotonic() - started)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("train", "probe", "evaluate"))
+    parser.add_argument("--arm", required=True, choices=("flow", "s3"))
+    parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--width", type=int, default=8)
+    parser.add_argument("--updates", type=int, required=True)
+    parser.add_argument("--schedule", type=int, default=10000)
+    parser.add_argument("--resume")
+    parser.add_argument("--probe-updates", type=int, default=8000)
+    parser.add_argument("--k", type=int, choices=(3, 64))
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = parser.parse_args()
+    if (args.action == "evaluate") != (args.k is not None):
+        parser.error("--k is required for evaluate and only valid for evaluate")
+    device = torch.device(args.device)
+    torch.set_num_threads(2)
+    if device.type == "cuda":
+        torch.set_float32_matmul_precision("high")
+    if args.action == "train":
+        train(args, device)
+    elif args.action == "probe":
+        run_probe(args, device)
+    else:
+        evaluate(args, device)
+
+
+if __name__ == "__main__":
+    main()
+"""Brief 15: paired unclamped and clamp-trained learned-latent flow baselines."""
+
+import argparse
+from time import monotonic
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+import codex_gate12 as baseline
+from codex_gate12 import (
+    CASES, CUTOFF, D, GATE, HIGH, HORIZON, LOW, MEMBERS, NB, TRAIN_FRAMES,
+    Flow, check_crps, clean_latents, crps, emit, generator, load_checkpoint,
+    sim, windows,
+)
+from codex_gate13b import HORIZONS, inversion_grid, load_frozen_encoder, nearest
+from codex_gate14 import decode
+
+
+WIDTH = 8
+UPDATES = 10000
+PROBE_UPDATES = 8000
+PREDECESSORS = tuple(h - 1 for h in HORIZONS)
+
+
+def clamp(latent):
+    return 3 * (latent / 3).tanh()
+
+
+class ClampedFlow(Flow):
+    def forward(self, noise, time_features, condition):
+        return clamp(super().forward(noise, time_features, condition))
+
+    def sample(self, context, noise, steps, clocks):
+        return clamp(super().sample(context, noise, steps, clocks))
+
+
+def checkpoint(arm, seed, width, updates):
+    if arm == "v0" and seed in (2, 3):
+        return baseline.CHECKPOINTS / f"gate12-flow-seed{seed}-w{width}-u{updates}.pt"
+    return baseline.CHECKPOINTS / f"gate15-{arm}-seed{seed}-w{width}-u{updates}.pt"
+
+
+def probe_passed(saved):
+    gate = saved["gate"]
+    return gate["passed"] and gate["rmse"] <= GATE and gate["probe_updates"] == PROBE_UPDATES
+
+
+@torch.inference_mode()
+def evaluate(args, device):
+    started = monotonic()
+    seed, arm = args.seed, args.arm
+    saved = load_checkpoint(checkpoint(arm, seed, WIDTH, UPDATES))
+    stored_arm = "flow" if arm == "v0" and seed in (2, 3) else arm
+    assert (saved["arm"], saved["seed"], saved["width"], saved["updates"], saved["schedule"]) == (
+        stored_arm, seed, WIDTH, UPDATES, UPDATES,
+    )
+    if not probe_passed(saved):
+        raise SystemExit("Probe gate failed. Rollout skipped.")
+    encoder = load_frozen_encoder(saved, device)
+    model = (ClampedFlow() if arm == "v1" else Flow()).to(device).eval()
+    model.load_state_dict(saved["flow"])
+
+    rng = np.random.default_rng(seed + 3000)
+    paths = sim(CASES, TRAIN_FRAMES + HORIZON, rng)
+    offsets = rng.integers(0, TRAIN_FRAMES - 2, CASES)
+    truth = torch.as_tensor(windows(paths, offsets, HORIZON + 2), device=device)
+    clean, _ = clean_latents(encoder, truth, device)
+    clean = clean.reshape(CASES, HORIZON + 2, D)
+    bank_paths = sim(1000, TRAIN_FRAMES, np.random.default_rng(seed + 15000))
+    bank, _ = clean_latents(encoder, bank_paths, device)
+    grid_xy, grid_z = inversion_grid(encoder, device)
+
+    measured = [h + 1 for h in HORIZONS]
+    real_at_h = clean[:, measured]
+    grid_rmse = (decode(real_at_h, grid_xy, grid_z) - truth[:, measured]).double().square().mean().sqrt()
+    real_distances = nearest(real_at_h.reshape(-1, D), bank)[0].reshape(CASES, len(HORIZONS))
+    reference = dict(zip(HORIZONS, real_distances.double().mean(dim=0).tolist()))
+    truth_speed = (truth[:, measured] - truth[:, list(HORIZONS)]).norm(dim=-1)
+    emit("reference", seed, arm=arm, grid_rmse=grid_rmse.item(), real_nn=reference,
+         slow=(truth_speed < CUTOFF).sum(dim=(0, 2)).tolist(), balls=CASES * NB)
+
+    initial_context = clean[:, :2].repeat_interleave(MEMBERS, dim=0)
+    assert initial_context.shape == (CASES * MEMBERS, 2, D)
+    for k in (3, 64):
+        context = initial_context
+        rng = generator(device, seed + 5000)
+        clocks = model.clock(torch.arange(k, device=device) / k)
+        for h in range(1, HORIZON + 1):
+            noise = torch.randn((len(context), D), device=device, generator=rng)
+            nxt = model.sample(context, noise, k, clocks)
+            if arm == "v1":
+
+ exited 1 in 0ms:
+/home/paprika/jepresearch
+ls: cannot access '.research': No such file or directory
+drwxrwxr-x 2 paprika paprika 4096 Dec  7 02:06 ckpt
+drwxrwxr-x 6 paprika paprika 4096 Dec  6 22:25 venv_gpu
+Mon Dec  7 02:10:15 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.99.02              Driver Version: 595.99.02      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3050 ...    Off |   00000000:01:00.0  On |                  N/A |
+| N/A   52C    P8              7W /   60W |     267MiB /   4096MiB |     11%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            3928      G   Hyprland                                 65MiB |
+|    0   N/A  N/A            4091      G   Xwayland                                  2MiB |
+|    0   N/A  N/A            4196      G   kitty                                    10MiB |
+|    0   N/A  N/A            4493      G   kitty                                    23MiB |
+|    0   N/A  N/A            9344      G   hyprlock                                 47MiB |
++-----------------------------------------------------------------------------------------+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p6   96G   84G  7.2G  93% /
+
+ succeeded in 0ms:
+src/codex_gate16.py:18:HORIZONS = (8, 15, 24)
+src/codex_gate16.py:19:GEOMETRY_STEPS = (1, *HORIZONS)
+src/codex_gate16.py:20:BALL_DIM = D // NB
+src/codex_gate16.py:23:def simulator_step(position, angle, speed, rng):
+src/codex_gate16.py:35:def evaluation_data(seed):
+src/codex_gate16.py:75:def energy_score(samples, truth):
+src/codex_gate16.py:82:def tangent_basis(encoder, positions):
+src/codex_gate16.py:102:def normal_fraction(displacement, basis):
+src/codex_gate16.py:112:def check_metrics():
+src/codex_gate16.py:123:def evaluate(arm, seed, device):
+src/codex_gate16.py:204:def main():
+src/codex_gate12.py:20:RESOLUTION = 64
+src/codex_gate12.py:21:BATCH = 128
+src/codex_gate12.py:22:TRAIN_K = 3
+src/codex_gate12.py:23:GATE = 0.004
+src/codex_gate12.py:24:DELTA_SCALE = 4.0
+src/codex_gate12.py:25:HORIZON = 24
+src/codex_gate12.py:26:CUTOFF = 0.02
+src/codex_gate12.py:29:class Encoder(nn.Module):
+src/codex_gate12.py:60:class Flow(nn.Module):
+src/codex_gate12.py:95:def generator(device, seed):
+src/codex_gate12.py:99:def checkpoint(arm, seed, width, updates):
+src/codex_gate12.py:103:def resume_or_new(args, encoder, model, optimizer, randomness):
+src/codex_gate12.py:119:def train(args, device):
+src/codex_gate12.py:185:class Probe(nn.Module):
+src/codex_gate12.py:205:def clean_latents(encoder, position, device):
+src/codex_gate12.py:210:def run_probe(args, device):
+src/codex_gate12.py:247:def simulator_continuations(position, drift, speed, seed):
+src/codex_gate12.py:263:def speed_summary(speed, true_mean):
+src/codex_gate12.py:271:def evaluate(args, device):
+src/codex_gate12.py:338:def main():
+src/codex_gate13b.py:16:ARMS = ("fl", "es", "es-self")
+src/codex_gate13b.py:17:TRAIN_STEPS = (2, 3, 4, 8)
+src/codex_gate13b.py:18:UPDATES = 3000
+src/codex_gate13b.py:19:HORIZONS = (8, 16, 24)
+src/codex_gate13b.py:22:def fine_checkpoint(arm, seed):
+src/codex_gate13b.py:26:def load_baseline(seed):
+src/codex_gate13b.py:33:def load_frozen_encoder(base, device):
+src/codex_gate13b.py:39:def assert_frozen(saved, baseline):
+src/codex_gate13b.py:45:def energy_score(samples, truth):
+src/codex_gate13b.py:51:def train(seed, arm, device):
+src/codex_gate13b.py:135:def verify_probe(seed, device):
+src/codex_gate13b.py:154:def nearest(query, bank):
+src/codex_gate13b.py:164:def inversion_grid(encoder, device):
+src/codex_gate13b.py:175:def evaluate(seed, arm, k, device):
+src/codex_gate13b.py:229:def main():
+src/codex_gate15.py:20:WIDTH = 8
+src/codex_gate15.py:21:UPDATES = 10000
+src/codex_gate15.py:22:PROBE_UPDATES = 8000
+src/codex_gate15.py:23:PREDECESSORS = tuple(h - 1 for h in HORIZONS)
+src/codex_gate15.py:26:def clamp(latent):
+src/codex_gate15.py:30:class ClampedFlow(Flow):
+src/codex_gate15.py:38:def checkpoint(arm, seed, width, updates):
+src/codex_gate15.py:44:def probe_passed(saved):
+src/codex_gate15.py:50:def evaluate(args, device):
+src/codex_gate15.py:117:def main():
+
+exec
+/usr/bin/zsh -lc 'ls docs/codex; ls -l venv_gpu/bin/python; test ! -e src/codex_gate18.py && test ! -e docs/codex/gate18.md; rg -n '"'deadline|time limit|530s' docs/codex/BRIEF18.md docs/codex/gate17.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '75,120p' src/codex_gate16.py; sed -n '148,166p' src/codex_gate13b.py; rg -n -A 22 '"'^def (emit|save_checkpoint|load_checkpoint)'"' src/codex_gate5.py; sed -n '210,246p' src/codex_gate12.py" in /home/paprika/jepresearch
+ succeeded in 0ms:
+BRIEF10.md
+BRIEF11.md
+BRIEF12.md
+BRIEF13a.md
+BRIEF13b.md
+BRIEF14.md
+BRIEF15.md
+BRIEF16.md
+BRIEF17.md
+BRIEF18.md
+BRIEF2.md
+BRIEF3.md
+BRIEF4.md
+BRIEF5.md
+BRIEF6.md
+BRIEF7.md
+BRIEF8.md
+BRIEF9.md
+BRIEF.md
+exp8.md
+final_message10.txt
+final_message11.txt
+final_message12.txt
+final_message13a.txt
+final_message13b.txt
+final_message14.txt
+final_message15.txt
+final_message16.txt
+final_message17.txt
+final_message18.txt
+final_message2.txt
+final_message3.txt
+final_message4.txt
+final_message5.txt
+final_message6.txt
+final_message7.txt
+final_message8.txt
+final_message9.txt
+final_message.txt
+gate10.md
+gate11.md
+gate12.md
+gate13a.md
+gate13b.md
+gate14.md
+gate15.md
+gate16.md
+gate17.md
+gate1.md
+gate2.md
+gate3.md
+gate5.md
+gate6.md
+gate7.md
+gate8.md
+gate9.md
+ideas.md
+run10.log
+run11.log
+run12.log
+run13a.log
+run13b.log
+run14.log
+run15.log
+run16.log
+run17.log
+run18.log
+run2.log
+run3.log
+run4.log
+run5.log
+run6.log
+run7.log
+run8.log
+run9.log
+run.log
+lrwxrwxrwx 1 paprika paprika 7 Dec  6 22:19 venv_gpu/bin/python -> python3
+docs/codex/gate17.md:108:timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py train --arm ARM --seed SEED
+docs/codex/gate17.md:109:timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py probe --arm ARM --seed SEED
+docs/codex/gate17.md:110:timeout -k 15s 530s venv_gpu/bin/python -B src/codex_gate17.py evaluate --arm ARM --seed SEED
+
+ succeeded in 0ms:
+def energy_score(samples, truth):
+    distance = (samples - truth[:, None]).norm(dim=-1).mean()
+    spread = (samples[:, :, None] - samples[:, None, :]).norm(dim=-1).mean()
+    return (distance - 0.5 * spread).item()
+
+
+@torch.enable_grad()
+def tangent_basis(encoder, positions):
+    # Summing an output coordinate gives all of its gradients at once because
+    # each single-ball encoder evaluation is independent.
+    jacobians = []
+    for points in positions.reshape(-1, 2).split(512):
+        points = points.detach().requires_grad_()
+        latent = encoder.features(encoder.render(points)[:, None]).float()
+        latent = 3 * (latent / 3).tanh()
+        rows = [
+            torch.autograd.grad(latent[:, i].sum(), points, retain_graph=i < BALL_DIM - 1)[0]
+            for i in range(BALL_DIM)
+        ]
+        jacobians.append(torch.stack(rows, dim=-2))
+    jacobian = torch.cat(jacobians).reshape(*positions.shape[:-1], BALL_DIM, 2)
+    basis, triangular = torch.linalg.qr(jacobian, mode="reduced")
+    tolerance = torch.finfo(jacobian.dtype).eps * BALL_DIM * jacobian.norm(dim=(-2, -1))
+    assert (triangular.diagonal(dim1=-2, dim2=-1).abs() > tolerance[..., None]).all()
+    return basis
+
+
+def normal_fraction(displacement, basis):
+    tangent = basis @ (basis.transpose(-1, -2) @ displacement.unsqueeze(-1))
+    normal_sq = (displacement - tangent.squeeze(-1)).square().sum(-1)
+    total_sq = displacement.square().sum(-1)
+    # The directional fraction is undefined for a displacement of exactly zero.
+    moving = total_sq > 0
+    fraction = normal_sq[moving] / total_sq[moving]
+    return fraction.mean().item(), int((~moving).sum().item())
+
+
+def check_metrics():
+    check_crps()
+    samples = torch.tensor([[[[0.0, 0.0]], [[2.0, 0.0]]]])
+    assert energy_score(samples, torch.tensor([[[1.0, 0.0]]])) == 0.5
+    basis = torch.eye(3)[:, :2]
+    assert normal_fraction(torch.tensor([[1.0, 0.0, 0.0]]), basis) == (0.0, 0)
+    assert normal_fraction(torch.tensor([[0.0, 0.0, 1.0]]), basis) == (1.0, 0)
+    assert normal_fraction(torch.tensor([[1.0, 0.0, 1.0]]), basis) == (0.5, 0)
+
+    recorded = base["gate"]["rmse"]
+    assert rmse <= GATE and abs(rmse - recorded) < 1e-6
+    emit("probe", seed, rmse=rmse, recorded=recorded, passed=True,
+         test_positions=len(held_y) * NB, encoder_identical=list(ARMS))
+
+
+def nearest(query, bank):
+    precision = torch.get_float32_matmul_precision()
+    torch.set_float32_matmul_precision("highest")
+    try:
+        matches = [torch.cdist(chunk, bank).min(dim=1) for chunk in query.split(512)]
+    finally:
+        torch.set_float32_matmul_precision(precision)
+    return torch.cat([match.values for match in matches]), torch.cat([match.indices for match in matches])
+
+
+def inversion_grid(encoder, device):
+    axis = (torch.arange(401, dtype=torch.float64, device=device) / 400).float()
+    xy = torch.cartesian_prod(axis, axis)
+25:def load_checkpoint(path):
+26-    return torch.load(path, map_location="cpu", weights_only=True)
+27-
+28-
+29:def save_checkpoint(path, write):
+30-    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+31-        temp = Path(file.name)
+32-        try:
+33-            write(file)
+34-            file.close()
+35-            temp.replace(path)
+36-        finally:
+37-            temp.unlink(missing_ok=True)
+38-
+39-
+40-def prepare(seed):
+41-    CHECKPOINTS.mkdir(exist_ok=True)
+42-    seed_one = checkpoint(1)
+43-    if not seed_one.exists():
+44-        source = load_checkpoint(VALIDATED)
+45-        assert source["gate1"]["seed"] == 1 and source["gate1"]["passed"]
+46-        save_checkpoint(seed_one, lambda file: file.write(VALIDATED.read_bytes()))
+47-    path = checkpoint(seed)
+48-    if path.exists():
+49-        return
+50-    updates = load_checkpoint(seed_one)["steps"]
+51-    model = train(seed, updates)
+--
+75:def emit(stage, seed, **results):
+76-    print(json.dumps(dict(stage=stage, seed=seed, **results), allow_nan=False), flush=True)
+77-
+78-
+79-def draws(model, contexts, noise, steps):
+80-    if len(contexts) == 0:
+81-        return torch.empty_like(noise)
+82-    return torch.cat([sample(model, c, z, steps)
+83-                      for c, z in zip(contexts.split(2048), noise.split(2048))])
+84-
+85-
+86-def oracle_speed(context, drift, speed):
+87-    position = context[:, 1].numpy().astype(np.float64)
+88-    previous = position - context[:, 0].numpy()
+89-    means = [oracle_moments(position[s], drift[s], speed[s], previous[s])[2]
+90-             for s in (slice(i, i + 256) for i in range(0, len(position), 256))]
+91-    return torch.from_numpy(np.concatenate(means))
+92-
+93-
+94-def teacher_forced(seed, context, drift, speed, model_speed):
+95-    distance = clearance(context[:, 1])
+96-    post_clip = distance <= WALL_EPS
+97-    interior = distance > torch.from_numpy(speed) + WALL_EPS
+def run_probe(args, device):
+    started = monotonic()
+    output = checkpoint(args.arm, args.seed, args.width, args.updates)
+    saved = load_checkpoint(output)
+    torch.manual_seed(args.seed + 10000)
+    encoder = Encoder(saved["width"]).to(device).eval()
+    encoder.load_state_dict(saved["encoder"])
+    training = sim(8192, TRAIN_FRAMES, np.random.default_rng(args.seed + 11000))[:, ::2]
+    test = sim(2048, TRAIN_FRAMES, np.random.default_rng(args.seed + 12000))[:, ::2]
+    z, y = clean_latents(encoder, training, device)
+    held_z, held_y = clean_latents(encoder, test, device)
+    probe = Probe().to(device)
+    flat = z.reshape(-1, D // NB)
+    probe.center.copy_(flat.mean(0))
+    probe.scale.copy_(flat.std(0).clamp_min(1e-4))
+    optimizer = torch.optim.AdamW(probe.parameters(), lr=2e-3, fused=device.type == "cuda")
+    rng = generator(device, args.seed + 13000)
+    for i in range(args.probe_updates):
+        ids = torch.randint(len(z), (512,), device=device, generator=rng)
+        optimizer.param_groups[0]["lr"] = 1e-5 + 1e-3 * (1 + math.cos(math.pi * i / args.probe_updates))
+        loss = F.mse_loss(probe(z[ids]), y[ids])
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    with torch.no_grad():
+        pred = torch.cat([probe(chunk) for chunk in held_z.split(2048)])
+        coordinate_mse = (pred - held_y).double().square().mean((0, 1))
+    rmse = coordinate_mse.mean().sqrt().item()
+    summary = dict(rmse=rmse, axis_rmse=coordinate_mse.sqrt().tolist(),
+                   ball_rmse=coordinate_mse.sum().sqrt().item(), passed=rmse <= GATE,
+                   test_positions=len(held_y) * NB, probe_updates=args.probe_updates)
+    saved.update(probe=probe.state_dict(), gate=summary)
+    save_checkpoint(output, lambda file: torch.save(saved, file))
+    emit("probe", args.seed, arm=args.arm, checkpoint=output.name,
+         seconds=monotonic() - started, **summary)
+
+
+
+exec
+/usr/bin/zsh -lc "ls -l docs/codex/{run18.log,final_message18.txt}; tail -n 100 docs/codex/run18.log; sed -n '1,100p' docs/codex/final_message18.txt; rg --files ckpt -g '*18*'; ps -eo pid,etime,comm | rg 'codex|python|timeout'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+-rw-rw-r-- 1 paprika paprika      0 Dec  7 02:09 docs/codex/final_message18.txt
+-rw-rw-r-- 1 paprika paprika 115050 Dec  7 02:10 docs/codex/run18.log
+        matches = [torch.cdist(chunk, bank).min(dim=1) for chunk in query.split(512)]
+    finally:
+        torch.set_float32_matmul_precision(precision)
+    return torch.cat([match.values for match in matches]), torch.cat([match.indices for match in matches])
+
+
+def inversion_grid(encoder, device):
+    axis = (torch.arange(401, dtype=torch.float64, device=device) / 400).float()
+    xy = torch.cartesian_prod(axis, axis)
+25:def load_checkpoint(path):
+26-    return torch.load(path, map_location="cpu", weights_only=True)
+27-
+28-
+29:def save_checkpoint(path, write):
+30-    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+31-        temp = Path(file.name)
+32-        try:
+33-            write(file)
+34-            file.close()
+35-            temp.replace(path)
+36-        finally:
+37-            temp.unlink(missing_ok=True)
+38-
+39-
+40-def prepare(seed):
+41-    CHECKPOINTS.mkdir(exist_ok=True)
+42-    seed_one = checkpoint(1)
+43-    if not seed_one.exists():
+44-        source = load_checkpoint(VALIDATED)
+45-        assert source["gate1"]["seed"] == 1 and source["gate1"]["passed"]
+46-        save_checkpoint(seed_one, lambda file: file.write(VALIDATED.read_bytes()))
+47-    path = checkpoint(seed)
+48-    if path.exists():
+49-        return
+50-    updates = load_checkpoint(seed_one)["steps"]
+51-    model = train(seed, updates)
+--
+75:def emit(stage, seed, **results):
+76-    print(json.dumps(dict(stage=stage, seed=seed, **results), allow_nan=False), flush=True)
+77-
+78-
+79-def draws(model, contexts, noise, steps):
+80-    if len(contexts) == 0:
+81-        return torch.empty_like(noise)
+82-    return torch.cat([sample(model, c, z, steps)
+83-                      for c, z in zip(contexts.split(2048), noise.split(2048))])
+84-
+85-
+86-def oracle_speed(context, drift, speed):
+87-    position = context[:, 1].numpy().astype(np.float64)
+88-    previous = position - context[:, 0].numpy()
+89-    means = [oracle_moments(position[s], drift[s], speed[s], previous[s])[2]
+90-             for s in (slice(i, i + 256) for i in range(0, len(position), 256))]
+91-    return torch.from_numpy(np.concatenate(means))
+92-
+93-
+94-def teacher_forced(seed, context, drift, speed, model_speed):
+95-    distance = clearance(context[:, 1])
+96-    post_clip = distance <= WALL_EPS
+97-    interior = distance > torch.from_numpy(speed) + WALL_EPS
+def run_probe(args, device):
+    started = monotonic()
+    output = checkpoint(args.arm, args.seed, args.width, args.updates)
+    saved = load_checkpoint(output)
+    torch.manual_seed(args.seed + 10000)
+    encoder = Encoder(saved["width"]).to(device).eval()
+    encoder.load_state_dict(saved["encoder"])
+    training = sim(8192, TRAIN_FRAMES, np.random.default_rng(args.seed + 11000))[:, ::2]
+    test = sim(2048, TRAIN_FRAMES, np.random.default_rng(args.seed + 12000))[:, ::2]
+    z, y = clean_latents(encoder, training, device)
+    held_z, held_y = clean_latents(encoder, test, device)
+    probe = Probe().to(device)
+    flat = z.reshape(-1, D // NB)
+    probe.center.copy_(flat.mean(0))
+    probe.scale.copy_(flat.std(0).clamp_min(1e-4))
+    optimizer = torch.optim.AdamW(probe.parameters(), lr=2e-3, fused=device.type == "cuda")
+    rng = generator(device, args.seed + 13000)
+    for i in range(args.probe_updates):
+        ids = torch.randint(len(z), (512,), device=device, generator=rng)
+        optimizer.param_groups[0]["lr"] = 1e-5 + 1e-3 * (1 + math.cos(math.pi * i / args.probe_updates))
+        loss = F.mse_loss(probe(z[ids]), y[ids])
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    with torch.no_grad():
+        pred = torch.cat([probe(chunk) for chunk in held_z.split(2048)])
+        coordinate_mse = (pred - held_y).double().square().mean((0, 1))
+    rmse = coordinate_mse.mean().sqrt().item()
+    summary = dict(rmse=rmse, axis_rmse=coordinate_mse.sqrt().tolist(),
+                   ball_rmse=coordinate_mse.sum().sqrt().item(), passed=rmse <= GATE,
+                   test_positions=len(held_y) * NB, probe_updates=args.probe_updates)
+    saved.update(probe=probe.state_dict(), gate=summary)
+    save_checkpoint(output, lambda file: torch.save(saved, file))
+    emit("probe", args.seed, arm=args.arm, checkpoint=output.name,
+         seconds=monotonic() - started, **summary)
+
+
+
+exec
+/usr/bin/zsh -lc "ls -l docs/codex/{run18.log,final_message18.txt}; tail -n 100 docs/codex/run18.log; sed -n '1,100p' docs/codex/final_message18.txt; rg --files ckpt -g '*18*'; ps -eo pid,etime,comm | rg 'codex|python|timeout'" in /home/paprika/jepresearch
+ 214528       01:07 codex
+ 214977       01:00 codex-code-mode
+
+codex
+I’ll keep Brief 17’s encoder, clamp, and four-frame context. The first attempt will widen and deepen the predictor at 10,000 updates, then measure only the probe and h15 skill until the gate passes.
+exec
+/usr/bin/zsh -lc "cat > docs/codex/gate18.md <<'EOF'
+# Brief 18 — Competence gate for learned-latent F0
+
+## Protocol recorded before training
+
+F0 retains the width-8 encoder, four conditioning frames, scaled latest latent difference, clamp inside the training and sampling loop, final feedback clamp, and encoder learning rate at 0.3 times the flow learning rate. All models train from scratch on the same seed-indexed Brief 17 data and schedules, with the linear learning rate schedule stretched when the update budget changes.
+
+1. Use a width-384 predictor with four hidden-to-hidden layers, up from width 192 and two hidden-to-hidden layers, for 10,000 joint updates.
+2. Keep the wider and deeper predictor and train for 30,000 joint updates.
+3. Keep the width, depth, and 30,000 joint updates. Share one predictor across the two balls, with each call receiving only that ball's noise, four latent frames, and latest scaled latent difference.
+
+Use seeds 2–5 for each attempted setting. The 8,000-update position probe must attain held-out coordinate RMSE ≤ 0.004. On passing encoders require h15, K=3 latent energy skill ≥ +10% on each seed. Skill is 1 minus model energy score divided by the matched cross-path latent climatology score. Use the Brief 16 per-ball score, averaged across 1,024 cases and two balls with 16 ensemble members and all member pairs. Use the Brief 17 four-frame holdout and original simulator, climatology and rollout noise seeds. Report decisions using full precision. Each attempt ends after recording the four seeds. Stop the sequence on a pass or after three failures.
+
+A passing attempt unlocks F0 1-NN drift ratios at h8, h15 and h24 with K=3 and K=64, using an independent 40,000-frame real bank and horizon-matched real query distances. Measure true-context one-step error at steps 1, 8, 15 and 24 with both K values. Project prediction minus the actual next latent onto the complement of the true predecessor's per-ball tangent from Brief 16. Compare the mean per-ball normal fraction to 75% (six of eight dimensions) and the horizon-matched true transition under the same basis. For F1 retrain the winning architecture and schedule using Brief 17's batchwise 50% substitution of the latest latent with a stopped-gradient K=3 sample. At h15, K=3, require F1 drift ratio ≤ 50% of F0 and F1 skill ≥ F0 on every seed, with the same probe admission.
+EOF
+cat > src/codex_gate18.py <<'EOF'
+\"\"\"Brief 18: run the ordered F0 competence gate and its conditional follow-ups.\"\"\"
+
+import argparse
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from torch import nn
+
+import codex_gate12 as baseline
+import codex_gate17 as previous
+from codex_gate13b import load_frozen_encoder, nearest
+from codex_gate15 import PROBE_UPDATES, WIDTH, ClampedFlow, clamp, probe_passed
+from codex_gate16 import (
+    BALL_DIM, GEOMETRY_STEPS, HORIZONS, check_metrics, energy_score, normal_fraction, tangent_basis,
+)
+
+CASES, MEMBERS, D, NB = baseline.CASES, baseline.MEMBERS, baseline.D, baseline.NB
+CONTEXT, SEEDS = previous.CONTEXT, previous.SEEDS
+UPDATES = {1: 10000, 2: 30000, 3: 30000}
+SKILL_GATE = 0.10
+REPORT = Path(__file__).resolve().parents[1] / \"docs/codex/gate18.md\"
+
+
+class Predictor(ClampedFlow):
+    def __init__(self, attempt):
+        super().__init__()
+        self.groups = NB if attempt == 3 else 1
+        self.dim = D // self.groups
+        hidden = 384
+        self.context = nn.Linear((CONTEXT + 1) * self.dim, hidden)
+        self.noise_time = nn.Linear(self.dim + 16, hidden, bias=False)
+        layers = [nn.SiLU()]
+        for _ in range(4):
+            layers.extend((nn.Linear(hidden, hidden), nn.SiLU()))
+        self.endpoint = nn.Sequential(*layers, nn.Linear(hidden, self.dim))
+
+    def condition(self, context):
+        frames = context.unflatten(-1, (self.groups, self.dim)).transpose(1, 2)
+        velocity = baseline.DELTA_SCALE * (frames[:, :, -1] - frames[:, :, -2])
+        return self.context(torch.cat((frames.flatten(start_dim=2), velocity), dim=-1))
+
+    def forward(self, noise, time_features, condition):
+        noise = noise.unflatten(-1, (self.groups, self.dim))
+        times = time_features[:, None].expand(-1, self.groups, -1)
+        hidden = self.noise_time(torch.cat((noise, times), dim=-1)) + condition
+        return clamp(self.endpoint(hidden).flatten(start_dim=1))
+
+
+def checkpoint(attempt, arm, seed):
+    return baseline.CHECKPOINTS / f\"gate18-a{attempt}-{arm}-seed{seed}-u{UPDATES[attempt]}.pt\"
+
+
+def write_once(block):
+    if block not in REPORT.read_text():
+        with REPORT.open(\"a\") as report:
+            report.write(block)
+
+
+def trained(attempt, arm, seed, device):
+    output = checkpoint(attempt, arm, seed)
+    args = SimpleNamespace(arm=arm, seed=seed, width=WIDTH, updates=UPDATES[attempt],
+                           probe_updates=PROBE_UPDATES)
+    # Brief 17 looks up its predictor class, update budget and output path at call time.
+    def output_path(*_args):
+        return output
+
+    if not output.exists():
+        with patch.multiple(previous, FourFrameFlow=lambda: Predictor(attempt),
+                            UPDATES=args.updates, checkpoint=output_path):
+            previous.train(args, device)
+    saved = baseline.load_checkpoint(output)
+    assert (saved[\"arm\"], saved[\"seed\"], saved[\"width\"], saved[\"updates\"], saved[\"schedule\"]) == (
+        arm, seed, WIDTH, args.updates, args.updates,
+    )
+    if \"gate\" not in saved:
+        with patch.object(baseline, \"checkpoint\", output_path):
+            baseline.run_probe(args, device)
+        saved = baseline.load_checkpoint(output)
+    return saved
+
+
+@torch.no_grad()
+def evaluate(attempt, arm, seed, saved, device, followup=False):
+    assert probe_passed(saved)
+    encoder = load_frozen_encoder(saved, device)
+    model = Predictor(attempt).to(device).eval()
+    model.load_state_dict(saved[\"flow\"])
+    rng = np.random.default_rng(seed + 3000)
+    paths = baseline.sim(CASES, baseline.TRAIN_FRAMES + baseline.HORIZON, rng)
+    offsets = rng.integers(0, baseline.TRAIN_FRAMES - CONTEXT, CASES)
+    truth = baseline.windows(paths, offsets, baseline.HORIZON + CONTEXT)
+    clean, _ = baseline.clean_latents(encoder, truth, device)
+    clean = clean.reshape(CASES, baseline.HORIZON + CONTEXT, D)
+    balls = clean.unflatten(-1, (NB, BALL_DIM))
+
+    # Replay the Brief 17 donor draws from h8 before taking the h15 draw.
+    rng = np.random.default_rng(seed + 24000)
+    cases = np.arange(CASES)[:, None]
+    for _ in (8, 15):
+        donors = rng.integers(0, CASES - 1, size=(CASES, MEMBERS))
+        donors += donors >= cases
+    assert (donors "'!= cases).all()
+    target = CONTEXT - 1 + 15
+    reference, _ = baseline.clean_latents(encoder, truth[donors, target], device)
+    climatology = energy_score(reference.reshape(CASES, MEMBERS, NB, BALL_DIM), balls[:, target])
+
+    drift_steps = HORIZONS if followup and arm == "f0" else (15,) if followup else ()
+    geometry_steps = GEOMETRY_STEPS if followup and arm == "f0" else ()
+    if drift_steps:
+        bank_paths = baseline.sim(1000, baseline.TRAIN_FRAMES, np.random.default_rng(seed + 15000))
+        bank, _ = baseline.clean_latents(encoder, bank_paths, device)
+    bases, true_geometry = {}, {}
+    if geometry_steps:
+        predecessors = [CONTEXT - 2 + h for h in geometry_steps]
+        precision = torch.get_float32_matmul_precision()
+        torch.set_float32_matmul_precision("highest")
+        try:
+            positions = torch.as_tensor(truth[:, predecessors], device=device)
+            basis_tensor = tangent_basis(encoder, positions)
+        finally:
+            torch.set_float32_matmul_precision(precision)
+        bases = dict(zip(geometry_steps, basis_tensor.unbind(dim=1)))
+        true_geometry = {
+            h: normal_fraction(balls[:, pred + 1] - balls[:, pred], bases[h])
+            for h, pred in zip(geometry_steps, predecessors)
+        }
+
+    result = {"climatology": climatology, "drift": [], "geometry": []}
+    ks = (3, 64) if geometry_steps else (3,)
+    for k in ks:
+        rng = baseline.generator(device, seed + 5000)
+        clocks = model.clock(torch.arange(k, device=device) / k)
+        context = clean[:, :CONTEXT].repeat_interleave(MEMBERS, dim=0)
+        for h in range(1, max((15, *drift_steps)) + 1):
+            noise = torch.randn((len(context), D), device=device, generator=rng)
+            generated = model.sample(context, noise, k, clocks)
+            assert torch.isfinite(generated).all() and (generated.abs() <= 3).all()
+            i = CONTEXT - 1 + h
+            if k == 3 and h == 15:
+                es = energy_score(generated.reshape(CASES, MEMBERS, NB, BALL_DIM), balls[:, i])
+                result.update(es=es, skill=1 - es / climatology)
+            if h in drift_steps:
+                real_nn = nearest(clean[:, i], bank)[0].double().mean().item()
+                model_nn = nearest(generated, bank)[0].double().mean().item()
+                result["drift"].append((k, h, model_nn, real_nn, model_nn / real_nn))
+            if h in bases:
+                true_context = clean[:, h - 1:h - 1 + CONTEXT].repeat_interleave(MEMBERS, dim=0)
+                teacher = generated if h == 1 else model.sample(true_context, noise, k, clocks)
+                error = teacher.reshape(CASES, MEMBERS, NB, BALL_DIM) - balls[:, i, None]
+                normal, zeros = normal_fraction(error, bases[h][:, None])
+                result["geometry"].append((k, h, normal, zeros, *true_geometry[h]))
+            context = previous.shift(context, generated)
+    baseline.emit("evaluation", seed, attempt=attempt, arm=arm, followup=followup, **result)
+    return result
+
+
+def measurements(attempt, arm, seed, device, followup=False):
+    output = checkpoint(attempt, arm, seed)
+    saved = trained(attempt, arm, seed, device)
+    key = "followup" if followup else "competence"
+    if probe_passed(saved) and key not in saved:
+        saved[key] = evaluate(attempt, arm, seed, saved, device, followup)
+        baseline.save_checkpoint(output, lambda file: torch.save(saved, file))
+    return saved["gate"]["rmse"], saved.get(key)
+
+
+def run(device):
+    check_metrics()
+    summaries = {}
+    for attempt in UPDATES:
+        write_once(f"'"\\n## Attempt {attempt} — {UPDATES[attempt]:,} joint updates\\n\\n\"
+                   \"| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |\\n\"
+                   \"|---:|---:|---:|---:|---:|---|\\n\")
+        scores = []
+        for seed in SEEDS:
+            rmse, result = measurements(attempt, \"f0\", seed, device)
+            if result is None:
+                write_once(f\"| {seed} | {rmse:.8f} | — | — | — | Probe failed |\\n\")
+                continue
+            skill = result[\"skill\"]
+            scores.append((skill, seed))
+            write_once(f\"| {seed} | {rmse:.8f} | {result['es']:.8f} | \"
+                       f\"{result['climatology']:.8f} | {skill:+.4%} | \"
+                       f\"{'Pass' if skill >= SKILL_GATE else 'Fail'} |\\n\")
+        summaries[attempt] = scores
+        passed = len(scores) == len(SEEDS) and all(skill >= SKILL_GATE for skill, _ in scores)
+        write_once(f\"\\nAttempt {attempt} competence gate **{'passed' if passed else 'failed'}**.\\n\")
+        if passed:
+            followups(attempt, device)
+            return
+
+    all_scores = [(skill, attempt, seed) for attempt, scores in summaries.items()
+                  for skill, seed in scores]
+    if all_scores:
+        skill, attempt, seed = max(all_scores)
+        best = f\"Best h15 K=3 skill was **{skill:+.4%}** (attempt {attempt}, seed {seed}). \"
+    else:
+        best = \"No model passed the position probe, so h15 skill was unavailable. \"
+    write_once(\"\\n## Decision\\n\\n\"
+               f\"{best}The learned-latent toy cannot answer the question in this regime.\\n\")
+
+
+def followups(attempt, device):
+    decisions = []
+    for seed in SEEDS:
+        _, f0 = measurements(attempt, \"f0\", seed, device, followup=True)
+        competence = baseline.load_checkpoint(checkpoint(attempt, \"f0\", seed))[\"competence\"]
+        assert f0[\"skill\"] == competence[\"skill\"]
+        drift = \"\".join(f\"| {k} | {h} | {model:.8f} | {real:.8f} | {ratio:.6f}× |\\n\"
+                        for k, h, model, real, ratio in f0[\"drift\"])
+        geometry = \"\".join(
+            f\"| {k} | {h} | {normal:.4%} | 75% | {real:.4%} | {zeros} / {real_zeros} |\\n\"
+            for k, h, normal, zeros, real, real_zeros in f0[\"geometry\"]
+        )
+        write_once(f\"\\n## Follow-ups — seed {seed}\\n\\n\"
+                   \"| K | Horizon | Generated 1-NN | Real 1-NN | Drift ratio |\\n\"
+                   \"|---:|---:|---:|---:|---:|\\n\" + drift +
+                   \"\\n| K | Step | Error normal fraction | Isotropic null | \"
+                   \"True transition normal fraction | Zero errors / transitions |\\n\"
+                   \"|---:|---:|---:|---:|---:|---:|\\n\" + geometry)
+        rmse, f1 = measurements(attempt, \"f1\", seed, device, followup=True)
+        if f1 is None:
+            decisions.append(False)
+            write_once(f\"\\nSeed {seed} F1 probe failed at RMSE {rmse:.8f}.\\n\")
+            continue
+        f0_ratio = next(ratio for k, h, _, _, ratio in f0[\"drift\"] if (k, h) == (3, 15))
+        f1_ratio = f1[\"drift\"][0][-1]
+        drift_pass = f1_ratio <= 0.5 * f0_ratio
+        skill_pass = f1[\"skill\"] >= f0[\"skill\"]
+        decisions.append(drift_pass and skill_pass)
+        write_once(f\"\\nSeed {seed} F1 probe RMSE {rmse:.8f}. At h15, K=3, F0 and F1 \"
+                   f\"drift ratios were {f0_ratio:.6f}× and {f1_ratio:.6f}× \"
+                   f\"(F1/F0 {f1_ratio / f0_ratio:.4%}, drift {'pass' if drift_pass else 'fail'}). \"
+                   f\"Skills were {f0['skill']:+.4%} and {f1['skill']:+.4%} \"
+                   f\"(skill {'pass' if skill_pass else 'fail'}).\\n\")
+    write_once(f\"\\nF1 **{'passed' if all(decisions) else 'failed'}** the preregistered switching rule.\\n\")
+
+
+def check_predictor():
+    torch.manual_seed(0)
+    context, noise = torch.randn(2, CONTEXT, D), torch.randn(2, D)
+    for attempt in (1, 3):
+        model = Predictor(attempt)
+        clocks = model.clock(torch.arange(3) / 3)
+        generated = model.sample(context, noise, 3, clocks)
+        assert generated.shape == (2, D) and (generated.abs() <= 3).all()
+        if attempt == 3:
+            flip_balls = lambda frames: frames.unflatten(-1, (NB, BALL_DIM)).flip(-2).flatten(-2)
+            swapped = model.sample(flip_balls(context), flip_balls(noise), 3, clocks)
+            torch.testing.assert_close(swapped, flip_balls(generated))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(\"action\", choices=(\"run\", \"check\"))
+    args = parser.parse_args()
+    torch.set_num_threads(2)
+    if args.action == \"check\":
+        check_predictor()
+        check_metrics()
+        return
+    if not torch.cuda.is_available():
+        raise SystemExit(\"Brief 18 requires CUDA via venv_gpu.\")
+    torch.set_float32_matmul_precision(\"high\")
+    run(torch.device(\"cuda\"))
+
+
+if __name__ == \"__main__\":
+    main()
+EOF
+venv_gpu/bin/python -B src/codex_gate18.py check" in /home/paprika/jepresearch
+ succeeded in 1984ms:
+exec
+/usr/bin/zsh -lc "python -B - <<'PY'
+from pathlib import Path
+p = Path('src/codex_gate18.py')
+s = p.read_text().replace('import argparse\\n', 'import argparse\\nimport signal\\n')
+s = s.replace('''        with patch.multiple(previous, FourFrameFlow=lambda: Predictor(attempt),
+                            UPDATES=args.updates, checkpoint=output_path):
+            previous.train(args, device)
+''', '''        signals = (signal.SIGTERM, signal.SIGINT)
+        handlers = [signal.getsignal(sig) for sig in signals]
+        try:
+            with patch.multiple(previous, FourFrameFlow=lambda: Predictor(attempt),
+                                UPDATES=args.updates, checkpoint=output_path):
+                previous.train(args, device)
+        finally:
+            for sig, handler in zip(signals, handlers):
+                signal.signal(sig, handler)
+''')
+p.write_text(s)
+PY
+venv_gpu/bin/python -B -u src/codex_gate18.py run" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "date -Is; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,temperature.gpu,power.draw --format=csv; sed -n '1,28p' docs/codex/run18.log; tail -n 12 docs/codex/gate18.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '1,90p' docs/codex/BRIEF17.md; sed -n '1,110p' docs/codex/BRIEF16.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+2026-12-07T02:12:41+05:30
+name, utilization.gpu [%], memory.used [MiB], temperature.gpu, power.draw [W]
+NVIDIA GeForce RTX 3050 Laptop GPU, 86 %, 583 MiB, 62, 59.87 W
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24d15-5cb8-7141-a016-9ab063a24cf1
+--------
+user
+Follow docs/codex/BRIEF18.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF18.md` and check the workspace instructions before starting.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF18.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 18 (HIGH effort; CUDA via venv_gpu): make the learned-latent F0 baseline COMPETENT, then re-ask. Read docs/05_report.md (CORRECTION section), gate15.md, gate16.md, gate17.md, src/codex_gate17.py.
+Competence gate (pre-registered): h15 latent skill >= +10% over latent climatology at K=3 on EVERY seed 2-5, with the position probe floor <= 0.004. (Skill = 1 - ES_model/ES_climatology as in gate16.)
+Start from the F0 config (clamp in loop, encoder LR 0.3x, L=4). Levers in this order, at most 3 LOGGED attempts total: (1) wider/deeper predictor; (2) 30-50k joint updates (Brief 15 took ~80 s per 10k); (3) a per-ball shared predictor (the encoder already splits balls) and/or feeding the predictor the simulator-agnostic velocity features it already gets. Do not add simulator-specific engineered inputs (no wall distances, no true positions).
+IF the gate passes: on the competent model re-run ONLY (a) 13a-style 1-NN drift ratio at K=3 and K=64 (h8/h15/h24), (b) the normal fraction of the one-step ERROR (prediction - true next latent) on TRUE contexts, using gate16's tangent basis, against the isotropic null 6/8 = 75% and the true-transition reference, (c) F1 JEDI switching (as in Brief 17) vs F0, same pre-registered rule (F1 h15 K=3 drift <= 50% of F0's and skill >= F0's on every seed).
+IF it fails after 3 attempts: stop, report the best h15 skill achieved and say the learned-latent toy cannot answer the question in this regime.
+Rules: new code src/codex_gate18.py; checkpoints under ckpt/; write docs/codex/gate18.md incrementally; no git; do not edit other files; stop and save before any limit.
+1. Use a width-384 predictor with four hidden-to-hidden layers, up from width 192 and two hidden-to-hidden layers, for 10,000 joint updates.
+2. Keep the wider and deeper predictor and train for 30,000 joint updates.
+3. Keep the width, depth, and 30,000 joint updates. Share one predictor across the two balls, with each call receiving only that ball's noise, four latent frames, and latest scaled latent difference.
+
+Use seeds 2–5 for each attempted setting. The 8,000-update position probe must attain held-out coordinate RMSE ≤ 0.004. On passing encoders require h15, K=3 latent energy skill ≥ +10% on each seed. Skill is 1 minus model energy score divided by the matched cross-path latent climatology score. Use the Brief 16 per-ball score, averaged across 1,024 cases and two balls with 16 ensemble members and all member pairs. Use the Brief 17 four-frame holdout and original simulator, climatology and rollout noise seeds. Report decisions using full precision. Each attempt ends after recording the four seeds. Stop the sequence on a pass or after three failures.
+
+A passing attempt unlocks F0 1-NN drift ratios at h8, h15 and h24 with K=3 and K=64, using an independent 40,000-frame real bank and horizon-matched real query distances. Measure true-context one-step error at steps 1, 8, 15 and 24 with both K values. Project prediction minus the actual next latent onto the complement of the true predecessor's per-ball tangent from Brief 16. Compare the mean per-ball normal fraction to 75% (six of eight dimensions) and the horizon-matched true transition under the same basis. For F1 retrain the winning architecture and schedule using Brief 17's batchwise 50% substitution of the latest latent with a stopped-gradient K=3 sample. At h15, K=3, require F1 drift ratio ≤ 50% of F0 and F1 skill ≥ F0 on every seed, with the same probe admission.
+
+## Attempt 1 — 10,000 joint updates
+
+| Seed | Probe RMSE | Model ES | Climatology ES | h15 K=3 skill | Gate |
+|---:|---:|---:|---:|---:|---|
+
+ succeeded in 0ms:
+# Brief 17 (HIGH effort; CUDA via venv_gpu; new training code): a JEDI-FAITHFUL switching comparator on learned latents. Read docs/01_testbed_notes.md (fidelity audit), docs/codex/gate15.md, gate16.md, JEDI hyperparameters (Downloads/wm/06 - JEDI...pdf; text already extracted at /tmp/claude-1000/s/220003811131/scratchpad/jedi.txt if still present, else pdftotext it).
+Arms, seeds 2-5, same data/updates budget as Brief 15 (10,000 joint updates), all with the clamp C(z)=3tanh(z/3) INSIDE the loop (as V1), ENCODER LR = 0.3x flow LR, context L=4 frames (condition on the last 4 latents; keep the previous-frame difference features), stop-grad target latent, same variance regularizer as before:
+ F0: faithful baseline (no switching). F1: JEDI switching: per batch, uniformly (p=0.5) choose between using the denoiser's own sampled output (K=3 Euler, stop-grad) vs the encoder output as the next-step conditioning frame(s), exactly as in the JEDI text ('with every trajectory batch we randomly switch with uniform probability between using the denoiser output and the encoder output as the next-step conditioning signal').
+Gates: probe floor <= 0.004 on every model (if fails, report and stop that arm). Metrics at K=3 and K=64, h8/h15/h24 (h15 headline), reuse src/codex_gate16.py: probe-free 1-NN drift ratio, latent skill vs climatology/perfect-model, tangent/normal fractions (true contexts and self-fed).
+PRE-REGISTERED (advisor): JEDI's own mechanism fixes drift iff, on EVERY seed, F1's h15 drift ratio at K=3 is <= 50% of F0's AND F1's latent skill >= F0's. Report plainly if not; do not add other fixes; log at most 2 hyperparameter settings.
+Rules: new code src/codex_gate17.py; checkpoints under ckpt/; write docs/codex/gate17.md incrementally; no git; do not edit other files; stop and save before any limit.
+# Brief 16 (MEDIUM effort; INFERENCE ONLY on existing ckpt/: V0 seeds 2-5, V1 seeds 2-5 (gate15-*), FL/ES from 13b). DECODER-FREE metrics are primary. Reuse src/codex_gate15.py / codex_gate13a.py helpers. Read docs/01_testbed_notes.md (fidelity audit) and docs/05_report.md.
+Why: decoded position CRPS from off-support latents is unreliable (as-is decoded speed ~2x truth at h8; the 'oracle' re-encode collapsed speed); also CRPS may have no skill vs climatology.
+Task A (skill references, same crps() function, same 1024 paths x 16 members): empirical CLIMATOLOGY ensemble (16 positions drawn from OTHER paths' frames at the same horizon) and PERFECT-MODEL ensemble (16 simulator continuations from the true hidden state; the stochastic kicks make this the achievable floor), both as decoded-position CRPS at h8, h15, h24. Report them next to existing model CRPS (V0 0.166-0.19, V1 0.196-0.239 at h24) so those numbers become interpretable.
+Task B (latent skill): latent energy score at h8, h15 (JEDI imagination horizon; HEADLINE) and h24 of generated ball latents vs sg(encoder(true frame)), with climatology and perfect-model ensembles ENCODED the same way. Skill = 1 - ES_model/ES_climatology.
+Task C (tangent/normal split): the renderer is differentiable Gaussian blobs: use J = d enc(render(p))/dp (autograd) as the tangent space per ball at the TRUE position. For each generated step, report the fraction of the latent displacement (next - current context latent) squared-norm lying in the NORMAL space (orthogonal to span(J)). Cases: (1) true encoded transitions (reference), (2) the model's one-step draws on TRUE contexts, (3) the model on SELF-GENERATED contexts at step k=1,8,15,24, at K=3 and K=64, V0 and V1. PRE-REGISTERED: normal fraction on true contexts close to the reference (within 20% relative) but rising with k on self-fed contexts => off-manifold FEEDBACK (exposure); already high (>1.5x the reference) on true contexts => one-step defect.
+Rules: no training; new code src/codex_gate16.py; write docs/codex/gate16.md incrementally; no git; do not edit other files; jobs <10 min.
+
+exec
+/usr/bin/zsh -lc "rg -n -A 8 '"'^def (sim|windows|varreg)'"' src/codex_stoch.py src/testbed.py; sed -n '1,30p' src/codex_gate5.py; ls -lh ckpt/gate18-*" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "ps -eo pid,ppid,etime,comm | rg 'codex|python|timeout|zsh'; date -Is" in /home/paprika/jepresearch
+ succeeded in 0ms:
+src/testbed.py:15:def sim(n, T, rng):
+src/testbed.py-16-    pos = rng.uniform(0.15, 0.85, (n, NB, 2))
+src/testbed.py-17-    ang = rng.uniform(0, 2 * np.pi, (n, NB))
+src/testbed.py-18-    sp = rng.uniform(0.02, 0.05, (n, NB))
+src/testbed.py-19-    vel = np.stack([np.cos(ang), np.sin(ang)], -1) * sp[..., None]
+src/testbed.py-20-    P = np.zeros((n, T, NB, 2), np.float32)
+src/testbed.py-21-    for t in range(T):
+src/testbed.py-22-        P[:, t] = pos
+src/testbed.py-23-        pos = pos + vel
+--
+src/testbed.py:87:def varreg(z):
+src/testbed.py-88-    z = z.reshape(-1, D)
+src/testbed.py-89-    std = (z.var(0) + 1e-4).sqrt()
+src/testbed.py-90-    v = F.relu(1 - std).mean()
+src/testbed.py-91-    zc = z - z.mean(0)
+src/testbed.py-92-    cov = (zc.T @ zc) / (z.shape[0] - 1)
+src/testbed.py-93-    off = (cov ** 2).sum() - (torch.diag(cov) ** 2).sum()
+src/testbed.py-94-    return v + 0.05 * off / D
+src/testbed.py-95-
+--
+src/codex_stoch.py:19:def windows(paths, offsets, length):
+src/codex_stoch.py-20-    return paths[np.arange(len(paths))[:, None], offsets[:, None] + np.arange(length)]
+src/codex_stoch.py-21-
+src/codex_stoch.py-22-
+src/codex_stoch.py-23-def observed_velocity(context):
+src/codex_stoch.py-24-    position = context[:, 1]
+src/codex_stoch.py-25-    velocity = position - context[:, 0]
+src/codex_stoch.py-26-    hit = ((position <= LOW + 1e-6) & (velocity < 0)) | (
+src/codex_stoch.py-27-        (position >= HIGH - 1e-6) & (velocity > 0)
+"""Brief 5 analysis of wall contact and exposure at K=64 and K=4."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import numpy as np
+import torch
+
+from codex_stoch import (
+    Flow, HIGH, LOW, NB, TRAIN_FRAMES, oracle_moments, oracle_trace, sample, sim, train, windows,
+)
+from codex_stoch_rollout import CASES, MEMBERS
+
+
+CHECKPOINTS = Path(__file__).resolve().parents[1] / "ckpt"
+VALIDATED = Path("/tmp/jepresearch-brief3-gate1.pt")
+
+
+def checkpoint(seed):
+    return CHECKPOINTS / f"gate5-flow-seed{seed}.pt"
+
+
+def load_checkpoint(path):
+    return torch.load(path, map_location="cpu", weights_only=True)
+
+
+def save_checkpoint(path, write):
+    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+-rw------- 1 paprika paprika 9.0M Dec  7 02:13 ckpt/gate18-a1-f0-seed2-u10000.partial.pt
+
+ succeeded in 0ms:
+   4339    4196    06:21:49 zsh
+   4496    4493    06:21:45 zsh
+   4745    4493    06:21:04 zsh
+  25017    6787    05:37:15 zsh
+ 214528       1       03:31 codex
+ 214933    6787       03:28 zsh
+ 214977  214528       03:24 codex-code-mode
+ 216599  214528       00:35 python
+ 216960  214528       00:00 zsh
+2026-12-07T02:13:06+05:30
+
+codex
+The first seed passed the position probe at RMSE 0.00227, but its h15 skill was −12.80%. That rules out a gate pass for the wider and deeper predictor at 10,000 updates. The other three seeds are still running for the attempt record.
+exec
+/usr/bin/zsh -lc "PYTHONPATH=src venv_gpu/bin/python -B - <<'PY'
+import math
+import numpy as np
+import torch
+import codex_gate18 as g
+from codex_gate12 import Encoder, clean_latents, load_checkpoint
+from codex_gate17 import evaluation_data
+
+torch.set_num_threads(2)
+torch.set_float32_matmul_precision(\"high\")
+seed = 2
+saved = load_checkpoint(g.checkpoint(1, \"f0\", seed))
+truth, climates, _ = evaluation_data(seed)
+encoder = Encoder(8).cuda().eval()
+encoder.load_state_dict(saved[\"encoder\"])
+model = g.Predictor(1).cuda().eval()
+model.load_state_dict(saved[\"flow\"])
+with torch.no_grad():
+    latents, _ = clean_latents(encoder, truth, \"cuda\")
+    latents = latents.reshape(1024, 28, 16)
+    refs, _ = clean_latents(encoder, climates[15], \"cuda\")
+    frames = latents[:, :4].repeat_interleave(16, dim=0)
+    noise_rng = torch.Generator(device=\"cuda\").manual_seed(seed + 5000)
+    times = model.clock(torch.tensor([0, 1/3, 2/3], device=\"cuda\"))
+    for _ in range(15):
+        displacement = torch.randn((frames.shape[0], 16), device=\"cuda\", generator=noise_rng)
+        condition = model.condition(frames)
+        for i, time in enumerate(times):
+            endpoint = model(displacement, time.expand(frames.shape[0], -1), condition)
+            displacement += (endpoint - displacement)/(3-i)
+        next_frame = 3*((frames[:, -1] + displacement/4)/3).tanh()
+        frames = torch.cat((frames[:, 1:], next_frame[:, None]), 1)
+
+    observation = latents[:, 18].reshape(1024, 2, 8).flatten(end_dim=1).double()
+    def score(draws):
+        draws = draws.reshape(1024, 16, 2, 8).transpose(1, 2).reshape(2048, 16, 8).double()
+        distance = torch.linalg.vector_norm(draws - observation[:, None], dim=-1).mean()
+        penalty = torch.cdist(draws, draws).mean()/2
+        return (distance - penalty).item()
+    skill = 1 - score(next_frame)/score(refs)
+    recorded = saved[\"competence\"][\"skill\"]
+    assert math.isclose(skill, recorded, abs_tol=2e-6), (skill, recorded)
+    print(f\"Independent holdout replay: seed 2 skill {skill:+.8%}; recorded {recorded:+.8%}\")
+PY" in /home/paprika/jepresearch
+ succeeded in 2943ms:
+Independent holdout replay: seed 2 skill -12.79977743%; recorded -12.79979314%
+
+codex
+Attempt 1 failed on all four seeds. Skill ranged from −19.61% to −12.80%, and all four probes passed. Attempt 2 is underway with the same predictor and 30,000 joint updates.
+codex
+At 30,000 updates, seed 2’s probe RMSE improved to 0.00159, while its h15 skill fell to −14.18%. The longer schedule has missed the all-seed gate. I’ll finish its remaining seeds before starting the shared per-ball predictor.
+codex
+Seeds 2 and 3 both passed the probe at 30,000 updates, with h15 skill of −14.18% and −13.61%. Seed 4 is running.
+exec
+/usr/bin/zsh -lc "rg -n '"'^##|''^'"\\*\\*|40,000|distance.*ratio' docs/codex/gate15.md docs/codex/gate16.md docs/codex/gate17.md docs/codex/gate13a.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+docs/codex/gate13a.md:3:## Hypothesis and stop rule
+docs/codex/gate13a.md:11:## Measurement protocol
+docs/codex/gate13a.md:13:Reuse Brief 12's 1,024 held-out paths and 16 rollout members per path, initialized with two real encoder frames. Draw the 64-frame simulator paths and start offsets in [0, 38) from NumPy seed `seed + 3000`. Use the same Gaussian noise stream (Torch seed `seed + 5000`) for K=3 and K=64 within a seed. Feed predictions back in latent space for 24 steps. At h8, h16, and h24, measure the full 16-dimensional latent's Euclidean distance to its nearest neighbor in a fixed bank of 40,000 real encoder latents (1,000 independent 40-frame paths, NumPy seed `seed + 15000`). As in `src/manifold.py`, average the k=1 distances. Use the real frame at the matching horizon from each held-out path for the reference mean. The rollout and matched real queries share the bank.
+docs/codex/gate13a.md:17:## Baseline probe gates
+docs/codex/gate13a.md:26:## Rollout results
+docs/codex/gate13a.md:45:**Off-support drift transfers under the stated rule.** At K=3 and h24, seed 2 reached 3.092× its real reference and seed 3 reached 3.312×. Both exceed 2×. At K=64 the corresponding descriptive ratios were 9.767× and 11.917×.
+docs/codex/gate13a.md:49:## Prior art
+docs/codex/gate13a.md:53:**Xu et al., Tyche**, arXiv:2605.06916v2. Tyche pretrains a destination-conditioned average-velocity field with a Jacobian-vector-product target. Its calibration stage also fine-tunes on final generated samples, using terminal empirical CRPS summed over weather components (Eq. 14). Each forecast transition uses one network evaluation. The curriculum increases the number of forecast transitions from one to two, feeding each member's first prediction back as the second context. Tyche's K in Eq. 14 is ensemble size, fixed at two during training. The proposed K randomizes solver depth within an observed-context transition. The proposed interior lower-tail penalty adds targeted supervision beyond Tyche's CRPS objective. [Tyche §§4.3 and 5.1 and Appendices B.2 and C.3](https://arxiv.org/html/2605.06916v2)
+docs/codex/gate13a.md:55:**De Bortoli et al., Distributional Diffusion Models with Scoring Rules**, arXiv:2502.02483v3, ICML 2025, PMLR 267, pp. 12632–12676. Their energy diffusion loss scores stochastic denoiser draws from the clean-target posterior given a noised version of that same target at a randomly sampled diffusion time. The model takes an additional Gaussian draw to produce each posterior sample. Algorithm 1 applies the score to those direct denoiser outputs. Algorithm 2 composes reverse transitions at inference. Even in the observation-conditioned robotics experiments, the scored object is a denoised action chunk at a sampled noise level. The proposal instead scores the full K-step noise-to-next-state sampler output from a clean history and adds an interior lower-tail term. Sampling a diffusion time in their training loss serves a different purpose from sampling the number of solver updates in the proposed fine-tune. [DDM §3, Algorithms 1–2, and Appendix I.3](https://arxiv.org/html/2502.02483v3) · [ICML proceedings](https://proceedings.mlr.press/v267/de-bortoli25b.html)
+docs/codex/gate16.md:3:## Protocol
+docs/codex/gate16.md:11:## Findings
+docs/codex/gate16.md:13:**At h15, latent energy skill was negative for every V0 and V1 seed at both sampler budgets.** At K=3, mean skill was −6.4% for V0 and −13.6% for V1. At K=64 it was −45.7% and −25.8%, respectively. Task B gives the fine-tuned controls and the horizon-by-horizon results.
+docs/codex/gate16.md:17:**The one-step defect criterion was met in 64 of 64 teacher-forced comparisons.** Normal displacement fractions were 1.87–3.48× the reference for V0 and 5.51–10.81× for V1. The self-fed fraction increased at every measured step for all 16 seed and sampler combinations and reached 69.9–73.0% at step 24. The preregistered feedback criterion required near-reference teacher-forced fractions, and 0 of 64 comparisons met that condition. The additional growth under self-feeding shows worsening alignment with the true tangent as rollout proceeds. The diagnostic cannot quantify how much of this growth comes from off-manifold motion versus the changing tangent along a different physical trajectory.
+docs/codex/gate16.md:19:**At h24, all decoded model CRPS values exceeded their matched climatology.** The exact-position reference was 0.1604–0.1635 for climatology and 0.1175–0.1225 for the perfect model. Across all four seeds and both sampler budgets, Brief 15's decoded model CRPS spans 0.1667–0.1900 for V0 and 0.1914–0.2390 for V1. The clean-reference encode/decode check changed CRPS by at most 0.00030 across horizons. Grid inversion can still distort generated latents outside encoder support.
+docs/codex/gate16.md:21:## Task B — Latent forecast skill at h15
+docs/codex/gate16.md:74:## Task C — Fraction of squared displacement normal to the true tangent
+docs/codex/gate16.md:108:## Task A — Position CRPS
+docs/codex/gate16.md:168:## Verification and reproduction
+docs/codex/gate17.md:3:## Preregistered result at h15, K=3
+docs/codex/gate17.md:5:**F1 failed both preregistered thresholds on all four seeds.** Switching increased the drift ratio by 15.2–49.1% and lowered latent climatology skill by 34.9–50.3 percentage points.
+docs/codex/gate17.md:14:## Protocol recorded before training
+docs/codex/gate17.md:22:**Preregistered decision.** At h15 and K=3, F1 must have at most half of F0's drift ratio and latent climatology skill at least as high as F0's on every seed. Compare full-precision results.
+docs/codex/gate17.md:24:## Probe gates and execution
+docs/codex/gate17.md:42:## Probe-free latent forecasts
+docs/codex/gate17.md:78:## Tangent and normal displacement
+docs/codex/gate17.md:101:## Verification and reproduction
+docs/codex/gate15.md:3:## Preregistration
+docs/codex/gate15.md:12:## Measurement
+docs/codex/gate15.md:14:Use 1,024 held-out 64-frame simulator paths and 16 members per path, initialized with two real encoder frames. Draw paths and offsets in [0, 38) using NumPy seed `seed + 3000`. Use the same Gaussian noise stream (Torch seed `seed + 5000`) across K=3 and K=64 and across variants within a seed. Each encoder has its own 40,000-latent bank from the same 1,000 simulator paths, sampled with NumPy seed `seed + 15000`. The denominator at each horizon is the mean 1-NN distance from matching real frames to that bank. Measure h8, h16, and h24.
+docs/codex/gate15.md:18:## Probe gates
+docs/codex/gate15.md:31:## Rollout results
+docs/codex/gate15.md:97:## Preregistered results
+docs/codex/gate15.md:99:**H1 met.** Every V1 seed exceeded 2× its matched real-latent 1-NN distance at h24 and K=3. Off-support drift persists with the trained clamp in this simulator.
+docs/codex/gate15.md:101:**H2 ordering.** At h24, V1 K=64 drift was at most V1 K=3 drift on 2 of the 4 evaluable seeds. The all-seed criterion for attributing the earlier ordering to the missing clamp was unmet.
+docs/codex/gate15.md:110:## Paired h24 position CRPS
+docs/codex/gate15.md:125:## Verification and runtime
+
