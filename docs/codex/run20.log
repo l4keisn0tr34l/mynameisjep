@@ -1,0 +1,1575 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a24d39-3b16-7443-8ac1-0272b22780e2
+--------
+user
+Follow docs/codex/BRIEF20.md in the current directory exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `docs/codex/BRIEF20.md` and the workspace instructions before starting.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF20.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Brief 20 (HIGH effort): representation-transfer SMOKE TEST of the official LeWM PushT checkpoint on the local Diffusion Policy replay. Read docs/codex/lewm_plan.md (sections 1, 2, 4A, 5, 6) and docs/08_lewm_repo_notes.md.
+Assets already on disk (do not re-download): checkpoint ~/ext_repos/lewm_pusht_ckpt/{weights.pt (72,290,721 B, loads with torch.load(weights_only=True): 303 tensors, 18.04M params), config.json}; LeWM source (read-only, commit b698c70) ~/ext_repos/LeWorldModel (jepa.py, module.py); local data data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr (206 episodes, 25,650 frames, 96x96 RGB float32 0-255, state (x,y agent; x,y,theta block), absolute actions). No zarr package: reuse your earlier Blosc-chunk decoder.
+Disk is tight (~6.9 GB free): install ONLY minimal deps into venv_gpu (transformers/einops if needed; avoid installing the full stable-worldmodel unless strictly needed and it fits); STOP and report if free disk would drop below 2 GB. Keep all new files in the repo only if small; caches under ~/ext_repos/lewm_cache.
+PRE-REGISTERED (written before running; do not alter after seeing results):
+ Step 1 (implementation): rebuild LeWM from config.json using the cloned source + HF ViT-tiny (patch 14, image 224, width 192, 12 layers, 3 heads, no mask token) and STRICT-load weights.pt (every key matched; report any key mismatch and the substitution you made). Embeddings must be finite; encoder+projector in eval mode (BatchNorm running stats frozen). If strict load cannot be achieved, report why and stop (INCONCLUSIVE).
+ Step 2 (representation probe, TRANSFER test: 96x96 images bilinearly upsampled to 224, ImageNet normalization as in the config/train pipeline, note the render/action-convention differences vs LeWM's processed set): encode all 25,650 frames (cache latents as fp16 outside git). Split BY EPISODE with numpy PCG64 seed 2001: 70% fit / 15% val / 15% test. Ridge probe (select alpha on val) from the 192-d latent to agent XY, block XY, and (sin theta, cos theta). Report test RMSE in simulator px (512 coordinates) and wrapped angle RMSE in degrees, plus the trivial mean-predictor RMSE for each target. GATE (from the plan): block XY RMSE <= 10 px, agent XY RMSE <= 10 px, block orientation RMSE <= 10 degrees. Also report the same probe fit on a small MLP (2 hidden layers of 256) as a capacity check; the gate is judged on the better of ridge/MLP.
+ Step 3 (descriptive only): per-frame latent statistics: per-dimension std, effective rank, and nearest-neighbour distance to a random 2,000-frame bank (the manifold.py/gate13a style 1-NN distance) for held-out frames vs frames from a DIFFERENT episode split; this gives the 'real-latent reference' 1-NN distance for later drift measurements on LeWM.
+OUTPUT: docs/codex/gate20.md (written incrementally), code src/codex_gate20.py, small result JSONs under results/. Verdict one of: GATE PASSED / FAILED (with which target) / INCONCLUSIVE (with the specific failure). If FAILED, run ONE stronger-probe control (higher capacity or fitted on more data) and one same-render control (e.g. nearest-neighbour check that the latent separates block poses at all) before concluding, and record both.
+Rules: no CEM, no fine-tuning, no diffusion training; no git; do not edit other files; stop and save before any limit; Codex access may end soon so write everything to the repo as you go.
+
+codex
+This is a frozen-checkpoint transfer test with a pre-registered gate. I’ll use the ponytail and research-to-resolution skills while keeping the brief’s protocol and file limits in place.
+exec
+/usr/bin/zsh -lc 'for p in /home/AGENTS.md /home/paprika/AGENTS.md AGENTS.md docs/AGENTS.md docs/codex/AGENTS.md src/AGENTS.md results/AGENTS.md; do if test -f "$p"; then printf '"'\\n%s\\n' \""'$p" && cat "$p"; fi; done
+cat /home/paprika/.codex/skills/ponytail/SKILL.md /home/paprika/.codex/skills/research-to-resolution/SKILL.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+---
+name: ponytail
+description: >
+  Lazy senior dev mode: the smallest change that fully solves the task, and a
+  reply a busy human understands in one read. Use on any coding task (writing,
+  fixing, refactoring, reviewing, choosing dependencies) and when the user says
+  "ponytail", "be lazy", "simplest solution", "yagni", or complains about
+  over-engineering or bloat. Levels: lite, full (default), ultra.
+argument-hint: "[lite|full|ultra]"
+license: MIT
+---
+
+# Ponytail
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+## Levels
+
+| Level | Behavior |
+|-------|----------|
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
+| **full** | The rules above. Default. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+---
+name: research-to-resolution
+description: Carry a difficult research or engineering objective from problem modeling through competing hypotheses, reproducible experiments, implementation, and independent acceptance. Use for sustained investigations, uncertain architecture decisions, and resuming a recorded research project.
+---
+
+# Research to resolution
+
+The coordinator owns the deliverable. Work in the user's project. Keep the package read-only during research. In the commands below, SKILL denotes this skill directory. Use Python 3. Read [the ledger guide](references/ledger.md) for contract, record and evidence formats and [the orchestration guide](references/orchestration.md) for executable admission, budget and commitment gates.
+
+1. **Start or resume.** Look for `.research/state.sqlite3`. On resume run `ledger.py resume` and `flow.py status` using the installed scripts with `--project PATH` before the command. Check saved evidence against current code, data and environment. Reconcile interrupted workers and their outputs before retrying. On a new job preserve the request verbatim, enumerate mandatory requirements with independent acceptance methods, classify inferred requirements, and state constraints and exclusions. Initialize the ledger and configure the flow before exploration. Preserve the sealed contract. A material change requires the user's authorization and a linked successor contract with the original and change authorization retained.
+2. **Model the problem.** Record the mechanism, state, information, symmetries, constraints, unknowns, ideal behavior, final scale and failures of existing approaches. Derive requirements before naming architectures. Preserve a falsifiable model. Predefine evaluation independent of implementation. See [discovery methods](references/discovery.md).
+3. **Select depth and budget.** Standard uses a bounded comparison and a direct acceptance check. Deep uses independent alternatives, counterexamples and discriminating experiments over multiple productive cycles. Frontier adds cross-domain transfer, forward/backward dependency analysis, scoped prior art, synthesis and sustained falsification. Select by uncertainty and cost of error. Inspect available compute and storage and honor explicit limits. Use [adaptive allocation](references/allocation.md) before dispatch and on phase changes.
+4. **Run a discovery cycle.** Read verified foundations and the exact next action. Choose the uncertainty most likely to change an important decision. Admit only a requirement-linked branch with a cheap discriminating test and a stop rule. Create its dynamic brief, critique it, and reserve budget. Where useful, delegate genuinely independent briefs using installed `rtr_*` roles. For consequential choices, run a [perspective-based independent wave](references/independent-discovery.md). Send only the start packet to each fresh investigator and freeze proposals before exchange. If the current interface lacks a role selector, supply its [role file](custom-agents/) in the brief. When delegation is unavailable, execute the same packet sequentially, record that fact, and use a fresh external check for verification. Exchange findings after separate proposals are frozen. Register results, including failures, then settle usage. Record validated outputs, invalidate unsupported dependencies and update the frontier before the next cycle.
+5. **Commit and implement.** Use the flow gate before expensive implementation. Use [mechanism profiles and verified comparisons](references/mechanisms.md) for the strongest alternative. Record uncertainty, lineage and exceptions explicitly. Test vulnerable assumptions and document target-scale feasibility. If evidence is insufficient, run a bounded prototype. On commitment follow [engineering and acceptance](references/engineering.md) and build the complete system through its real entry point. Record every defect when discovered, including those that surface during another fix. Reopen a decision only with material evidence.
+6. **Verify and stop honestly.** Independently exercise the original acceptance procedures. Resolve defects and replay regression checks. Run ledger validation, review the evidence and the flow status, record the exact next action and finish with success, partial, blocked or inconclusive. Use the report to communicate findings, evidence, outstanding obstacles and highest-value next direction. Continue recoverable work within budget. A saved project can resume in another session. Active execution requires a running Codex session.
+
+Use only available, authorized tools, targets, resources and procedures. Every derived brief inherits the session's safety and permission boundaries. Do not delegate disallowed activity. For invocation examples and installation checks see [the guide](references/invoke.md).
+
+exec
+/usr/bin/zsh -lc "rg -n '"'^#'"' docs/codex/lewm_plan.md && cat docs/08_lewm_repo_notes.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg -n 'Blosc|blosc|gate13a|effective_rank' src docs/codex -g '*.py' -g '*.md'" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'cat /home/paprika/ext_repos/lewm_pusht_ckpt/config.json /home/paprika/ext_repos/LeWorldModel/jepa.py /home/paprika/ext_repos/LeWorldModel/module.py' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc 'df -B1 . /home/paprika/ext_repos /tmp && ls -ld venv_gpu /home/paprika/ext_repos/lewm_cache results && nvidia-smi' in /home/paprika/jepresearch
+ succeeded in 0ms:
+1:# LeWorldModel on PushT
+5:## 1. Upstream model, data and benchmarks
+9:### Architecture
+20:### Released assets
+31:### Loading, training and running the official baseline
+38:### Planning protocol and reported horizons
+51:## 2. Local Diffusion Policy replay
+70:## 3. Feasibility and compute choices
+87:## 4. Decomposition protocol
+91:### A. Representation and observation limits
+96:### B. Deterministic prediction and autoregressive compounding
+102:### C. Distribution learning and numerical sampling
+120:## 5. First experiment — frozen-checkpoint competence gate
+138:## 6. Exact download request
+# LeWorldModel repo (cloned shallowly, read-only, outside the project: ~/ext_repos/LeWorldModel; commit b698c70, 2026-05-09; MIT-style LICENSE file present)
+Official (first author Lucas Maes = github wagmi97; paper arXiv 2603.19312). Small codebase: jepa.py (153 lines), module.py (285), train.py (183), eval.py (171), Hydra configs under config/{train,eval}.
+Built on stable-worldmodel (env mgmt, planning, eval) and stable-pretraining. Install: `uv pip install stable-worldmodel[train,env]` (py3.10) -- NOT installed here; check disk before installing (not done).
+Architecture (jepa.py, verified by reading): HF ViT encoder, CLS token -> projector -> embedding per frame; action encoder; predictor over a HISTORY of embeddings + action embeddings (history_size=3 in rollout), autoregressive rollout: predict next embedding from last 3 (emb, act); planning cost = MSE between last predicted embedding and goal embedding; CEM-style planning in eval.py. Regularizer (SIGReg) lives in train.py/module.py (not yet read).
+Checkpoints: HF model repos quentinll/lewm-{pusht,cube,tworooms,reacher} (weights.pt + config.json); baseline suite (PLDM, LeJEPA, IVL, IQL, GCBC, DINO-WM) on Google Drive. Datasets: HDF5, HF dataset repos in collection huggingface.co/collections/quentinll/lewm (PushT processed set ~13.1 GB compressed, per user).
+Consequence for us: a competent baseline exists. The relevant experiment is NOT to retrain LeWM but to take its frozen pretrained encoder/predictor, and add/compare a diffusion-sampled predictor on the SAME frozen embeddings (separating representation / dynamics / sampling failures) -- plan details from Brief 19a (docs/codex/lewm_plan.md).
+
+ exited 2 in 0ms:
+Filesystem        1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 102107291648 89673723904 7199498240  93% /
+/dev/nvme0n1p6 102107291648 89673723904 7199498240  93% /
+/dev/nvme0n1p6 102107291648 89673723904 7199498240  93% /
+ls: cannot access '/home/paprika/ext_repos/lewm_cache': No such file or directory
+drwxrwxr-x 4 paprika paprika 12288 Dec  7 01:39 results
+drwxrwxr-x 6 paprika paprika  4096 Dec  6 22:25 venv_gpu
+
+ succeeded in 0ms:
+{
+    "_target_": "stable_worldmodel.wm.lewm.LeWM",
+    "encoder": {
+        "_target_": "stable_pretraining.backbone.utils.vit_hf",
+        "size": "tiny",
+        "patch_size": 14,
+        "image_size": 224,
+        "pretrained": false,
+        "use_mask_token": false
+    },
+    "predictor": {
+        "_target_": "stable_worldmodel.wm.lewm.module.Predictor",
+        "num_frames": 3,
+        "input_dim": 192,
+        "hidden_dim": 192,
+        "output_dim": 192,
+        "depth": 6,
+        "heads": 16,
+        "mlp_dim": 2048,
+        "dim_head": 64,
+        "dropout": 0.1,
+        "emb_dropout": 0.0
+    },
+    "action_encoder": {
+        "_target_": "stable_worldmodel.wm.lewm.module.Embedder",
+        "input_dim": 10,
+        "emb_dim": 192
+    },
+    "projector": {
+        "_target_": "stable_worldmodel.wm.lewm.module.MLP",
+        "input_dim": 192,
+        "output_dim": 192,
+        "hidden_dim": 2048,
+        "norm_fn": {
+            "_target_": "torch.nn.BatchNorm1d",
+            "_partial_": true
+        }
+    },
+    "pred_proj": {
+        "_target_": "stable_worldmodel.wm.lewm.module.MLP",
+        "input_dim": 192,
+        "output_dim": 192,
+        "hidden_dim": 2048,
+        "norm_fn": {
+            "_target_": "torch.nn.BatchNorm1d",
+            "_partial_": true
+        }
+    }
+}
+"""JEPA Implementation"""
+
+import torch
+import torch.nn.functional as F
+from einops import rearrange
+from torch import nn
+
+def detach_clone(v):
+    return v.detach().clone() if torch.is_tensor(v) else v
+
+class JEPA(nn.Module):
+
+    def __init__(
+        self,
+        encoder,
+        predictor,
+        action_encoder,
+        projector=None,
+        pred_proj=None,
+    ):
+        super().__init__()
+
+        self.encoder = encoder
+        self.predictor = predictor
+        self.action_encoder = action_encoder
+        self.projector = projector or nn.Identity()
+        self.pred_proj = pred_proj or nn.Identity()
+
+    def encode(self, info):
+        """Encode observations and actions into embeddings.
+        info: dict with pixels and action keys
+        """
+
+        pixels = info['pixels'].float()
+        b = pixels.size(0)
+        pixels = rearrange(pixels, "b t ... -> (b t) ...") # flatten for encoding
+        output = self.encoder(pixels, interpolate_pos_encoding=True)
+        pixels_emb = output.last_hidden_state[:, 0]  # cls token
+        emb = self.projector(pixels_emb)
+        info["emb"] = rearrange(emb, "(b t) d -> b t d", b=b)
+
+        if "action" in info:
+            info["act_emb"] = self.action_encoder(info["action"])
+
+        return info
+
+    def predict(self, emb, act_emb):
+        """Predict next state embedding
+        emb: (B, T, D)
+        act_emb: (B, T, A_emb)
+        """
+        preds = self.predictor(emb, act_emb)
+        preds = self.pred_proj(rearrange(preds, "b t d -> (b t) d"))
+        preds = rearrange(preds, "(b t) d -> b t d", b=emb.size(0))
+        return preds
+
+    ####################
+    ## Inference only ##
+    ####################
+
+    def rollout(self, info, action_sequence, history_size: int = 3):
+        """Rollout the model given an initial info dict and action sequence.
+        pixels: (B, S, T, C, H, W)
+        action_sequence: (B, S, T, action_dim)
+         - S is the number of action plan samples
+         - T is the time horizon
+        """
+
+        assert "pixels" in info, "pixels not in info_dict"
+        H = info["pixels"].size(2)
+        B, S, T = action_sequence.shape[:3]
+        act_0, act_future = torch.split(action_sequence, [H, T - H], dim=2)
+        info["action"] = act_0
+        n_steps = T - H
+
+        # copy and encode initial info dict
+        _init = {k: v[:, 0] for k, v in info.items() if torch.is_tensor(v)}
+        _init = self.encode(_init)
+        emb = info["emb"] = _init["emb"].unsqueeze(1).expand(B, S, -1, -1)
+        _init = {k: detach_clone(v) for k, v in _init.items()}
+
+        # flatten batch and sample dimensions for rollout
+        emb = rearrange(emb, "b s ... -> (b s) ...").clone()
+        act = rearrange(act_0, "b s ... -> (b s) ...")
+        act_future = rearrange(act_future, "b s ... -> (b s) ...")
+
+        # rollout predictor autoregressively for n_steps
+        HS = history_size
+        for t in range(n_steps):
+            act_emb = self.action_encoder(act)
+            emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+            act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+            pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+            emb = torch.cat([emb, pred_emb], dim=1)  # (BS, T+1, D)
+
+            next_act = act_future[:, t : t + 1, :]  # (BS, 1, action_dim)
+            act = torch.cat([act, next_act], dim=1)  # (BS, T+1, action_dim)
+
+        # predict the last state
+        act_emb = self.action_encoder(act)  # (BS, T, A_emb)
+        emb_trunc = emb[:, -HS:]  # (BS, HS, D)
+        act_trunc = act_emb[:, -HS:]  # (BS, HS, A_emb)
+        pred_emb = self.predict(emb_trunc, act_trunc)[:, -1:]  # (BS, 1, D)
+        emb = torch.cat([emb, pred_emb], dim=1)
+
+        # unflatten batch and sample dimensions
+        pred_rollout = rearrange(emb, "(b s) ... -> b s ...", b=B, s=S)
+        info["predicted_emb"] = pred_rollout
+
+        return info
+
+    def criterion(self, info_dict: dict):
+        """Compute the cost between predicted embeddings and goal embeddings."""
+        pred_emb = info_dict["predicted_emb"]  # (B,S, T-1, dim)
+        goal_emb = info_dict["goal_emb"]  # (B, S, T, dim)
+
+        goal_emb = goal_emb[..., -1:, :].expand_as(pred_emb)
+
+        # return last-step cost per action candidate
+        cost = F.mse_loss(
+            pred_emb[..., -1:, :],
+            goal_emb[..., -1:, :].detach(),
+            reduction="none",
+        ).sum(dim=tuple(range(2, pred_emb.ndim)))  # (B, S)
+
+        return cost
+
+    def get_cost(self, info_dict: dict, action_candidates: torch.Tensor):
+        """ Compute the cost of action candidates given an info dict with goal and initial state."""
+
+        assert "goal" in info_dict, "goal not in info_dict"
+
+        device = next(self.parameters()).device
+        for k in list(info_dict.keys()):
+            if torch.is_tensor(info_dict[k]):
+                info_dict[k] = info_dict[k].to(device)
+
+        goal = {k: v[:, 0] for k, v in info_dict.items() if torch.is_tensor(v)}
+        goal["pixels"] = goal["goal"]
+
+        for k in info_dict:
+            if k.startswith("goal_"):
+                goal[k[len("goal_") :]] = goal.pop(k)
+
+        goal.pop("action")
+        goal = self.encode(goal)
+
+        info_dict["goal_emb"] = goal["emb"]
+        info_dict = self.rollout(info_dict, action_candidates)
+
+        cost = self.criterion(info_dict)
+        
+        return cost
+import torch
+from torch import nn
+import torch.nn.functional as F
+from einops import rearrange
+
+def modulate(x, shift, scale):
+    """AdaLN-zero modulation"""
+    return x * (1 + scale) + shift
+
+class SIGReg(torch.nn.Module):
+    """Sketch Isotropic Gaussian Regularizer (single-GPU!)"""
+
+    def __init__(self, knots=17, num_proj=1024):
+        super().__init__()
+        self.num_proj = num_proj
+        t = torch.linspace(0, 3, knots, dtype=torch.float32)
+        dt = 3 / (knots - 1)
+        weights = torch.full((knots,), 2 * dt, dtype=torch.float32)
+        weights[[0, -1]] = dt
+        window = torch.exp(-t.square() / 2.0)
+        self.register_buffer("t", t)
+        self.register_buffer("phi", window)
+        self.register_buffer("weights", weights * window)
+
+    def forward(self, proj):
+        """
+        proj: (T, B, D)
+        """
+        # sample random projections
+        A = torch.randn(proj.size(-1), self.num_proj, device=proj.device)
+        A = A.div_(A.norm(p=2, dim=0))
+        # compute the epps-pulley statistic
+        x_t = (proj @ A).unsqueeze(-1) * self.t
+        err = (x_t.cos().mean(-3) - self.phi).square() + x_t.sin().mean(-3).square()
+        statistic = (err @ self.weights) * proj.size(-2)
+        return statistic.mean() # average over projections and time
+    
+class FeedForward(nn.Module):
+    """FeedForward network used in Transformers"""
+
+    def __init__(self, dim, hidden_dim, dropout=0.0):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.LayerNorm(dim),
+            nn.Linear(dim, hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, dim),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+
+class Attention(nn.Module):
+    """Scaled dot-product attention with causal masking"""
+
+    def __init__(self, dim, heads=8, dim_head=64, dropout=0.0):
+        super().__init__()
+        inner_dim = dim_head * heads
+        project_out = not (heads == 1 and dim_head == dim)
+        self.heads = heads
+        self.scale = dim_head**-0.5
+        self.dropout = dropout
+        self.norm = nn.LayerNorm(dim)
+        self.attend = nn.Softmax(dim=-1)
+        self.to_qkv = nn.Linear(dim, inner_dim * 3, bias=False)
+        self.to_out = (
+            nn.Sequential(nn.Linear(inner_dim, dim), nn.Dropout(dropout))
+            if project_out
+            else nn.Identity()
+        )
+
+    def forward(self, x, causal=True):
+        """
+        x : (B, T, D)
+        """
+        x = self.norm(x)
+        drop = self.dropout if self.training else 0.0
+        qkv = self.to_qkv(x).chunk(3, dim=-1)  # q, k, v: (B, heads, T, dim_head)
+        q, k, v = (rearrange(t, "b t (h d) -> b h t d", h=self.heads) for t in qkv)
+        out = F.scaled_dot_product_attention(q, k, v, dropout_p=drop, is_causal=causal)
+        out = rearrange(out, "b h t d -> b t (h d)")
+        return self.to_out(out)
+
+
+class ConditionalBlock(nn.Module):
+    """Transformer block with AdaLN-zero conditioning"""
+
+    def __init__(self, dim, heads, dim_head, mlp_dim, dropout=0.0):
+        super().__init__()
+
+        self.attn = Attention(dim, heads=heads, dim_head=dim_head, dropout=dropout)
+        self.mlp = FeedForward(dim, mlp_dim, dropout=dropout)
+        self.norm1 = nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+        self.norm2 = nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+        self.adaLN_modulation = nn.Sequential(
+            nn.SiLU(), nn.Linear(dim, 6 * dim, bias=True)
+        )
+
+        nn.init.constant_(self.adaLN_modulation[-1].weight, 0)
+        nn.init.constant_(self.adaLN_modulation[-1].bias, 0)
+
+    def forward(self, x, c):
+        shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (
+            self.adaLN_modulation(c).chunk(6, dim=-1)
+        )
+        x = x + gate_msa * self.attn(modulate(self.norm1(x), shift_msa, scale_msa))
+        x = x + gate_mlp * self.mlp(modulate(self.norm2(x), shift_mlp, scale_mlp))
+        return x
+
+
+class Block(nn.Module):
+    """Standard Transformer block"""
+
+    def __init__(self, dim, heads, dim_head, mlp_dim, dropout=0.0):
+        super().__init__()
+
+        self.attn = Attention(dim, heads=heads, dim_head=dim_head, dropout=dropout)
+        self.mlp = FeedForward(dim, mlp_dim, dropout=dropout)
+        self.norm1 = nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+        self.norm2 = nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+
+    def forward(self, x):
+        x = x + self.attn(self.norm1(x))
+        x = x + self.mlp(self.norm2(x))
+        return x
+
+
+class Transformer(nn.Module):
+    """Standard Transformer with support for AdaLN-zero blocks"""
+
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        output_dim,
+        depth,
+        heads,
+        dim_head,
+        mlp_dim,
+        dropout=0.0,
+        block_class=Block,
+    ):
+        super().__init__()
+        self.norm = nn.LayerNorm(hidden_dim)
+        self.layers = nn.ModuleList([])
+
+        self.input_proj = (
+            nn.Linear(input_dim, hidden_dim)
+            if input_dim != hidden_dim
+            else nn.Identity()
+        )
+
+        self.cond_proj = (
+            nn.Linear(input_dim, hidden_dim)
+            if input_dim != hidden_dim
+            else nn.Identity()
+        )
+
+        self.output_proj = (
+            nn.Linear(hidden_dim, output_dim)
+            if hidden_dim != output_dim
+            else nn.Identity()
+        )
+
+        for _ in range(depth):
+            self.layers.append(
+                block_class(hidden_dim, heads, dim_head, mlp_dim, dropout)
+            )
+
+    def forward(self, x, c=None):
+
+        if hasattr(self, "input_proj"):
+            x = self.input_proj(x)
+
+        if c is not None and hasattr(self, "cond_proj"):
+            c = self.cond_proj(c)
+
+        for block in self.layers:
+            x = block(x) if isinstance(block, Block) else block(x, c)
+        x = self.norm(x)
+
+        if hasattr(self, "output_proj"):
+            x = self.output_proj(x)
+        return x
+
+class Embedder(nn.Module):
+    def __init__(
+        self,
+        input_dim=10,
+        smoothed_dim=10,
+        emb_dim=10,
+        mlp_scale=4,
+    ):
+        super().__init__()
+        self.patch_embed = nn.Conv1d(input_dim, smoothed_dim, kernel_size=1, stride=1)
+        self.embed = nn.Sequential(
+            nn.Linear(smoothed_dim, mlp_scale * emb_dim),
+            nn.SiLU(),
+            nn.Linear(mlp_scale * emb_dim, emb_dim),
+        )
+
+    def forward(self, x):
+        """
+        x: (B, T, D)
+        """
+        x = x.float()
+        x = x.permute(0, 2, 1)
+        x = self.patch_embed(x)
+        x = x.permute(0, 2, 1)
+        x = self.embed(x)
+        return x
+
+
+class MLP(nn.Module):
+    """Simple MLP with optional normalization and activation"""
+
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        output_dim=None,
+        norm_fn=nn.LayerNorm,
+        act_fn=nn.GELU,
+    ):
+        super().__init__()
+        norm_fn = norm_fn(hidden_dim) if norm_fn is not None else nn.Identity()
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            norm_fn,
+            act_fn(),
+            nn.Linear(hidden_dim, output_dim or input_dim),
+        )
+
+    def forward(self, x):
+        """
+        x: (B*T, D)
+        """
+        return self.net(x)
+
+
+class ARPredictor(nn.Module):
+    """Autoregressive predictor for next-step embedding prediction."""
+
+    def __init__(
+        self,
+        *,
+        num_frames,
+        depth,
+        heads,
+        mlp_dim,
+        input_dim,
+        hidden_dim,
+        output_dim=None,
+        dim_head=64,
+        dropout=0.0,
+        emb_dropout=0.0,
+    ):
+        super().__init__()
+        self.pos_embedding = nn.Parameter(torch.randn(1, num_frames, input_dim))
+        self.dropout = nn.Dropout(emb_dropout)
+        self.transformer = Transformer(
+            input_dim,
+            hidden_dim,
+            output_dim or input_dim,
+            depth,
+            heads,
+            dim_head,
+            mlp_dim,
+            dropout,
+            block_class=ConditionalBlock,
+        )
+
+    def forward(self, x, c):
+        """
+        x: (B, T, d)
+        c: (B, T, act_dim)
+        """
+        T = x.size(1)
+        x = x + self.pos_embedding[:, :T]
+        x = self.dropout(x)
+        x = self.transformer(x, c)
+        return x
+
+ succeeded in 0ms:
+docs/codex/BRIEF15.md:1:# Brief 15 (HIGH effort; CUDA via venv_gpu ok): JEDI-FAITHFUL learned-latent baseline. Read docs/codex/gate13a.md, gate14.md, docs/05_report.md (caveat sections). Reuse src/codex_gate12.py.
+docs/codex/BRIEF13a.md:5:Then (prior art, no code): open Tyche (arXiv 2605.06916) and De Bortoli et al. 2025 'Distributional Diffusion Models with Scoring Rules' (verify existence/ids); state exactly how each differs from: 'fine-tune a flow x-pred sampler with an energy score computed on the K-step sampler output of ONE-STEP teacher-forced contexts, K random in {2,3,4,8}, plus an interior lower-tail penalty'. Write docs/codex/gate13a.md incrementally. No git; do not edit other files.
+docs/codex/BRIEF20.md:2:Assets already on disk (do not re-download): checkpoint ~/ext_repos/lewm_pusht_ckpt/{weights.pt (72,290,721 B, loads with torch.load(weights_only=True): 303 tensors, 18.04M params), config.json}; LeWM source (read-only, commit b698c70) ~/ext_repos/LeWorldModel (jepa.py, module.py); local data data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr (206 episodes, 25,650 frames, 96x96 RGB float32 0-255, state (x,y agent; x,y,theta block), absolute actions). No zarr package: reuse your earlier Blosc-chunk decoder.
+docs/codex/BRIEF20.md:7: Step 3 (descriptive only): per-frame latent statistics: per-dimension std, effective rank, and nearest-neighbour distance to a random 2,000-frame bank (the manifold.py/gate13a style 1-NN distance) for held-out frames vs frames from a DIFFERENT episode split; this gives the 'real-latent reference' 1-NN distance for later drift measurements on LeWM.
+docs/codex/BRIEF16.md:1:# Brief 16 (MEDIUM effort; INFERENCE ONLY on existing ckpt/: V0 seeds 2-5, V1 seeds 2-5 (gate15-*), FL/ES from 13b). DECODER-FREE metrics are primary. Reuse src/codex_gate15.py / codex_gate13a.py helpers. Read docs/01_testbed_notes.md (fidelity audit) and docs/05_report.md.
+docs/codex/gate16.md:172:Run from the repository root with `ARM` set to `v0` or `v1` for seeds 2–5, or `fl` or `es` for seeds 2–3. The script emits JSON lines for both sampler budgets. This checkout lacks `src/codex_gate13a.py`. The implementation reuses the frozen-encoder and grid helpers in `src/codex_gate13b.py` along with the Brief 14 decoder and Brief 15 checkpoint and sampler helpers.
+docs/codex/BRIEF13b.md:1:# Brief 13b (HIGH effort; CUDA via venv_gpu ok): prior-free fix on LEARNED latents. Reuse src/codex_gate12.py + the seed 2/3 baselines in ckpt/ (do not retrain baselines). Read docs/codex/gate13a.md and docs/05_report.md (SCORE, Brief 13a).
+docs/codex/BRIEF14.md:1:# Brief 14 (MEDIUM effort, INFERENCE ONLY, no training): is the learned-latent K=64 drift an artifact of the missing JEDI clamp? Reuse ckpt/ baselines (seeds 2 and 3) and 13b FL checkpoints; reuse src/codex_gate13a/13b helpers and the same 1024 paths x 16 members, h8/16/24, K=3 and K=64.
+docs/codex/lewm_plan.md:53:**Measured locally.** Read `data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr` with `venv/bin/python -I -B`. The virtualenv has NumPy and lacks `zarr`, so a read-only Python script parsed the Zarr v2 `.zarray` metadata and decoded every stored chunk with system `libblosc.so.1` into one bounded buffer per chunk. It checked decoded byte lengths, finite values, increasing episode ends and agreement between every array's first axis and the final episode end. The files total 31,010,783 bytes (31.0 MB, 29.6 MiB). Everything below refers to the actual unpacked replay.
+
+exec
+/usr/bin/zsh -lc "sed -n '1,69p;87,95p;120,240p' docs/codex/lewm_plan.md && rg --files -g '*manifold*' -g '*pusht*' -g '*gate20*' -g '*blosc*'" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "nvidia-smi && venv_gpu/bin/python -I -B -c 'import importlib.util as u; import torch; print(torch.__version__,torch.cuda.is_available()); print({m:bool(u.find_spec(m)) for m in (\"numpy\",\"transformers\",\"einops\",\"sklearn\",\"torchvision\",\"stable_worldmodel\",\"safetensors\",\"scipy\")})'" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "ls -la /home/paprika/ext_repos && ls -l /home/paprika/ext_repos/LeWorldModel && rg -n 'IMAGENET|Resize|normalize|frameskip|action' /home/paprika/ext_repos/LeWorldModel/train.py /home/paprika/ext_repos/LeWorldModel/config/train/" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "rg -n --hidden -g '"'!venv*/**'"' -g '"'!.git/**'"' -g '"'!*.ipynb'"' 'blosc_decompress|libblosc|def .*nearest|def .*effective_rank' . /tmp | head -80" in /home/paprika/jepresearch
+ succeeded in 0ms:
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-timesyncd.service-fxoJCg: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-logind.service-ZLaYeg: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-power-profiles-daemon.service-EVs7bG: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-colord.service-4s2nwr: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-resolved.service-8Eh5IA: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-fwupd.service-madbEP: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-ModemManager.service-obaHbq: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-upower.service-OTE073: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-bluetooth.service-C1bm1B: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-switcheroo-control.service-fHllKD: Permission denied (os error 13)
+rg: /tmp/snap-private-tmp: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-systemd-oomd.service-Z8jYCl: Permission denied (os error 13)
+rg: /tmp/systemd-private-be8b06c924ce4d22b6ed696206ec4c91-polkit.service-y3AKPr: Permission denied (os error 13)
+./docs/codex/run20.log:646:docs/codex/lewm_plan.md:53:**Measured locally.** Read `data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr` with `venv/bin/python -I -B`. The virtualenv has NumPy and lacks `zarr`, so a read-only Python script parsed the Zarr v2 `.zarray` metadata and decoded every stored chunk with system `libblosc.so.1` into one bounded buffer per chunk. It checked decoded byte lengths, finite values, increasing episode ends and agreement between every array's first axis and the final episode end. The files total 31,010,783 bytes (31.0 MB, 29.6 MiB). Everything below refers to the actual unpacked replay.
+./docs/codex/run20.log:655:/usr/bin/zsh -lc "rg -n --hidden -g '"'!venv*/**'"' -g '"'!.git/**'"' -g '"'!*.ipynb'"' 'blosc_decompress|libblosc|def .*nearest|def .*effective_rank' . /tmp | head -80" in /home/paprika/jepresearch
+./docs/codex/run16.log:1457:src/codex_gate13b.py:154:def nearest(query, bank):
+./docs/codex/run16.log:1888:def nearest(query, bank):
+./docs/codex/run18.log:1453:src/codex_gate13b.py:154:def nearest(query, bank):
+./docs/codex/run18.log:1607:def nearest(query, bank):
+./docs/codex/lewm_plan.md:53:**Measured locally.** Read `data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr` with `venv/bin/python -I -B`. The virtualenv has NumPy and lacks `zarr`, so a read-only Python script parsed the Zarr v2 `.zarray` metadata and decoded every stored chunk with system `libblosc.so.1` into one bounded buffer per chunk. It checked decoded byte lengths, finite values, increasing episode ends and agreement between every array's first axis and the final episode end. The files total 31,010,783 bytes (31.0 MB, 29.6 MiB). Everything below refers to the actual unpacked replay.
+./docs/codex/run14.log:2473:def nearest(query, bank):
+./docs/codex/run19a.log:1055:	libblosc2.so.2 (libc6,x86-64) => /lib/x86_64-linux-gnu/libblosc2.so.2
+./docs/codex/run19a.log:1056:	libblosc.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libblosc.so.1
+./docs/codex/run19a.log:1170:blosc = ctypes.CDLL(\"libblosc.so.1\")
+./docs/codex/run19a.log:1171:decompress = blosc.blosc_decompress_ctx
+./src/codex_gate13b.py:154:def nearest(query, bank):
+
+ succeeded in 0ms:
+# LeWorldModel on PushT
+
+**Decision for the next stage.** Use the official pretrained PushT LeWorldModel as the deterministic reference on the `swm/PushT-v1` benchmark. Test the frozen checkpoint on matched PushT trajectories before training a latent diffusion predictor. The model files total 72.3 MB. The official replay is 13.14 GB compressed and about 46 GB unpacked. A small, unmodified slice of the official replay can support the first diagnostic on the laptop. Full reproduction and the eventual research runs can use external storage and a larger GPU. [Official project](https://le-wm.github.io/) · [PushT weights](https://huggingface.co/quentinll/lewm-pusht/tree/main) · [PushT dataset](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) · [Unpacked size](https://galilai-group.github.io/stable-envs/tutorials/lewm/)
+
+## 1. Upstream model, data and benchmarks
+
+LeWorldModel is Maes, Le Lidec, Scieur, LeCun and Balestriero, [arXiv:2603.19312](https://arxiv.org/abs/2603.19312). The local `JAM.pdf` cites it as reference [33]. The [official implementation](https://github.com/lucas-maes/le-wm) is MIT-licensed, as are the official model and dataset cards inspected here. The main-branch source examined is commit `8edfeb336732b5f3ce7b8b210d0ba370a09e2cac`. The paper results below refer to v3. [JAM project](https://mengmouxu.github.io/Jam/) · [Code license](https://raw.githubusercontent.com/lucas-maes/le-wm/main/LICENSE) · [Source revision](https://github.com/lucas-maes/le-wm/commit/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac) · [LeWM v3](https://arxiv.org/html/2603.19312)
+
+### Architecture
+
+| Component | PushT checkpoint and code |
+|---|---|
+| Image encoder | Randomly initialized ViT-Tiny, 224×224 RGB, patch size 14, 12 layers, 3 heads, width 192. Take the final CLS token and map it through a 192→2048→192 MLP with BatchNorm and GELU. The projected 192-vector is the latent used for both prediction and goal matching. Use official ImageNet preprocessing and freeze the entire encoder and projector, including BatchNorm running statistics, in experiments below. |
+| Next-latent predictor | Causal transformer with a learned position embedding, three latent observations in its context, six layers, width 192, 16 attention heads of dimension 64, MLP width 2048 and dropout 0.1. The output goes through a separate 192→2048→192 BatchNorm/GELU MLP. In open loop only the newest prediction is fed back and the context slides. |
+| Action conditioning | Each raw action is a two-vector. Five **successive** raw actions form one ordered 10-vector per model step. Standardize the two action channels with upstream statistics before grouping. The action encoder uses a kernel-1 Conv1d and a SiLU MLP to produce a 192-vector. AdaLN-Zero uses that vector to modulate and gate the attention and MLP residuals in each predictor block. No privileged state enters the model. |
+| Objective | One-step teacher-forced latent MSE plus `λ × SIGReg`. SIGReg tests batch slices of encoded latents along 1,024 sampled unit directions against a standard normal using an Epps–Pulley characteristic-function statistic. The released training config uses 17 integration knots and `λ=0.09`. The paper describes `λ=0.1` as its general setting. Training updates the encoder and predictor together, including gradients through the target latents. No EMA, stop-gradient or image reconstruction loss. The image decoder in the paper is a separate visualization probe. |
+
+The paper describes roughly 15M parameters. The table uses the released PushT config for exact dimensions. Appendix D gives Two-Room a one-frame context, while its hosted config advertises `num_frames=3`. Cube and Reacher also advertise three. Record the actual inputs and loaded config for each release. PushT agrees across the paper and config. [Paper §3 and Appendix D](https://arxiv.org/html/2603.19312) · [PushT checkpoint config](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/config.json) · [Two-Room config](https://huggingface.co/quentinll/lewm-tworooms/blob/main/config.json) · [Cube config](https://huggingface.co/quentinll/lewm-cube/blob/main/config.json) · [Reacher config](https://huggingface.co/quentinll/lewm-reacher/blob/main/config.json) · [Model modules](https://raw.githubusercontent.com/lucas-maes/le-wm/main/module.py) · [Training config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/lewm.yaml)
+
+### Released assets
+
+| Environment | Official checkpoint (`weights.pt` + `config.json`) | Official dataset archive | Dataset scale in paper, Appendix E |
+|---|---|---|---|
+| PushT | [quentinll/lewm-pusht](https://huggingface.co/quentinll/lewm-pusht/tree/main), 72.3 MB | [`pusht_expert_train.h5.zst`](https://huggingface.co/datasets/quentinll/lewm-pusht/tree/main), 13.14 GB | DINO-WM expert set, 20,000 episodes, mean 196 steps (about 3.92M raw rows) |
+| Two-Room | [quentinll/lewm-tworooms](https://huggingface.co/quentinll/lewm-tworooms/tree/main), 72.3 MB | [`tworoom.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-tworooms/tree/main), 3.43 GB | Noisy door-then-goal heuristic, 10,000 episodes, mean 92 steps |
+| OGBench-Cube | [quentinll/lewm-cube](https://huggingface.co/quentinll/lewm-cube/tree/main), 72.3 MB | [`cube_single_expert.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-cube/tree/main), 46.18 GB | Single cube, heuristic collection, 10,000 × 200 steps |
+| Reacher | [quentinll/lewm-reacher](https://huggingface.co/quentinll/lewm-reacher/tree/main), 72.3 MB | [`reacher.tar.zst`](https://huggingface.co/datasets/quentinll/lewm-reacher/tree/main), 23.75 GB | DeepMind Control, SAC collection, 10,000 × 200 steps |
+
+Compressed sizes come from the official Hub listings and tree metadata. Unpacked sizes for Two-Room, Cube and Reacher are **unverified**. The code also lists a legacy Drive bundle for benchmark baselines, but its current availability is **unverified**. [Official collection](https://huggingface.co/collections/quentinll/lewm) · [Release asset notes](https://github.com/lucas-maes/le-wm) · [Dataset descriptions](https://arxiv.org/html/2603.19312)
+
+### Loading, training and running the official baseline
+
+1. Use the pinned [source tarball](https://codeload.github.com/lucas-maes/le-wm/tar.gz/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac) in a separate environment. The upstream quickstart uses Python 3.10, `stable-worldmodel[train,env]`, and `stable-pretraining`. The inspected wheels of `stable-worldmodel==0.1.1` and `stable-pretraining==0.1.8` contain the needed loader, solver, LeWM classes and ViT factory. Try those versions with `stable-worldmodel[train,env,format]` for the full HDF5 run. Verify the Lance dependencies separately if using Lance. Reuse a matched CUDA Torch/torchvision installation if available. Pin `transformers==4.57.6` initially because a maintainer reports strict key compatibility with the released ViT weights and a key-name change in Transformers 5. Record all resolved versions before measuring. The exact installed combination is **unverified at runtime**. [Upstream quickstart](https://github.com/lucas-maes/le-wm) · [Stable World-Model wheel](https://pypi.org/project/stable-worldmodel/0.1.1/) · [Stable Pretraining wheel](https://pypi.org/project/stable-pretraining/) · [Dataset dependencies](https://galilai-group.github.io/stable-worldmodel/) · [Checkpoint compatibility issue](https://github.com/lucas-maes/le-wm/issues/95)
+2. Put the downloaded pair under `$STABLEWM_HOME/checkpoints/pusht/lewm/`. The inspected `eval.py` calls `swm.wm.utils.load_pretrained`, which builds from `config.json` and loads the state dict. Strictly load on CPU first. If the namespaced classes in the Hub config are missing in the chosen library, retain all kwargs and use the upstream issue's local target substitutions: `jepa.JEPA`, `module.ARPredictor`, `module.Embedder`, and `module.MLP` for both projectors. Record any substitution and check same-input parity if both implementations load. The older README's `_object.ckpt` conversion applies to the older loader. Check output shape `(B,T,192)`, finite latents, and one-step alignment before moving the model to GPU. Image conversion must scale bytes to `[0,1]` exactly once, then apply the pinned transform. [Checkpoint loader](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/wm/utils.py) · [Upstream eval](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py) · [Upstream compatibility recipe](https://github.com/lucas-maes/le-wm/issues/95)
+3. For full-data evaluation decompress the PushT **single-file** archive with `zstd -d pusht_expert_train.h5.zst -o pusht_expert_train.h5`. Use `tar --zstd -xf` for the other environments' tar archives. With the inspected HDF5 loader, place the PushT HDF5 under `$STABLEWM_HOME/datasets/` and run from the LeWM source root: `python eval.py --config-name=pusht.yaml policy=pusht/lewm`. The evaluator replays dataset start/goal pairs, uses the HDF5 action distribution to fit a `StandardScaler` after excluding NaN rows, and renders the simulator. Its `eval.num_eval` also sets `world.num_envs`. A 1–2 case smoke test can override `eval.num_eval=2`. Set `output.filename` distinctly and disable video in a memory/disk profiling harness. For the full comparison keep the exact 50-pair list fixed even if executing it in batches. [HDF5 loader](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/data/formats/hdf5.py) · [Upstream eval](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py) · [PushT eval config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/eval/pusht.yaml)
+4. The training entry point is `python train.py data=pusht`. At the inspected revision the YAML names `pusht_expert_train.lance`, while the download and evaluator use HDF5. Either pass `data.dataset.name=/absolute/path/pusht_expert_train.h5` via the format-dispatching loader or convert with `swm.data.convert(src, dest, dest_format='lance')` on external storage, then verify the first sample and action grouping. HDF5-override equivalence to the release training path is **unverified**. Code defaults include batch 128, BF16, AdamW `5e-5`, weight decay `1e-3`, a warmup/cosine schedule, a random 90/10 dataset split and up to 100 epochs. The paper reports 10 epochs on all four tasks. Set `trainer.max_epochs=10` explicitly for a paper-scale comparison, keep W&B off with `wandb.enabled=false` if desired, and record deviations. The training and evaluator derive their own action normalization. Retain the evaluator's `StandardScaler` contract for the released checkpoint. For new matched predictor comparisons, derive any new normalization from the fitting episodes and then freeze it. The new experiments below split at the episode level to protect against overlapping-window leakage. [Training entry point](https://raw.githubusercontent.com/lucas-maes/le-wm/main/train.py) · [PushT data config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/data/pusht.yaml) · [Training defaults](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/lewm.yaml) · [Normalization code](https://raw.githubusercontent.com/lucas-maes/le-wm/main/utils.py) · [Format conversion](https://galilai-group.github.io/stable-worldmodel/quick_start/)
+
+### Planning protocol and reported horizons
+
+At each replan, CEM samples 300 candidate action sequences, rolls them forward in the frozen model, scores terminal squared distance to the goal-image latent, and refits from the 30 lowest-cost candidates. PushT uses 30 iterations and initial variance 1. The paper uses 10 iterations on the other tasks. In the default PushT config, `horizon=5`, `receding_horizon=5`, and `action_block=5`, so MPC plans 25 raw controls and executes all 25 before replanning. A fresh observation resets rollout error at each replan. Standard eval uses 50 pairs at goal offset `d=25` and an execution budget of 50 raw controls. The simulator uses physical state to set the start/goal and score success. PushT success is reached when the combined Euclidean error of the four agent/block position coordinates is under 20 simulator pixels **and** the wrapped block angle error is under 20°. Report fraction of episodes succeeding within budget, elapsed time, and any change in task distribution or planner budget. [Paper §3.2 and Apps. D/F](https://arxiv.org/html/2603.19312) · [CEM config](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/eval/solver/cem.yaml) · [Success implementation](https://raw.githubusercontent.com/galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py)
+
+| Source and setting | Goal offset in raw steps | Execution budget | PushT success |
+|---|---:|---:|---|
+| LeWM v3 Fig. 6, standard | 25 | 50 | LeWM 96%, PLDM 78%, pixel DINO-WM 74%, DINO-WM+proprio 92%, random 2% |
+| Caselli et al., flat LeWM, best reported setting | 25 / 50 / 75 | 50 / 100 / 150 | 94.0 ± 2.0% / 52.7 ± 5.0% / 18.0 ± 2.0% |
+| Caselli et al., flat LeWM, longer open-loop planning inside MPC | 50 (`H=10`) / 75 (`H=10`) / 75 (`H=15`) | 100 / 150 / 150 | 22.0 ± 8.0% / 10.7 ± 1.2% / 3.3 ± 2.3% |
+| Caselli et al., best constrained hierarchical variants reported at each distance | 50 / 75 | 100 / 150 | 64.0% staged / 32.7% online |
+
+The long-distance study uses 50 pairs per seed over three seeds. Its best flat PushT settings use a five-latent-step planning horizon, including at `d=75`. `d` measures distance to the goal in the source demonstration. It differs from the planner's lookahead and from the uninterrupted forecast horizon below. The original paper's other standard LeWM results are Two-Room 87%, Reacher 86% and Cube 74%. Fast-LeWM separately reports lower open-loop latent error through 50 raw steps (10 model steps) and 96% PushT success under its standard setting. That supports testing a direct multi-step control later if the autoregressive rollout degrades. The original paper's roughly one-second planning result and Fast-LeWM's 33.7 seconds for its own 4090 LeWM CEM timing are setup-specific. Profile the exact local evaluator for budgeting. [LeWM Fig. 6 and Fig. 3](https://arxiv.org/pdf/2603.19312) · [Caselli et al., arXiv:2607.12547, §3 and Table 3](https://arxiv.org/html/2607.12547) · [Fast-LeWM, arXiv:2606.26217, Tables 1–2 and Fig. 3](https://arxiv.org/html/2606.26217)
+
+## 2. Local Diffusion Policy replay
+
+**Measured locally.** Read `data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr` with `venv/bin/python -I -B`. The virtualenv has NumPy and lacks `zarr`, so a read-only Python script parsed the Zarr v2 `.zarray` metadata and decoded every stored chunk with system `libblosc.so.1` into one bounded buffer per chunk. It checked decoded byte lengths, finite values, increasing episode ends and agreement between every array's first axis and the final episode end. The files total 31,010,783 bytes (31.0 MB, 29.6 MiB). Everything below refers to the actual unpacked replay.
+
+| Zarr array | Shape | dtype | Chunks | Meaning or observed range |
+|---|---|---|---|---|
+| `data/img` | `(25650, 96, 96, 3)` | `float32` | `(161, 96, 96, 3)` | Channels-last RGB, observed 65–255 on a 0–255 scale |
+| `data/state` | `(25650, 5)` | `float32` | `(161, 5)` | Agent `(x,y)`, T-block `(x,y,θ)` in simulator coordinates and radians |
+| `data/action` | `(25650, 2)` | `float32` | `(161, 2)` | Absolute target `(x,y)` in the original 512-coordinate control space, observed 12–511 |
+| `data/keypoint` | `(25650, 9, 2)` | `float32` | `(161, 9, 2)` | Nine 2D keypoints |
+| `data/n_contacts` | `(25650, 1)` | `float32` | `(161, 1)` | Observed 0–2, positive on 11,895 frames |
+| `meta/episode_ends` | `(206,)` | `int64` | `(208,)` | Exclusive cumulative ends, last end 25,650 |
+
+There are 206 episodes. Lengths are 49–246 raw frames, median 122, mean 124.51. Image data compresses heavily. Decoded RGB alone is 2.837 GB as stored float32, or 0.709 GB after converting to uint8. Casting or streaming individual chunks avoids holding every image in memory. There are no recorded velocity columns, rewards or full simulator snapshots among these arrays. The original Diffusion Policy loader also divides its stored images by 255. [Diffusion Policy project](https://diffusion-policy.cs.columbia.edu/) · [Image dataset loader](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/dataset/pusht_image_dataset.py) · [Original environment](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py)
+
+- **Image experiments are feasible.** Use the existing 96×96 pixels or downsample to 64×64 for a small encoder trained from scratch. With the official encoder, resize the existing 96×96 images to 224×224 using the pinned preprocessing and treat results as a transfer test. Upsampling cannot recover the original 224×224 detail. The dataset is suitable for probes, implementation checks and a small in-domain model on Diffusion Policy PushT. It has roughly 1% as many episodes and 0.65% as many raw frames as the LeWM training set, so it cannot establish a paper-scale reproduction.
+- **State experiments are feasible.** Train state dynamics on five coordinates with circular angle handling and short histories or backward differences for velocity. The contact label and keypoints support stratification and probes. Do not use labels from the forecast interval as predictor inputs. A simulator initialized only from these five logged coordinates omits velocities, solver history and other latent physics state. Match observation/action indexing and compare replayed versus recorded trajectories before interpreting a simulator reference.
+- **The releases differ in rendering, state, action and success definitions.** The official processed set has 224×224 image inputs in its reference workflow, relative two-axis controls, a seven-value state with agent velocity, and separate `proprio` and episode/step columns. The original Diffusion Policy environment uses absolute targets and scores block overlap with a fixed goal. The `swm` code uses a relative command with target `agent_position + 100 × action` and evaluates both agent and block against an episode-specific goal. Do not pass absolute targets straight to the checkpoint or standardize them as if they were relative commands. Reconstructing relative actions from recorded future positions can encode feedback through the very trajectory being predicted. Keep raw-Zarr dynamics comparisons in the native absolute-action interface, or collect actions directly in `swm/PushT-v1`. Use the raw replay independently for representation transfer probes. [LeWM data adapter](https://raw.githubusercontent.com/lucas-maes/le-wm/main/config/train/data/pusht.yaml) · [Official dataset rendering tutorial](https://galilai-group.github.io/stable-envs/tutorials/lewm/) · [Stable World-Model PushT](https://galilai-group.github.io/stable-worldmodel/envs/pusht/) · [Original control and overlap implementation](https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py)
+
+## 4. Decomposition protocol
+
+**Shared inputs and outputs.** Freeze one official encoder and its projector in eval mode. Cache those same 192-dimensional latents for all predictors, along with actions, episode IDs, original steps and evaluation-only physical labels. Use one chronological action block per five raw steps with exactly three history observations. The forecast made from frame `t` uses the outgoing commands `a[t:t+5]` and targets `z[t+5]`. Keep episode-level fitting, validation and test splits fixed across systems. Select hyperparameters on validation only. Evaluate open loop with the identical held-out context, recorded action sequence and starts at horizons `h={1,2,5,8,10,15}` model steps (`{5,10,25,40,50,75}` raw steps). Mark insufficient episode support and compare baselines on the same eligible starts. Add free-space, contact and moving-block strata. Report aggregate performance and episode counts for each stratum, plus circular angle error so wrap-around cannot dominate scores.
+
+### A. Representation and observation limits
+
+1. Fit a ridge probe and a small MLP to agent XY, block XY and `(sin θ, cos θ)` on **observed** latents. Probe agent velocity where logged, and fit a separate short-history probe for backward physical displacement and velocity. Measure absolute pose RMSE and wrapped angular error. On adjacent observed encodings measure future-versus-previous decoded displacement error against the measured displacement, with contact and moving-block windows reported independently. Compare to zero displacement, and report probe RMSE divided by the actual RMS five-step motion. A latent can encode coarse pose and still obscure the per-step motion dynamics need.
+2. Apply this same frozen probe to three streams: true future encodings, predicted encodings, and if available rendered physics-oracle snapshots. The true-encoding error is the observed-latent probe floor for that evaluator. Report it beside forecast error, along with the paired excess loss and uncertainty. Use raw labels as the physically observed reference. An independent state predictor or simple RGB-template diagnostic can test whether useful motion remains recoverable when a probe fails. Try both probe capacities before attributing failure to the representation. Unresolved occlusion, rendering aliasing or hidden velocities limit what any pixel-only head can recover. The paper's MLP correlations on PushT are .998, .999 and .990 for agent position, block position and block angle, respectively. Those are static probes, so they do not establish the motion floor. [LeWM Table 1](https://arxiv.org/html/2603.19312)
+
+## 5. First experiment — frozen-checkpoint competence gate
+
+**Preregistration recorded before inference or training.** Ask whether released LeWM on its native PushT action/observation interface can represent physical motion and improve forecasts over trivial references through 10 latent transitions. Run only frozen inference and closed-form CPU ridge probes. No CEM, fine-tuning, diffusion training or sampler comparison in this experiment. The exploratory reason to look past five model steps is the previous toy's loss of skill and the published gap between short and long PushT control. This is a predeclared diagnostic threshold, independent of those reported control success rates.
+
+1. **Input.** Use pinned released weights and an official PushT slice as specified in §6. Retain native RGB, actions and physical labels. Use official transforms and the full source action-scoring statistics exported with the slice. Freeze all model parameters and normalization. Record source provenance and original episode IDs. The archive is named `train` and published checkpoint-to-episode membership is **unverified**. Call this a reference-distribution diagnostic with episodes held out from probe fitting. Any claim about checkpoint generalization requires an independently collected, same-version simulator test with disjoint seeds.
+2. **Split and starts.** Restrict source episodes to at least 86 contiguous frames. Use NumPy PCG64 seed `1901` to permute sorted eligible episode IDs, take the first 96, and allocate 48/16/32 episodes to probe fit/validation/test in that order. Use a seeded uniform crop of length `min(128, episode_length)` per episode. Within each crop score up to eight distinct valid anchors selected uniformly without replacement, using seed `1902` and iterating in split-manifest order. A valid anchor has observations at `t−10,t−5,t` and a target at `t+75` in the same crop. All reported horizons share these anchor sets. Flag block-motion anchors with either at least 5 px block translation or 5° wrapped rotation over the scored five-step transition. Report static and moving results. For the motion strata considered by the decision, require at least 12 independent test episodes with eligible moving anchors. Below that count the corresponding decision is inconclusive.
+3. **Implementation checks.** Require strict checkpoint load, RGB orientation/range checks, exact recovery of the official action-block ordering on an upstream example, and finite embeddings. Inspect a few source `pixels/state/action` rows to check timestamps, units and continuity. Check that teacher-forced and free-running `h=1` agree in FP32 (`atol=1e-5`, `rtol=1e-4`). Measure held-out probe floors on the observed latents. Fit ridge from observation latents to agent and block XY and the two circular angle components. Use every fifth frame in fitting episodes, z-score design columns using fitting data, and choose L2 regularization from `{0.01,0.1,1,10}` on the validation split using the physical loss below. Keep the fitted probe fixed for forecasts. Record a representation-only comparison on the raw Diffusion Policy replay separately if desired. Never use raw Diffusion Policy Zarr results for this gate.
+4. **Metrics and controls.** Use the official deterministic predictor under both contexts, last-latent persistence, and horizon-specific climatology. Draw 16 independent fitting-episode endpoint latents at each horizon with fixed seed `1903`, average all their squared errors for the climatology reference, and reuse the same reference across models. Report latent MSE and physical loss `[(agent XY squared error + block XY squared error)/20² + (wrapped angle error/(π/9))²]`. For physical persistence and climatology decode held/independent reference latents with the same probe. Also report true-state persistence and the probe error on true future frames. Define a physical motion loss on observed latent pairs using the same weights for the block's five-step displacement and rotation, and compare against zero motion. Use skill as defined in §4 and compute two-sided 95% percentile intervals with 2,000 paired episode-bootstrap replicates (seed `1904`). Average windows within each episode before averaging episodes. Publish denominators and the per-horizon scores even when the gate fails.
+
+| Gate | Criterion fixed in advance |
+|---|---|
+| Input and sample validity | All implementation checks pass, all 32 test episodes have valid anchors, and the motion strata for gating have at least 12 independent episodes. Failed compatibility, padding, alignment, or support yields **inconclusive**, with the specific failure recorded. |
+| Usable representation | On true encoded test images, RMS agent XY and block XY position errors are each ≤10 simulator px and block orientation RMSE is ≤10°. On moving-block five-step transitions, decoded block motion skill is ≥+10% versus zero motion, with a 95% lower bound above zero. |
+| One-step competence | Teacher-forced `h=1` latent and decoded physical loss each improve by ≥10% over both persistence and climatology. On moving-block anchors physical skill versus persistence is positive. |
+| Autoregressive competence | At both `h=5` and `h=10`, free-running latent and decoded physical skill are ≥+10% versus **each** reference, with paired 95% lower bounds above zero. On moving-block anchors at `h=5` and `h=10`, decoded block-only skill against persistence is positive. `h=8` and `h=15` are diagnostics. A scientific claim at `h=15` additionally requires the same competence thresholds and support at `h=15`. |
+
+**Decision.** If all gates pass, start the controlled deterministic-versus-diffusion study through `h=10`. If the data checks pass and the motion probe fails, run the stronger probe and same-render control before changing predictor or sampler. If the representation and one-step checks pass but the free-running checks fail, record where skill is lost and test the deterministic direct-prefix or periodic-context-refresh control before making a long-horizon sampler claim. If a gate reaches its point threshold but misses its confidence requirement, record it as inconclusive for the affected horizon and collect independent native episodes under the same frozen protocol. A separate online replication can follow using the pinned CEM budget and paired random/expert controls. Compare the standard 50-case success rate to the paper's 96% under the same setting. Use a binomial interval for independent cases and an episode-clustered interval if sampled starts repeat a source episode.
+
+## 6. Exact download request
+
+**Required now.** Download only the two files [`weights.pt`](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/weights.pt) and [`config.json`](https://huggingface.co/quentinll/lewm-pusht/blob/22b330c28c27ead4bfd1888615af1340e3fe9052/config.json) from the `quentinll/lewm-pusht` **model** repo at revision `22b330c28c27ead4bfd1888615af1340e3fe9052`. Put them in `$STABLEWM_HOME/checkpoints/pusht/lewm/`. The weights are **72,290,721 bytes** and the config is **1,313 bytes**. Verify the weight SHA-256 `48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607`. The pinned source is available as a small [LeWM code tarball](https://codeload.github.com/lucas-maes/le-wm/tar.gz/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac). [Hub CLI reference](https://huggingface.co/docs/huggingface_hub/guides/cli) · [Hub checkpoint file metadata](https://huggingface.co/api/models/quentinll/lewm-pusht/tree/22b330c28c27ead4bfd1888615af1340e3fe9052)
+
+```sh
+hf download quentinll/lewm-pusht weights.pt config.json \
+  --revision 22b330c28c27ead4bfd1888615af1340e3fe9052 \
+  --local-dir "$STABLEWM_HOME/checkpoints/pusht/lewm"
+```
+
+**For the preregistered matched run.** On a machine or external drive with at least **65–75 GB free**, download only [`pusht_expert_train.h5.zst`](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) from the `quentinll/lewm-pusht` **dataset** repo. It is **13,136,247,974 bytes** and has SHA-256 `7cfbd6d90fa2f27876379a5ff169715a36ed82edbda64f9e5b5bfa34d212f318`. Decompress to `pusht_expert_train.h5` on that drive. Provide the resulting HDF5 by mounted path, or export a single `pusht_lewm_gate_slice.h5` with the 96 ID-preserving episode crops from §5 and a small JSON manifest. Preserve the original 224px RGB values, relative actions, original episode and step IDs, lengths, `state` and `proprio`, and contact labels if present. The manifest contains the source revision/checksum, crop bounds, splits, valid-action count and the two per-channel `StandardScaler` means and scales computed over the original ungrouped full-source actions after dropping nonfinite rows. Preserve the HDF5 schema needed by the loader, or record an explicit mapping if exporting a simple diagnostic schema. At 96×128 frames maximum, RGB alone is ≤1.85 GB uncompressed in uint8. Budget about **2 GB** for a byte-preserving uint8 slice plus a small manifest. No official standalone slice or action-stat file was verified. The slice is an export from the official archive. [Official dataset file](https://huggingface.co/datasets/quentinll/lewm-pusht/blob/main/pusht_expert_train.h5.zst) · [Official evaluator's stats procedure](https://raw.githubusercontent.com/lucas-maes/le-wm/main/eval.py)
+
+```sh
+hf download quentinll/lewm-pusht pusht_expert_train.h5.zst \
+  --repo-type dataset --local-dir "$LEWM_EXTERNAL_DATA"
+zstd -d "$LEWM_EXTERNAL_DATA/pusht_expert_train.h5.zst" \
+  -o "$LEWM_EXTERNAL_DATA/pusht_expert_train.h5"
+```
+
+The official weights plus the local Zarr suffice for a representation transfer smoke test while the matched replay is being obtained. Another low-disk option is to collect official-simulator rollouts with logged relative actions and a separate calibration split. Results using a newly fitted action scaler should be marked as a fresh-distribution sensitivity test. For full reproduction retain the complete PushT HDF5 on the external drive or compute host and budget the larger GPU indicated above. The local Diffusion Policy dataset is already present. The other environments and the baseline bundle are optional separate experiments.
+
+**Evidence status.** Local Zarr decoding and machine inventory were executed. Upstream paper, source and asset metadata were checked. Checkpoint loading, simulator rollouts, training and timing estimates await execution. The verification and preregistration fit in this document and require no additional repo artifacts.
+results/manifold_summary.txt
+src/manifold.py
+
+ succeeded in 0ms:
+total 16
+drwxrwxr-x  4 paprika paprika 4096 Dec  7 02:48 .
+drwxr-xr-x 85 paprika paprika 4096 Dec  7 02:48 ..
+drwxrwxr-x  2 paprika paprika 4096 Dec  7 02:48 lewm_pusht_ckpt
+drwxrwxr-x  5 paprika paprika 4096 Dec  7 02:37 LeWorldModel
+total 60
+drwxrwxr-x 2 paprika paprika 4096 Dec  7 02:37 assets
+drwxrwxr-x 4 paprika paprika 4096 Dec  7 02:37 config
+-rw-rw-r-- 1 paprika paprika 5781 Dec  7 02:37 eval.py
+-rw-rw-r-- 1 paprika paprika 5398 Dec  7 02:37 jepa.py
+-rw-rw-r-- 1 paprika paprika 1067 Dec  7 02:37 LICENSE
+-rw-rw-r-- 1 paprika paprika 8433 Dec  7 02:37 module.py
+-rw-rw-r-- 1 paprika paprika 7837 Dec  7 02:37 README.md
+-rw-rw-r-- 1 paprika paprika 5376 Dec  7 02:37 train.py
+-rw-rw-r-- 1 paprika paprika 2087 Dec  7 02:37 utils.py
+/home/paprika/ext_repos/LeWorldModel/train.py:15:from utils import get_column_normalizer, get_img_preprocessor, ModelObjectCallBack
+/home/paprika/ext_repos/LeWorldModel/train.py:26:    batch["action"] = torch.nan_to_num(batch["action"], 0.0)
+/home/paprika/ext_repos/LeWorldModel/train.py:62:            normalizer = get_column_normalizer(dataset, col, col)
+/home/paprika/ext_repos/LeWorldModel/train.py:63:            transforms.append(normalizer)
+/home/paprika/ext_repos/LeWorldModel/train.py:92:    effective_act_dim = cfg.data.dataset.frameskip * cfg.wm.action_dim
+/home/paprika/ext_repos/LeWorldModel/train.py:102:    action_encoder = Embedder(input_dim=effective_act_dim, emb_dim=embed_dim)
+/home/paprika/ext_repos/LeWorldModel/train.py:121:        action_encoder=action_encoder,
+/home/paprika/ext_repos/LeWorldModel/config/train/data/tworoom.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/tworoom.yaml:7:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/tworoom.yaml:10:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/pusht.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/pusht.yaml:7:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/pusht.yaml:11:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/dmc.yaml:3:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/dmc.yaml:7:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/dmc.yaml:10:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/ogb.yaml:4:  frameskip: 5
+/home/paprika/ext_repos/LeWorldModel/config/train/data/ogb.yaml:7:    - action
+/home/paprika/ext_repos/LeWorldModel/config/train/data/ogb.yaml:10:    - action
+
+ succeeded in 1405ms:
+Mon Dec  7 02:49:30 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.99.02              Driver Version: 595.99.02      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3050 ...    Off |   00000000:01:00.0  On |                  N/A |
+| N/A   73C    P0             59W /   60W |     589MiB /   4096MiB |     90%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            3928      G   Hyprland                                 61MiB |
+|    0   N/A  N/A            4091      G   Xwayland                                  2MiB |
+|    0   N/A  N/A            4196      G   kitty                                    10MiB |
+|    0   N/A  N/A            4493      G   kitty                                    15MiB |
+|    0   N/A  N/A          216599      C   venv_gpu/bin/python                     406MiB |
++-----------------------------------------------------------------------------------------+
+2.15.0+cu132 True
+{'numpy': True, 'transformers': False, 'einops': False, 'sklearn': False, 'torchvision': False, 'stable_worldmodel': False, 'safetensors': False, 'scipy': False}
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate20.md
+exec
+/usr/bin/zsh -lc 'test $(stat -f -c '"'%a*%S' . | bc) -gt 3000000000 && venv_gpu/bin/python -I -B -m pip --disable-pip-version-check --no-cache-dir install 'transformers==4.57.6' einops" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '1160,1245p' docs/codex/run19a.log && cat /home/paprika/ext_repos/LeWorldModel/utils.py && sed -n '80,125p' /home/paprika/ext_repos/LeWorldModel/train.py" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "cat src/manifold.py && sed -n '145,168p' src/codex_gate13b.py && sha256sum /home/paprika/ext_repos/lewm_pusht_ckpt/weights.pt && ls -l docs/codex/gate20.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+The official PushT checkpoint is 72.3 MB, while the processed replay is 13.1 GB compressed. I’m checking which evaluation paths require the full replay, and where the local 96×96 recordings can support a valid comparison.
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+import ctypes
+import json
+import math
+from pathlib import Path
+import numpy as np
+
+root = Path(\"data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr\").resolve(strict=True)
+blosc = ctypes.CDLL(\"libblosc.so.1\")
+decompress = blosc.blosc_decompress_ctx
+decompress.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+decompress.restype = ctypes.c_int
+
+def inspect_array(directory):
+    info = json.loads((directory / \".zarray\").read_bytes())
+    shape = tuple(info[\"shape\"])
+    chunks = tuple(info[\"chunks\"])
+    dtype = np.dtype(info[\"dtype\"])
+    assert info[\"zarr_format\"] == 2 and info[\"order\"] == \"C\"
+    assert info[\"compressor\"][\"id\"] == \"blosc\" and info[\"filters\"] is None
+    assert shape[1:] == chunks[1:]
+    count = math.ceil(shape[0] / chunks[0])
+    expected_bytes = math.prod(chunks) * dtype.itemsize
+    assert len(list(directory.glob(\"[0-9]*\"))) == count
+    lo, hi = float(\"inf\"), -float(\"inf\")
+    small_chunks = []
+    for i in range(count):
+        key = \".\".join(map(str, (i,) + (0,) * (len(shape) - 1)))
+        compressed = (directory / key).read_bytes()
+        raw = np.empty(chunks, dtype=dtype)
+        assert decompress(compressed, raw.ctypes.data, expected_bytes, 1) == expected_bytes
+        rows = raw[:min(chunks[0], shape[0] - i * chunks[0])]
+        assert np.isfinite(rows).all()
+        lo, hi = min(lo, rows.min()), max(hi, rows.max())
+        if directory.name "'!= "img":
+            small_chunks.append(rows)
+    print(directory.relative_to(root), shape, dtype, chunks, "stored_chunks", count, "min,max", lo, hi)
+    return shape, np.concatenate(small_chunks) if small_chunks else None
+
+arrays = {}
+for group in ("data", "meta"):
+    assert json.loads((root / group / ".zgroup").read_bytes())["zarr_format"] == 2
+    for directory in sorted((root / group).iterdir()):
+        if (directory / ".zarray").is_file():
+            arrays[f"{group}/{directory.name}"] = inspect_array(directory)
+ends = arrays["meta/episode_ends"][1]
+lengths = np.diff(ends, prepend=0)
+assert (lengths > 0).all()
+assert all(shape[0] == ends[-1] for key, (shape, _) in arrays.items() if key.startswith("data/"))
+print("episodes", len(ends), "frames", ends[-1], "length min/median/mean/max", lengths.min(), np.median(lengths), lengths.mean(), lengths.max())
+print("file_bytes", sum(path.stat().st_size for path in root.rglob("*") if path.is_file()))
+print("contacts positive", np.count_nonzero(arrays["data/n_contacts"][1]), "first state and action rows")
+print(arrays["data/state"][1][:3])
+print(arrays["data/action"][1][:3])
+PY
+pdftotext -layout JAM.pdf - | rg -C 3 '"'2603.19312'
+cat docs/codex/gate18.md" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://raw.githubusercontent.com/real-stanford/diffusion_policy/main/diffusion_policy/env/pusht/pusht_env.py
+web search: https://arxiv.org/pdf/2603.19312
+ succeeded in 1579ms:
+data/action (25650, 2) float32 (161, 2) stored_chunks 160 min,max 12.0 511.0
+data/img (25650, 96, 96, 3) float32 (161, 96, 96, 3) stored_chunks 160 min,max 65.0 255.0
+data/keypoint (25650, 9, 2) float32 (161, 9, 2) stored_chunks 160 min,max 12.201386 521.06793
+data/n_contacts (25650, 1) float32 (161, 1) stored_chunks 160 min,max 0.0 2.0
+data/state (25650, 5) float32 (161, 5) stored_chunks 160 min,max 0.00021559125 510.9579
+meta/episode_ends (206,) int64 (208,) stored_chunks 1 min,max 161 25650
+episodes 206 frames 25650 length min/median/mean/max 49 122.0 124.51456310679612 246
+file_bytes 31010783
+contacts positive 11895 first state and action rows
+[[222.         97.        222.99382   381.59903     3.0079994]
+ [225.2524     89.31253   222.99382   381.59903     3.0079994]
+ [227.59233    84.53438   222.99382   381.59903     3.0079994]]
+[[233.  71.]
+ [229.  83.]
+ [229.  86.]]
+[20] Yucheng Hu, Yanjiang Guo, Pengchao Wang, Xiaoyu Chen,               [33] Lucas Maes, Quentin Le Lidec, Damien Scieur, Yann LeCun,
+     Yen-Jen Wang, Jianke Zhang, Koushil Sreenath, Chaochao                   and Randall Balestriero. Leworldmodel: Stable end-to-end
+     Lu, and Jianyu Chen. Video prediction policy: A generalist               joint-embedding predictive architecture from pixels. arXiv
+     robot policy with predictive visual representations. arXiv               preprint arXiv:2603.19312, 2026. 2, 3, 4, 8, 9
+     preprint arXiv:2412.14803, 2024. 2                                  [34] Arjun Majumdar, Karmesh Yadav, Sergio Arnaud, Jason Ma,
+[21] Physical Intelligence, Kevin Black, Noah Brown, James                    Claire Chen, Sneha Silwal, Aryan Jain, Vincent-Pierre Berges,
+     Darpinian, Karan Dhabalia, Danny Driess, Adnan Esmail,                   Tingfan Wu, Jay Vakil, et al. Where are we in the search for an
+import numpy as np
+import torch
+from pathlib import Path
+from stable_pretraining import data as dt
+from lightning.pytorch.callbacks import Callback
+
+def get_img_preprocessor(source: str, target: str, img_size: int = 224):
+    imagenet_stats = dt.dataset_stats.ImageNet
+    to_image = dt.transforms.ToImage(**imagenet_stats, source=source, target=target)
+    resize = dt.transforms.Resize(img_size, source=source, target=target)
+    return dt.transforms.Compose(to_image, resize)
+
+
+def get_column_normalizer(dataset, source: str, target: str):
+    """Get normalizer for a specific column in the dataset."""
+    col_data = dataset.get_col_data(source)
+    data = torch.from_numpy(np.array(col_data))
+    data = data[~torch.isnan(data).any(dim=1)]
+    mean = data.mean(0, keepdim=True).clone()
+    std = data.std(0, keepdim=True).clone()
+
+    def norm_fn(x):
+        return ((x - mean) / std).float()
+
+    normalizer = dt.transforms.WrapTorchTransform(norm_fn, source=source, target=target)
+    return normalizer
+
+class ModelObjectCallBack(Callback):
+    """Callback to pickle model object after each epoch."""
+
+    def __init__(self, dirpath, filename="model_object", epoch_interval: int = 1):
+        super().__init__()
+        self.dirpath = Path(dirpath)
+        self.filename = filename
+        self.epoch_interval = epoch_interval
+
+    def on_train_epoch_end(self, trainer, pl_module):
+        super().on_train_epoch_end(trainer, pl_module)
+
+        output_path = (
+            self.dirpath
+            / f"{self.filename}_epoch_{trainer.current_epoch + 1}_object.ckpt"
+        )
+
+        if trainer.is_global_zero:
+            if (trainer.current_epoch + 1) % self.epoch_interval == 0:
+                self._dump_model(pl_module.model, output_path)
+
+            # save final epoch
+            if (trainer.current_epoch + 1) == trainer.max_epochs:
+                self._dump_model(pl_module.model, output_path)
+
+    def _dump_model(self, model, path):
+        try:
+            torch.save(model, path)
+        except Exception as e:
+            print(f"Error saving model object: {e}")    ##############################
+
+    encoder = spt.backbone.utils.vit_hf(
+        cfg.encoder_scale,
+        patch_size=cfg.patch_size,
+        image_size=cfg.img_size,
+        pretrained=False,
+        use_mask_token=False,
+    )
+
+    hidden_dim = encoder.config.hidden_size
+    embed_dim = cfg.wm.get("embed_dim", hidden_dim)
+    effective_act_dim = cfg.data.dataset.frameskip * cfg.wm.action_dim
+
+    predictor = ARPredictor(
+        num_frames=cfg.wm.history_size,
+        input_dim=embed_dim,
+        hidden_dim=hidden_dim,
+        output_dim=hidden_dim,
+        **cfg.predictor,
+    )
+
+    action_encoder = Embedder(input_dim=effective_act_dim, emb_dim=embed_dim)
+    
+    projector = MLP(
+        input_dim=hidden_dim,
+        output_dim=embed_dim,
+        hidden_dim=2048,
+        norm_fn=torch.nn.BatchNorm1d,
+    )
+
+    predictor_proj = MLP(
+        input_dim=hidden_dim,
+        output_dim=embed_dim,
+        hidden_dim=2048,
+        norm_fn=torch.nn.BatchNorm1d,
+    )
+
+    world_model = JEPA(
+        encoder=encoder,
+        predictor=predictor,
+        action_encoder=action_encoder,
+        projector=projector,
+        pred_proj=predictor_proj,
+    )
+
+
+ succeeded in 0ms:
+"""Test: does free-run drift = departure from the data-latent manifold? Measure kNN distance of rollout latents to a bank of real latents,
+then intervene each step with (b) oracle kNN snap, (c) learned latent denoising autoencoder (DAE) projection. Uses det or diff predictor."""
+import sys, json, argparse, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+sys.path.insert(0, 'src')
+from testbed import *
+
+def knn(z, bank, k=1):
+    d = torch.cdist(z, bank); v, i = d.topk(k, largest=False); return v, i
+
+def fit_probe(E, rng):
+    Ptr = sim(300, 40, rng); ztr = E(torch.from_numpy(render(Ptr))).reshape(-1, D).detach(); ytr = torch.from_numpy(Ptr).reshape(-1, NB * 2)
+    pr = nn.Sequential(nn.Linear(D, 128), nn.GELU(), nn.Linear(128, NB * 2)); po = torch.optim.Adam(pr.parameters(), 3e-3)
+    for it in range(5000):
+        for g in po.param_groups: g['lr'] = 3e-3 * (1 - it / 5000) + 1e-5
+        i = torch.randint(0, len(ztr), (512,)); l = F.mse_loss(pr(ztr[i]), ytr[i]); po.zero_grad(); l.backward(); po.step()
+    return pr
+
+def train_dae(bank, steps=3000):
+    g = nn.Sequential(nn.Linear(D, 256), nn.GELU(), nn.Linear(256, 256), nn.GELU(), nn.Linear(256, D)); o = torch.optim.Adam(g.parameters(), 1e-3)
+    sd = bank.std(0)
+    for _ in range(steps):
+        z = bank[torch.randint(0, len(bank), (512,))]; s = torch.rand(512, 1) * 0.6
+        zn = z + s * sd * torch.randn_like(z)
+        l = F.mse_loss(g(zn), z); o.zero_grad(); l.backward(); o.step()
+    return g
+
+@torch.no_grad()
+def run(mode, seed, H=32, n=256):
+    torch.manual_seed(seed); rng = np.random.default_rng(seed + 1000)
+    with torch.enable_grad():
+        E, P = train(mode, 0.0, 0.0, 3000, seed)
+        probe = fit_probe(E, rng)
+    bank = E(torch.from_numpy(render(sim(1000, 40, rng)))).reshape(-1, D)
+    bank = bank.detach()
+    with torch.enable_grad(): dae = train_dae(bank)
+    Pt = sim(n, H + 2, rng); Z = E(torch.from_numpy(render(Pt))); Y = torch.from_numpy(Pt).reshape(n, H + 2, -1)
+    ref = float(knn(Z[:, 5:].reshape(-1, D), bank)[0].mean())  # real held-out latents: reference distance (same trajectories distribution)
+    out = {"ref_knn_real": ref, "seed": seed, "mode": mode}
+    for name in ("none", "knn_snap", "dae", "dae_half"):
+        a, b = Z[:, 0], Z[:, 1]; err = {}; dist = {}
+        for k in range(1, H + 1):
+            nz = sample(P, torch.cat([a, b], -1), mode)
+            if name == "knn_snap": nz = bank[knn(nz, bank, 5)[1]].mean(1)
+            elif name == "dae": nz = dae(nz)
+            elif name == "dae_half": nz = 0.5 * nz + 0.5 * dae(nz)
+            a, b = b, nz
+            if k in (1, 4, 8, 16, 24, 32):
+                err[k] = float(((probe(nz) - Y[:, k + 1]) ** 2).mean().sqrt()); dist[k] = float(knn(nz, bank)[0].mean())
+        out[name] = {"err": err, "knn_dist": dist}
+    return out
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="det"); ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args(); torch.set_num_threads(2); print(json.dumps(run(a.mode, a.seed)))
+    held_z, held_y = clean_latents(encoder, heldout, device)
+    decoded = torch.cat([probe(chunk) for chunk in held_z.split(2048)])
+    rmse = (decoded - held_y).double().square().mean().sqrt().item()
+    recorded = base["gate"]["rmse"]
+    assert rmse <= GATE and abs(rmse - recorded) < 1e-6
+    emit("probe", seed, rmse=rmse, recorded=recorded, passed=True,
+         test_positions=len(held_y) * NB, encoder_identical=list(ARMS))
+
+
+def nearest(query, bank):
+    precision = torch.get_float32_matmul_precision()
+    torch.set_float32_matmul_precision("highest")
+    try:
+        matches = [torch.cdist(chunk, bank).min(dim=1) for chunk in query.split(512)]
+    finally:
+        torch.set_float32_matmul_precision(precision)
+    return torch.cat([match.values for match in matches]), torch.cat([match.indices for match in matches])
+
+
+def inversion_grid(encoder, device):
+    axis = (torch.arange(401, dtype=torch.float64, device=device) / 400).float()
+    xy = torch.cartesian_prod(axis, axis)
+    bank = []
+    for chunk in xy.split(1024):
+48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607  /home/paprika/ext_repos/lewm_pusht_ckpt/weights.pt
+-rw-rw-r-- 1 paprika paprika 230 Dec  7 02:49 docs/codex/gate20.md
+
+ succeeded in 11870ms:
+Collecting transformers==4.57.6
+  Downloading transformers-4.57.6-py3-none-any.whl.metadata (43 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 44.0/44.0 kB 10.1 MB/s eta 0:00:00
+Collecting einops
+  Downloading einops-0.8.2-py3-none-any.whl.metadata (13 kB)
+Requirement already satisfied: filelock in ./venv_gpu/lib/python3.12/site-packages (from transformers==4.57.6) (4.3.3)
+Collecting huggingface-hub<1.0,>=0.34.0 (from transformers==4.57.6)
+  Downloading huggingface_hub-0.36.2-py3-none-any.whl.metadata (15 kB)
+Requirement already satisfied: numpy>=1.17 in ./venv_gpu/lib/python3.12/site-packages (from transformers==4.57.6) (2.5.5)
+Collecting packaging>=20.0 (from transformers==4.57.6)
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pyyaml>=5.1 (from transformers==4.57.6)
+  Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+Collecting regex!=2019.12.17 (from transformers==4.57.6)
+  Downloading regex-2026.12.6-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (42 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 42.3/42.3 kB 271.6 MB/s eta 0:00:00
+Collecting requests (from transformers==4.57.6)
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting tokenizers<=0.23.0,>=0.22.0 (from transformers==4.57.6)
+  Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (7.3 kB)
+Collecting safetensors>=0.4.3 (from transformers==4.57.6)
+  Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.2 kB)
+Collecting tqdm>=4.27 (from transformers==4.57.6)
+  Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.4/57.4 kB 307.6 MB/s eta 0:00:00
+Requirement already satisfied: fsspec>=2023.5.0 in ./venv_gpu/lib/python3.12/site-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.6) (2026.9.0)
+Collecting hf-xet<2.0.0,>=1.1.3 (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.6)
+  Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+Requirement already satisfied: typing-extensions>=3.7.4.3 in ./venv_gpu/lib/python3.12/site-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.6) (4.16.0)
+Collecting charset_normalizer<4,>=2 (from requests->transformers==4.57.6)
+  Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.3/43.3 kB 21.7 MB/s eta 0:00:00
+Collecting idna<4,>=2.5 (from requests->transformers==4.57.6)
+  Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+Collecting urllib3<3,>=1.26 (from requests->transformers==4.57.6)
+  Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting certifi>=2023.5.7 (from requests->transformers==4.57.6)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Downloading transformers-4.57.6-py3-none-any.whl (12.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 26.8 MB/s eta 0:00:00
+Downloading einops-0.8.2-py3-none-any.whl (65 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.6/65.6 kB 2.8 MB/s eta 0:00:00
+Downloading huggingface_hub-0.36.2-py3-none-any.whl (566 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 566.4/566.4 kB 11.5 MB/s eta 0:00:00
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 140.0/140.0 kB 23.1 MB/s eta 0:00:00
+Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 11.0 MB/s eta 0:00:00
+Downloading regex-2026.12.6-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (822 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 822.7/822.7 kB 39.2 MB/s eta 0:00:00
+Downloading safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (516 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 516.0/516.0 kB 39.4 MB/s eta 0:00:00
+Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.3/3.3 MB 40.8 MB/s eta 0:00:00
+Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.2/80.2 kB 1.6 MB/s eta 0:00:00
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 361.1 MB/s eta 0:00:00
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 10.8 MB/s eta 0:00:00
+Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 257.1/257.1 kB 18.5 MB/s eta 0:00:00
+Downloading hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.3/4.3 MB 25.0 MB/s eta 0:00:00
+Downloading idna-3.21-py3-none-any.whl (69 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.8/69.8 kB 26.4 MB/s eta 0:00:00
+Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 135.7/135.7 kB 14.9 MB/s eta 0:00:00
+Installing collected packages: urllib3, tqdm, safetensors, regex, pyyaml, packaging, idna, hf-xet, einops, charset_normalizer, certifi, requests, huggingface-hub, tokenizers, transformers
+Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 einops-0.8.2 hf-xet-1.8.0 huggingface-hub-0.36.2 idna-3.21 packaging-26.4 pyyaml-6.0.4 regex-2026.12.6 requests-2.34.2 safetensors-0.8.0 tokenizers-0.22.2 tqdm-4.70.1 transformers-4.57.6 urllib3-2.8.0
+
+exec
+/usr/bin/zsh -lc "rg -n 'intermediate_size|layer_norm_eps|qkv_bias|stable_pretraining.*whl' docs/codex/run19a.log | head -28 && ls -1 /tmp | rg -i 'lewm|stable' && ls -l /home/paprika/ext_repos/lewm_pusht_ckpt" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "venv_gpu/bin/python -I -B - <<'PY'
+import torch
+s=torch.load('/home/paprika/ext_repos/lewm_pusht_ckpt/weights.pt',map_location='cpu',weights_only=True)
+print(len(s),sum(x.numel() for x in s.values()))
+for k,v in s.items():
+    if k.startswith('encoder.') and ('encoder.layer.' not in k or 'encoder.layer.0.' in k): print(k,list(v.shape))
+PY" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+ succeeded in 1402ms:
+303 18042672
+encoder.embeddings.cls_token [1, 1, 192]
+encoder.embeddings.position_embeddings [1, 257, 192]
+encoder.embeddings.patch_embeddings.projection.weight [192, 3, 14, 14]
+encoder.embeddings.patch_embeddings.projection.bias [192]
+encoder.encoder.layer.0.attention.attention.query.weight [192, 192]
+encoder.encoder.layer.0.attention.attention.query.bias [192]
+encoder.encoder.layer.0.attention.attention.key.weight [192, 192]
+encoder.encoder.layer.0.attention.attention.key.bias [192]
+encoder.encoder.layer.0.attention.attention.value.weight [192, 192]
+encoder.encoder.layer.0.attention.attention.value.bias [192]
+encoder.encoder.layer.0.attention.output.dense.weight [192, 192]
+encoder.encoder.layer.0.attention.output.dense.bias [192]
+encoder.encoder.layer.0.intermediate.dense.weight [768, 192]
+encoder.encoder.layer.0.intermediate.dense.bias [768]
+encoder.encoder.layer.0.output.dense.weight [192, 768]
+encoder.encoder.layer.0.output.dense.bias [192]
+encoder.encoder.layer.0.layernorm_before.weight [192]
+encoder.encoder.layer.0.layernorm_before.bias [192]
+encoder.encoder.layer.0.layernorm_after.weight [192]
+encoder.encoder.layer.0.layernorm_after.bias [192]
+encoder.layernorm.weight [192]
+encoder.layernorm.bias [192]
+
+codex
+The checkpoint checksum matches the pinned release. I found the earlier Blosc decoder and the checkout’s `JEPA` and `ARPredictor` classes. I’ll use those local classes and validate the full state dict before encoding the replay.
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate20.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate20.py
+exec
+/usr/bin/zsh -lc "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u - <<'PY'
+import runpy
+import torch
+torch.set_num_threads(4)
+runpy.run_path('src/codex_gate20.py')['encode'](torch.device('cuda'))
+PY" in /home/paprika/jepresearch
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/codex_gate20.py
+ succeeded in 99621ms:
+Strict load passed {'sha256': '48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607', 'checkpoint_tensors': 303, 'parameters': 18034478, 'missing_keys': [], 'unexpected_keys': [], 'torch': '2.15.0+cu132', 'transformers': '4.57.6', 'einops': '0.8.2', 'numpy': '2.5.5', 'vit_attention': 'sdpa', 'vit_layer_norm_eps': 1e-12}
+Finite (2, 192) smoke on cuda
+Encoded 3,220/25,650 frames in 12.2s
+Encoded 6,440/25,650 frames in 24.2s
+Encoded 9,660/25,650 frames in 36.1s
+Encoded 12,880/25,650 frames in 48.1s
+Encoded 16,100/25,650 frames in 60.1s
+Encoded 19,320/25,650 frames in 72.0s
+Encoded 22,540/25,650 frames in 84.0s
+Encoded 25,650/25,650 frames in 95.6s
+
+exec
+/usr/bin/zsh -lc 'OPENBLAS_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u src/codex_gate20.py analyze' in /home/paprika/jepresearch
+codex
+The full state dict loaded strictly, with all 303 tensors matched. All 25,650 frames encoded to finite latents, and the projector’s BatchNorm statistics stayed unchanged. The episode-split probes are running now.
+exec
+/usr/bin/zsh -lc "rg -n 'vit_hf|layer_norm_eps|stable_pretraining-0\\.1\\.8' docs/codex/run19a.log | head -35 && df -h . /home/paprika/ext_repos/lewm_cache" in /home/paprika/jepresearch
+ succeeded in 0ms:
+1349:  _target_: stable_pretraining.backbone.utils.vit_hf
+1403:        "_target_": "stable_pretraining.backbone.utils.vit_hf",
+2382:            print(\"ViT factory\", (b\"def vit_hf\" in z.read(path)))
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p6   96G   84G  6.6G  93% /
+/dev/nvme0n1p6   96G   84G  6.6G  93% /
+
+exec
+/usr/bin/zsh -lc "sed -n '2345,2390p' docs/codex/run19a.log && cat docs/codex/gate20.md && venv_gpu/bin/python -I -B - <<'PY'
+import json
+from pathlib import Path
+for p in sorted(Path('results').glob('gate20*.json')):
+    obj = json.loads(p.read_text())
+    print(p, {k: v for k,v in obj.items() if k not in ('split','per_dimension_std')})
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/jepresearch/docs/codex/lewm_plan.md
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+from pathlib import Path
+import re
+doc=Path(\"docs/codex/lewm_plan.md\")
+s=doc.read_text()
+assert s.count(\""'```") == 4
+assert all(h in s for h in ("Feasibility and compute choices", "Decomposition protocol", "First experiment", "Exact download request"))
+assert len(re.findall(r'"'"'^'"\\| "'`(?:data|meta)/'"', s, re.M)) == 6
+assert \"No official standalone slice\" in s and \"await execution\" in s
+assert Path(\"docs/codex/gate18.md\").is_file()
+print(doc.resolve(), len(s.splitlines()), len(s.split()), \"words\")
+print(\"\\n\".join(line for line in s.splitlines() if line.startswith(\"#\")))
+PY
+ls -l docs/codex/lewm_plan.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "venv/bin/python -I -B - <<'PY'
+import io, json, urllib.request, zipfile
+for name in (\"stable-worldmodel\", \"stable-pretraining\"):
+    endpoint = f\"https://pypi.org/pypi/{name}/json\"
+    with urllib.request.urlopen(endpoint, timeout=10) as response:
+        info = json.load(response)
+    wheel = next(x for x in info[\"urls\"] if x[\"filename\"].endswith(\"py3-none-any.whl\"))
+    assert wheel[\"size\"] < 15_000_000
+    with urllib.request.urlopen(wheel[\"url\"], timeout=10) as response:
+        archive_bytes = response.read(wheel[\"size\"] + 1)
+    assert len(archive_bytes) == wheel[\"size\"]
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as z:
+        print(name, info[\"info\"][\"version\"], wheel[\"size\"])
+        if name == \"stable-worldmodel\":
+            for path in (\"stable_worldmodel/__init__.py\", \"stable_worldmodel/wm/utils.py\", \"stable_worldmodel/data/__init__.py\", \"stable_worldmodel/data/utils.py\", \"stable_worldmodel/solver/__init__.py\", \"stable_worldmodel/wm/lewm/module.py\"):
+                exists = path in z.namelist()
+                txt = z.read(path).decode() if exists else \"\"
+                print(path, exists, [v for v in (\"PlanConfig\",\"load_pretrained\",\"HDF5Dataset\",\"def load_dataset\",\"CEMSolver\",\"class Predictor\") if v in txt])
+        else:
+            path = \"stable_pretraining/backbone/utils.py\"
+            print(\"ViT factory\", (b\"def vit_hf\" in z.read(path)))
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/jepresearch/docs/codex/lewm_plan.md 159 5976 words
+# LeWorldModel on PushT
+## 1. Upstream model, data and benchmarks
+### Architecture
+### Released assets
+### Loading, training and running the official baseline
+# Gate 20 — LeWM representation transfer on Diffusion Policy PushT
+
+**Status: in progress.** Brief 20 fixes the transfer protocol and thresholds. The official checkpoint and the local Diffusion Policy RGB replay are the inputs.
+
+## Protocol
+
+The local checkpoint SHA-256 matches the release (`48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607`). Reconstruct the full checkpoint on CPU with the checkout's `JEPA`, `ARPredictor`, `Embedder` and two `MLP` heads, and construct the HF ViT directly in place of the stable-pretraining factory. Use the earlier Brief 19a Blosc chunk decoder. Scale RGB by 255, apply ImageNet normalization and bilinearly resize from 96×96 to 224×224 with `align_corners=False`. Save the frozen CLS-projector outputs in FP16, with FP32 forward inference. Proceed to the probes only after strict loading and finite-output checks.
+
+The transfer uses the Diffusion Policy replay's 96×96 renderer and absolute 512-space action targets. The official PushT workflow uses 224×224 inputs and relative commands grouped in blocks of five. This experiment feeds the encoder RGB alone. Its targets are labels from the original replay, and its scope is static transfer.
+
+The PCG64 seed 2001 permutes the 206 zero-indexed episodes into 144 fit, 31 validation and 31 test episodes. Use every frame in its assigned split. Standardize inputs using fit frames. Fit a joint six-output ridge with an unpenalized intercept and pick alpha from `{0.01, 0.1, 1, 10}` on validation with the plan's physical loss. Fit one two-hidden-layer 256-unit GELU MLP on the same frames with standardized targets, AdamW and a cosine learning rate from `1e-3` to `1e-5` over 160 epochs. Choose its epoch using the same validation loss. The fit-mean reference uses the two XY means and the circular mean of theta. XY RMSE is the root mean squared Euclidean error per frame in simulator pixels. Angle RMSE uses `atan2(sin, cos)` and residuals wrapped onto ±180°. Apply each gate threshold (10 px, 10 px and 10°) to the smaller test error from the registered ridge and MLP. Report both models in full.
+
+For the distance reference, draw 2,000 random fit frames without replacement with PCG64 seed 2002. Compare other fit frames with test frames against the same bank, using raw Euclidean distance in latent space. Report per-dimension population standard deviations and the effective rank from the entropy of the normalized covariance eigenvalues. If a registered target fails, fit one stronger 3×512 GELU probe using the same splits and optimizer schedule stretched to 240 epochs, and compare latent 1-NN pose errors with random draws from the same local-render bank. The controls are diagnostic and leave the registered decision intact.
+
+## Strict checkpoint load
+
+Strict CPU load matched all 303 tensors (18,034,478 trainable-size parameters before freezing), with zero missing or unexpected keys and zero state-dict renames. The Hub `LeWM` and `Predictor` config targets map to checkout classes `JEPA` and `ARPredictor`. `Embedder` and both `MLP` heads also use the checkout source. The HF ViT uses no pooler or mask token. All modules are frozen and in eval mode, including both BatchNorm heads. Versions were PyTorch 2.15.0+cu132, Transformers 4.57.6, einops 0.8.2 and NumPy 2.5.5.
+
+## Replay encoding
+
+Encoded all 25,650 RGB frames into finite 192-dimensional latents in 95.6 s on NVIDIA GeForce RTX 3050 Laptop GPU. The decoded RGB range was 65–255. The projector's BatchNorm mean, variance and batch counter were unchanged. The external FP16 cache is `/home/paprika/ext_repos/lewm_cache/gate20_pusht_latents_fp16.npy` (9,849,728 bytes). Minimum observed free space during encoding was 6.54 GiB.
+
+## Registered probes
+
+Split sizes were fit 144 episodes / 17,816 frames, val 31 episodes / 3,618 frames, test 31 episodes / 4,216 frames.
+
+| Model | Agent XY RMSE (px) | Block XY RMSE (px) | Block orientation RMSE (°) |
+|---|---:|---:|---:|
+| Fit mean | 140.119 | 96.658 | 64.434 |
+| Ridge (alpha 10) | 26.599 | 14.678 | 10.139 |
+| MLP (epoch 46) | 14.888 | 9.184 | 9.070 |
+
+## Latent reference
+
+Across all 25,650 frames, effective rank was 89.68/192. The 192 population standard deviations were 0.7390–1.1617 (median 0.9993). The JSON lists all dimensions.
+
+| Query against the 2,000 fit-frame bank | Frames | Mean | Std | P05 | P50 | P95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fit frames outside the bank | 15,816 | 3.8598 | 2.5967 | 0.6861 | 3.3167 | 8.8541 |
+| Test frames from disjoint episodes | 4,216 | 8.0083 | 3.2522 | 3.0504 | 7.7810 | 13.7836 |
+
+## Failure controls
+
+| Control | Agent XY RMSE (px) | Block XY RMSE (px) | Block orientation RMSE (°) |
+|---|---:|---:|---:|
+| Stronger MLP (epoch 183) | 10.715 | 8.235 | 8.561 |
+| Same-render latent 1-NN | 62.549 | 30.959 | 33.219 |
+| Random frame from the same bank | 200.528 | 134.829 | 80.716 |
+
+The latent neighbor was within both block thresholds on 37.4% of test frames. Random bank frames met both thresholds on 0.9%.
+
+## Verdict
+
+**FAILED (agent_xy_px)**
+results/gate20_checkpoint.json {'sha256': '48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607', 'checkpoint_tensors': 303, 'parameters': 18034478, 'missing_keys': [], 'unexpected_keys': [], 'torch': '2.15.0+cu132', 'transformers': '4.57.6', 'einops': '0.8.2', 'numpy': '2.5.5', 'vit_attention': 'sdpa', 'vit_layer_norm_eps': 1e-12}
+results/gate20_controls.json {'same_render': {'latent_1nn': {'test_rmse': {'agent_xy_px': 62.54867923783207, 'block_xy_px': 30.958514201198586, 'block_angle_deg': 33.219453016703895}, 'block_pose_within_both_thresholds': 0.3742884250474383}, 'random_bank_frame': {'test_rmse': {'agent_xy_px': 200.52796189881278, 'block_xy_px': 134.82933566826978, 'block_angle_deg': 80.7158414212408}, 'block_pose_within_both_thresholds': 0.008776091081593928}}, 'random_control_seed': 2003, 'stronger_mlp': {'hidden': [512, 512, 512], 'epochs': 240, 'best_epoch': 183, 'validation_loss': 0.561385161260988, 'test_rmse': {'agent_xy_px': 10.714938012193103, 'block_xy_px': 8.235468554022047, 'block_angle_deg': 8.56097162488349}}}
+results/gate20_encoding.json {'frames': 25650, 'width': 192, 'dtype': 'float16', 'bytes': 9849728, 'cache': '/home/paprika/ext_repos/lewm_cache/gate20_pusht_latents_fp16.npy', 'input_rgb_range': [65.0, 255.0], 'device': 'NVIDIA GeForce RTX 3050 Laptop GPU', 'elapsed_seconds': 95.5729681720004, 'least_free_bytes': 7026008064, 'finite_embeddings': True, 'projector_batchnorm_unchanged': True}
+results/gate20_latents.json {'std_summary': {'count': 192, 'mean': 0.9963312689993904, 'std': 0.07018951599424611, 'p05': 0.8686512817619865, 'p50': 0.999302237584772, 'p95': 1.1075510615166637}, 'effective_rank': 89.67559885312384, 'bank_seed': 2002, 'bank_count': 2000, 'bank_split': 'fit', 'fit_unbanked_euclidean_1nn': {'count': 15816, 'mean': 3.8598151206970215, 'std': 2.5966975688934326, 'p05': 0.6861279010772705, 'p50': 3.3166580200195312, 'p95': 8.854053497314453}, 'test_disjoint_episode_euclidean_1nn': {'count': 4216, 'mean': 8.008298873901367, 'std': 3.252209424972534, 'p05': 3.0503897666931152, 'p50': 7.780980110168457, 'p95': 13.783594131469727}}
+results/gate20_probes.json {'split_seed': 2001, 'mean_test_rmse': {'agent_xy_px': 140.11947274532648, 'block_xy_px': 96.65823481010932, 'block_angle_deg': 64.43358967542194}, 'ridge': {'alpha': 10, 'validation_loss': {'0.01': 3.023743933206103, '0.1': 3.0217601760385837, '1': 3.0049397055708806, '10': 2.9790630327846563}, 'test_rmse': {'agent_xy_px': 26.599468805822053, 'block_xy_px': 14.678291498047349, 'block_angle_deg': 10.139081254321823}}, 'mlp': {'hidden': [256, 256], 'epochs': 160, 'best_epoch': 46, 'validation_loss': 0.8711859715098229, 'test_rmse': {'agent_xy_px': 14.88754177761264, 'block_xy_px': 9.184491696893975, 'block_angle_deg': 9.070426885771361}}, 'lowest_test_rmse': {'agent_xy_px': 14.88754177761264, 'block_xy_px': 9.184491696893975, 'block_angle_deg': 9.070426885771361}, 'lowest_test_rmse_probe': {'agent_xy_px': 'mlp', 'block_xy_px': 'mlp', 'block_angle_deg': 'mlp'}, 'failed_targets': ['agent_xy_px']}
+results/gate20_verdict.json {'verdict': 'FAILED (agent_xy_px)'}
+
+ succeeded in 25048ms:
+Ridge {'alpha': 10, 'validation_loss': {0.01: 3.023743933206103, 0.1: 3.0217601760385837, 1: 3.0049397055708806, 10: 2.9790630327846563}, 'test_rmse': {'agent_xy_px': 26.599468805822053, 'block_xy_px': 14.678291498047349, 'block_angle_deg': 10.139081254321823}}
+MLP (256, 256) epoch 40/160, best validation loss 0.88193
+MLP (256, 256) epoch 80/160, best validation loss 0.87119
+MLP (256, 256) epoch 120/160, best validation loss 0.87119
+MLP (256, 256) epoch 160/160, best validation loss 0.87119
+Running failure controls for ['agent_xy_px']
+MLP (512, 512, 512) epoch 40/240, best validation loss 0.73605
+MLP (512, 512, 512) epoch 80/240, best validation loss 0.63162
+MLP (512, 512, 512) epoch 120/240, best validation loss 0.57394
+MLP (512, 512, 512) epoch 160/240, best validation loss 0.56781
+MLP (512, 512, 512) epoch 200/240, best validation loss 0.56139
+MLP (512, 512, 512) epoch 240/240, best validation loss 0.56139
+FAILED (agent_xy_px)
+
+codex
+The reported gate miss is agent position at 14.89 px. The stronger probe brought it down to 10.71 px, still above the 10 px threshold. Both block targets passed with the registered MLP. I’ll verify the split, cached encodings, and saved metrics before closing the report.
+web search: 
+web search: stable pretraining galilai group vit_hf backbone utils github stable-pretraining ViTConfig tiny
+web search: 
+web search: 'def vit_hf' in https://raw.githubusercontent.com/galilai-group/stable-pretraining/v0.1.8/stable_pretraining/backbone/utils.py
+exec
+/usr/bin/zsh -lc "OPENBLAS_NUM_THREADS=4 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 venv_gpu/bin/python -I -B -u - <<'PY'
+import json
+from pathlib import Path
+import runpy
+import numpy as np
+import torch
+from torch.nn.functional import interpolate
+
+torch.set_num_threads(4)
+g = runpy.run_path('src/codex_gate20.py')
+result = {p.stem.removeprefix('gate20_'): json.loads(p.read_text()) for p in Path('results').glob('gate20_*.json')}
+assert len(result) == 6
+latents = np.load(g['CACHE'], allow_pickle=False)
+assert latents.shape == (25650, 192) and latents.dtype == np.float16
+w = g['read_chunks']
+replay = g['REPLAY']
+ends, = w(replay / 'meta/episode_ends')
+chunks = list(w(replay / 'data/state'))
+state = np.vstack(chunks).astype('float64')
+episode_order = np.random.Generator(np.random.PCG64(2001)).permutation(len(ends))
+frame_group = np.searchsorted(ends, np.arange(len(state)), side='right')
+groups = [episode_order[:144], episode_order[144:175], episode_order[175:]]
+rows = {}
+for name, ep in zip(('fit', 'val', 'test'), groups):
+    assert result['probes']['split'][name]['episode_ids'] == ep.tolist()
+    rows[name] = np.where(np.isin(frame_group, ep))[0]
+    assert len(rows[name]) == result['probes']['split'][name]['frames']
+assert set(np.concatenate(list(rows.values()))) == set(range(25650))
+fit, test = rows['fit'], rows['test']
+labels = np.c_[state[:, :4], np.sin(state[:, 4]), np.cos(state[:, 4])]
+z = latents.astype('float64')
+s = np.linalg.svd(z-z.mean(axis=0), compute_uv=False)
+p = s**2 / (s**2).sum()
+np.testing.assert_allclose(np.exp(-sum(p*np.log(p))), result['latents']['effective_rank'], rtol=1e-8)
+np.testing.assert_allclose(z.std(axis=0), result['latents']['per_dimension_std'], rtol=1e-8)
+x = (z-z[fit].mean(axis=0)) / z[fit].std(axis=0)
+alpha = result['probes']['ridge']['alpha']
+center = labels[fit].mean(axis=0)
+coef = np.linalg.lstsq(np.vstack((x[fit], np.sqrt(alpha)*np.eye(192))), np.vstack((labels[fit]-center, np.zeros((192,6)))), rcond=None)[0]
+pred = x[test] @ coef + center
+def check(pred, expected):
+    residual = pred[:, :4]-state[test, :4]
+    ang = np.arctan2(pred[:, 4], pred[:, 5])-state[test, 4]
+    actual = [np.sqrt(np.mean(np.sum(a*a, axis=1))) for a in (residual[:, :2], residual[:, 2:])]
+    actual.append(np.rad2deg(np.sqrt(np.mean(np.arctan2(np.sin(ang), np.cos(ang))**2))))
+    np.testing.assert_allclose(actual, list(expected.values()), rtol=1e-8)
+check(pred, result['probes']['ridge']['test_rmse'])
+check(np.broadcast_to(center, (len(test),6)), result['probes']['mean_test_rmse'])
+sample_rows = np.array([0, 160, 161, 12825, 25649])
+rgb = []
+start = 0
+for chunk in w(replay / 'data/img'):
+    rgb.extend(chunk[sample_rows[(start <= sample_rows)&(sample_rows < start+len(chunk))]-start])
+    start += len(chunk)
+model, ck = g['load_model']()
+assert ck['missing_keys'] == ck['unexpected_keys'] == [] and ck['checkpoint_tensors'] == 303
+with torch.inference_mode():
+    image = torch.from_numpy(np.stack(rgb)).permute(0,3,1,2)/255
+    image = interpolate(image, (224,224), mode='bilinear', align_corners=False, antialias=True)
+    mean = torch.tensor([.485,.456,.406]).reshape(1,3,1,1)
+    std = torch.tensor([.229,.224,.225]).reshape(1,3,1,1)
+    output = model.encoder((image-mean)/std, interpolate_pos_encoding=True).last_hidden_state[:,0]
+    reencoded = model.projector(output).numpy()
+np.testing.assert_allclose(reencoded, z[sample_rows], atol=0.002, rtol=0.0002)
+print('Five CPU-reencoded frames agree with cached CUDA embeddings, maximum absolute error', np.max(abs(reencoded-z[sample_rows])))
+assert result['probes']['failed_targets'] == ['agent_xy_px']
+assert result['verdict']['verdict'] == 'FAILED (agent_xy_px)'
+assert result['controls']['stronger_mlp']['test_rmse']['agent_xy_px'] > 10
+print('Verified checkpoint, complete disjoint split, ridge and fit-mean errors, covariance spectrum, cache alignment, and verdict.')
+PY" in /home/paprika/jepresearch
+web search: 
+ succeeded in 6040ms:
+Five CPU-reencoded frames agree with cached CUDA embeddings, maximum absolute error 0.0016818046569824219
+Verified checkpoint, complete disjoint split, ridge and fit-mean errors, covariance spectrum, cache alignment, and verdict.
+
+web search: 'ImageNet' in https://raw.githubusercontent.com/galilai-group/stable-pretraining/v0.1.8/stable_pretraining/data/dataset_stats.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate20.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/gate20.md
+exec
+/usr/bin/zsh -lc 'venv_gpu/bin/python -I -B src/codex_gate20.py --help && wc -c docs/codex/gate20.md src/codex_gate20.py results/gate20_*.json && df -B1 . /home/paprika/ext_repos/lewm_cache' in /home/paprika/jepresearch
+ succeeded in 1620ms:
+usage: codex_gate20.py [-h] [{all,encode,analyze}]
+
+Frozen LeWM representation transfer on the local Diffusion Policy PushT
+replay.
+
+positional arguments:
+  {all,encode,analyze}
+
+options:
+  -h, --help            show this help message and exit
+ 6825 docs/codex/gate20.md
+20993 src/codex_gate20.py
+  339 results/gate20_checkpoint.json
+  877 results/gate20_controls.json
+  400 results/gate20_encoding.json
+ 5333 results/gate20_latents.json
+ 3918 results/gate20_probes.json
+   40 results/gate20_verdict.json
+38725 total
+Filesystem        1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 102107291648 89858478080 7014744064  93% /
+/dev/nvme0n1p6 102107291648 89858478080 7014744064  93% /
+
+codex
+**FAILED (agent XY).** The best registered probe reached **14.89 px RMSE** against the 10 px threshold. Block position and orientation passed. The full checkpoint loaded strictly, and all 25,650 frames produced finite latents.
+
+| Held-out test probe | Agent XY | Block XY | Block orientation |
+|---|---:|---:|---:|
+| Fit mean | 140.12 px | 96.66 px | 64.43° |
+| Ridge | 26.60 px | 14.68 px | 10.14° |
+| Registered MLP | **14.89 px** | **9.18 px** | **9.07°** |
+| Stronger MLP control | 10.71 px | 8.24 px | 8.56° |
+
+The same-render nearest neighbor met both block thresholds on 37.4% of test frames, compared with 0.9% for random bank frames. The mean nearest-neighbor distance across disjoint episodes was **8.01** in raw latent units.
+
+The verdict applies to static representation transfer on the local Diffusion Policy replay. [Report](/home/paprika/jepresearch/docs/codex/gate20.md) · [Runner](/home/paprika/jepresearch/src/codex_gate20.py) · [Probe results](/home/paprika/jepresearch/results/gate20_probes.json) · [Latent statistics](/home/paprika/jepresearch/results/gate20_latents.json)
+tokens used
+1,01,770
+**FAILED (agent XY).** The best registered probe reached **14.89 px RMSE** against the 10 px threshold. Block position and orientation passed. The full checkpoint loaded strictly, and all 25,650 frames produced finite latents.
+
+| Held-out test probe | Agent XY | Block XY | Block orientation |
+|---|---:|---:|---:|
+| Fit mean | 140.12 px | 96.66 px | 64.43° |
+| Ridge | 26.60 px | 14.68 px | 10.14° |
+| Registered MLP | **14.89 px** | **9.18 px** | **9.07°** |
+| Stronger MLP control | 10.71 px | 8.24 px | 8.56° |
+
+The same-render nearest neighbor met both block thresholds on 37.4% of test frames, compared with 0.9% for random bank frames. The mean nearest-neighbor distance across disjoint episodes was **8.01** in raw latent units.
+
+The verdict applies to static representation transfer on the local Diffusion Policy replay. [Report](/home/paprika/jepresearch/docs/codex/gate20.md) · [Runner](/home/paprika/jepresearch/src/codex_gate20.py) · [Probe results](/home/paprika/jepresearch/results/gate20_probes.json) · [Latent statistics](/home/paprika/jepresearch/results/gate20_latents.json)

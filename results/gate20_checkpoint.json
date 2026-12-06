@@ -1,0 +1,13 @@
+{
+  "sha256": "48938400ae3464c9680731287f583a9cb516f55a8ec64ea13a91be47fb15b607",
+  "checkpoint_tensors": 303,
+  "parameters": 18034478,
+  "missing_keys": [],
+  "unexpected_keys": [],
+  "torch": "2.15.0+cu132",
+  "transformers": "4.57.6",
+  "einops": "0.8.2",
+  "numpy": "2.5.5",
+  "vit_attention": "sdpa",
+  "vit_layer_norm_eps": 1e-12
+}

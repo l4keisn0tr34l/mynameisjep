@@ -1,0 +1,12 @@
+**FAILED (agent XY).** The best registered probe reached **14.89 px RMSE** against the 10 px threshold. Block position and orientation passed. The full checkpoint loaded strictly, and all 25,650 frames produced finite latents.
+
+| Held-out test probe | Agent XY | Block XY | Block orientation |
+|---|---:|---:|---:|
+| Fit mean | 140.12 px | 96.66 px | 64.43° |
+| Ridge | 26.60 px | 14.68 px | 10.14° |
+| Registered MLP | **14.89 px** | **9.18 px** | **9.07°** |
+| Stronger MLP control | 10.71 px | 8.24 px | 8.56° |
+
+The same-render nearest neighbor met both block thresholds on 37.4% of test frames, compared with 0.9% for random bank frames. The mean nearest-neighbor distance across disjoint episodes was **8.01** in raw latent units.
+
+The verdict applies to static representation transfer on the local Diffusion Policy replay. [Report](/home/paprika/jepresearch/docs/codex/gate20.md) · [Runner](/home/paprika/jepresearch/src/codex_gate20.py) · [Probe results](/home/paprika/jepresearch/results/gate20_probes.json) · [Latent statistics](/home/paprika/jepresearch/results/gate20_latents.json)

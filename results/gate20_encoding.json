@@ -1,0 +1,16 @@
+{
+  "frames": 25650,
+  "width": 192,
+  "dtype": "float16",
+  "bytes": 9849728,
+  "cache": "/home/paprika/ext_repos/lewm_cache/gate20_pusht_latents_fp16.npy",
+  "input_rgb_range": [
+    65.0,
+    255.0
+  ],
+  "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "elapsed_seconds": 95.5729681720004,
+  "least_free_bytes": 7026008064,
+  "finite_embeddings": true,
+  "projector_batchnorm_unchanged": true
+}

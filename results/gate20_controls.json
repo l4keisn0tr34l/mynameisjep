@@ -1,0 +1,36 @@
+{
+  "same_render": {
+    "latent_1nn": {
+      "test_rmse": {
+        "agent_xy_px": 62.54867923783207,
+        "block_xy_px": 30.958514201198586,
+        "block_angle_deg": 33.219453016703895
+      },
+      "block_pose_within_both_thresholds": 0.3742884250474383
+    },
+    "random_bank_frame": {
+      "test_rmse": {
+        "agent_xy_px": 200.52796189881278,
+        "block_xy_px": 134.82933566826978,
+        "block_angle_deg": 80.7158414212408
+      },
+      "block_pose_within_both_thresholds": 0.008776091081593928
+    }
+  },
+  "random_control_seed": 2003,
+  "stronger_mlp": {
+    "hidden": [
+      512,
+      512,
+      512
+    ],
+    "epochs": 240,
+    "best_epoch": 183,
+    "validation_loss": 0.561385161260988,
+    "test_rmse": {
+      "agent_xy_px": 10.714938012193103,
+      "block_xy_px": 8.235468554022047,
+      "block_angle_deg": 8.56097162488349
+    }
+  }
+}
