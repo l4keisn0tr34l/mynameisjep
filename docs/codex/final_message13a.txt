@@ -1,0 +1,3 @@
+**The new off-support drift criterion passed on both unseen seeds.** At K=3 and h24, mean nearest-neighbor distance was **3.092×** the held-out real-latent reference on seed 2 and **3.312×** on seed 3, both above the 2× threshold. Both baselines passed the 0.004 probe gate, and their checkpoints are saved under `ckpt/`.
+
+[The Brief 13a report](/home/paprika/jepresearch/docs/codex/gate13a.md) contains all 12 rollout measurements and the verified prior-art comparison. The wall and speed diagnostics use nearest-grid inversion of the frozen encoder, so those fractions depend on the grid resolution and bounds. Brief 12’s separate slow-tail criterion remains failed at 1.70× against the required 5×.
