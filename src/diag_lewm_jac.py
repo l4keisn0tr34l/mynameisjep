@@ -84,6 +84,7 @@ def main():
     full = torch.cat(jvp_full).numpy(); last = torch.cat(jvp_last).numpy()
     refr_err = {m: (torch.cat(v).numpy() - np.concatenate([z[:, 3:3 + H]]) ) for m, v in refr.items()}
     ep_ids = np.unique(epi)
+    np.savez_compressed(Path.home()/'ext_repos/lewm_cache/diag_jac.npz', free=free, tf=tf, full=full, last=last, epi=epi, is_test=is_test, state=state)
 
     def boot(per_anchor, mask, seed=0):    # episode-level bootstrap of the mean
         r = np.random.default_rng(seed); eps_ = np.unique(epi[mask])

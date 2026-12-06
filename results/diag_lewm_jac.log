@@ -1,0 +1,19 @@
+anchors 764 test 256
+/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+batch0 done
+all
+1 {'free_mse': 0.0069, 'tf_mse': 0.0069, 'rho_full_median': 0.0, 'rho_full_rms': 0.0, 'rho_last_median': 0.0, 'rho_last_rms': 0.0, 'energy_ratio_full': 1.0, 'energy_ratio_last': 1.0, 'injected_sum_eps2': 1.3166, 'free_err2': 1.3166, 'refresh_mse': {1: 0.0069, 2: 0.0069, 3: 0.0069, 5: 0.0069}}
+2 {'free_mse': 0.0152, 'tf_mse': 0.0068, 'rho_full_median': 0.0309, 'rho_full_rms': 0.22, 'rho_last_median': 0.0309, 'rho_last_rms': 0.22, 'energy_ratio_full': 0.9126, 'energy_ratio_last': 0.9126, 'injected_sum_eps2': 2.6305, 'free_err2': 2.9115, 'refresh_mse': {1: 0.0068, 2: 0.0152, 3: 0.0152, 5: 0.0152}}
+5 {'free_mse': 0.0761, 'tf_mse': 0.0068, 'rho_full_median': 0.1235, 'rho_full_rms': 0.6667, 'rho_last_median': 0.1382, 'rho_last_rms': 0.6704, 'energy_ratio_full': 0.6265, 'energy_ratio_last': 0.644, 'injected_sum_eps2': 6.7218, 'free_err2': 14.6148, 'refresh_mse': {1: 0.0068, 2: 0.0068, 3: 0.0156, 5: 0.0761}}
+8 {'free_mse': 0.1644, 'tf_mse': 0.0067, 'rho_full_median': 0.2158, 'rho_full_rms': 0.8062, 'rho_last_median': 0.2476, 'rho_last_rms': 0.8215, 'energy_ratio_full': 0.6472, 'energy_ratio_last': 0.6856, 'injected_sum_eps2': 10.6492, 'free_err2': 31.5638, 'refresh_mse': {1: 0.0067, 2: 0.0126, 3: 0.0126, 5: 0.0208}}
+10 {'free_mse': 0.2461, 'tf_mse': 0.0098, 'rho_full_median': 0.2764, 'rho_full_rms': 0.8668, 'rho_last_median': 0.3323, 'rho_last_rms': 0.888, 'energy_ratio_full': 0.7944, 'energy_ratio_last': 0.8556, 'injected_sum_eps2': 14.1027, 'free_err2': 47.26, 'refresh_mse': {1: 0.0098, 2: 0.0215, 3: 0.0098, 5: 0.0607}}
+15 {'free_mse': 0.4297, 'tf_mse': 0.009, 'rho_full_median': 0.4671, 'rho_full_rms': 1.3112, 'rho_last_median': 0.5406, 'rho_last_rms': 1.3584, 'energy_ratio_full': 1.5787, 'energy_ratio_last': 1.7537, 'injected_sum_eps2': 22.3358, 'free_err2': 82.5012, 'refresh_mse': {1: 0.009, 2: 0.009, 3: 0.0288, 5: 0.0655}}
+test
+1 {'free_mse': 0.0081, 'tf_mse': 0.0081, 'rho_full_median': 0.0, 'rho_full_rms': 0.0, 'rho_last_median': 0.0, 'rho_last_rms': 0.0, 'energy_ratio_full': 1.0, 'energy_ratio_last': 1.0, 'injected_sum_eps2': 1.5607, 'free_err2': 1.5607, 'refresh_mse': {1: 0.0081, 2: 0.0081, 3: 0.0081, 5: 0.0081}}
+2 {'free_mse': 0.0209, 'tf_mse': 0.0077, 'rho_full_median': 0.0343, 'rho_full_rms': 0.2958, 'rho_last_median': 0.0343, 'rho_last_rms': 0.2958, 'energy_ratio_full': 0.852, 'energy_ratio_last': 0.852, 'injected_sum_eps2': 3.0439, 'free_err2': 4.0144, 'refresh_mse': {1: 0.0077, 2: 0.0209, 3: 0.0209, 5: 0.0209}}
+5 {'free_mse': 0.0852, 'tf_mse': 0.007, 'rho_full_median': 0.1324, 'rho_full_rms': 0.6774, 'rho_last_median': 0.1488, 'rho_last_rms': 0.6841, 'energy_ratio_full': 0.728, 'energy_ratio_last': 0.7489, 'injected_sum_eps2': 7.3049, 'free_err2': 16.349, 'refresh_mse': {1: 0.007, 2: 0.007, 3: 0.0173, 5: 0.0852}}
+8 {'free_mse': 0.1643, 'tf_mse': 0.0063, 'rho_full_median': 0.2161, 'rho_full_rms': 0.8054, 'rho_last_median': 0.25, 'rho_last_rms': 0.8221, 'energy_ratio_full': 0.6789, 'energy_ratio_last': 0.7159, 'injected_sum_eps2': 11.0264, 'free_err2': 31.5423, 'refresh_mse': {1: 0.0063, 2: 0.0117, 3: 0.0117, 5: 0.0207}}
+10 {'free_mse': 0.219, 'tf_mse': 0.0064, 'rho_full_median': 0.2663, 'rho_full_rms': 0.8206, 'rho_last_median': 0.3345, 'rho_last_rms': 0.8397, 'energy_ratio_full': 0.6986, 'energy_ratio_last': 0.7325, 'injected_sum_eps2': 13.5019, 'free_err2': 42.0476, 'refresh_mse': {1: 0.0064, 2: 0.0125, 3: 0.0064, 5: 0.0476}}
+15 {'free_mse': 0.3189, 'tf_mse': 0.0081, 'rho_full_median': 0.4346, 'rho_full_rms': 0.84, 'rho_last_median': 0.503, 'rho_last_rms': 0.8699, 'energy_ratio_full': 0.7214, 'energy_ratio_last': 0.8135, 'injected_sum_eps2': 20.3787, 'free_err2': 61.2368, 'refresh_mse': {1: 0.0081, 2: 0.0081, 3: 0.0216, 5: 0.0446}}
+done
