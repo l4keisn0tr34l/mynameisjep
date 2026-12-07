@@ -3853,3 +3853,354 @@ drwxrwxr-x 4 paprika paprika  4096 Dec  7 18:18 ..
 apply patch
 patch: completed
 /home/paprika/jepresearch/src/diamond_probe.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/diamond_probe.py
+codex
+The pinned ALE source confirms that RNG snapshots restore the sticky-action RNG, while the previous-action latch lives outside that snapshot. The source also confirms the RAM write API, but I found no verified ball position or velocity addresses for either ROM. The draft requires ROM-matched evidence before any perturbation run.
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/diamond_probe.py
+exec
+/usr/bin/zsh -lc "sed -n '40,64p' docs/codex/foundations31.md; sed -n '157,174p' docs/codex/foundations31.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "sed -n '780,920p' src/diamond_probe.py; wc -l src/diamond_probe.py; command -v ruff; command -v pyright; command -v pyflakes; ls docs/pc_jobs/DONE_4a.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+
+## 2. DIAMOND — Atari control and implementation starting point
+
+**Release and data.** DIAMOND 2405.12399v2, official MIT code, main last verified 2024-12-06 at 5bcd1599755b. The author Hub currently lists 26 Atari100k agent files at 54.30–54.35 MB each, 1.413 GB total, and a 1.527 GB CS:GO model, plus small spawn/action assets. Atari files include policy and world model, about 13.5M parameters combined, with roughly 4M in the denoiser. The Atari protocol collects online replay and trains actor/critic inside the learned model. The separate static 100k expert-frame Breakout comparisons in §5 do not identify which author checkpoint or replay is publicly downloadable. The repository provides score JSONs, recording, replay and model/real play, with a configurable dataset path and selectable trained modules. No general Atari per-horizon test harness ships with the play entry point. [Paper §§3–6 and Apps. D–I](https://arxiv.org/html/2405.12399v2) · [Main source and evaluation](https://github.com/eloialonso/diamond/tree/5bcd1599755b) · [Checkpoint metadata](https://huggingface.co/eloialonso/diamond/tree/main)
+
+**Source trace.** The config uses four context frames/actions and H=15 for agent imagination. Training passes a noisy next RGB frame and stacked context to an action/time-conditioned U-Net. DIAMOND uses σdata=.5, channel-wise offset noise .3, effective noise √(σ²+.3²), cs coefficients in the denoiser, log σ training parameters −.4 and 1.2 clipped to [.002,20], and a clip-to-RGB/8-bit quantization for reconstructed outputs. The default Euler schedule uses K=3, σmin=.002, σmax=5, ρ=7 and S_churn=0. The sampler source initializes a fresh standard-normal tensor at each environment transition and offers Heun as an option. The environment rolls the frame/action buffers and appends its generated frame. In the churn branch at the inspected revision, the first denoiser call receives σ while the derivative denominator uses σ̂. A faithful stochastic JEDI implementation needs the authors’ decision on this detail, initial noise scaling and any EDM changes. The training config uses one autoregressive training step, 400 denoiser updates per ordinary epoch, batch 32, a special 10k first-epoch denoiser budget, AdamW LR 1e−4 and warmup 100. The training code has a loop for multiple generated context steps, which is a useful place to implement and test switching explicitly. [Agent config](https://github.com/eloialonso/diamond/blob/5bcd1599755b/config/agent/default.yaml) · [Trainer config](https://github.com/eloialonso/diamond/blob/5bcd1599755b/config/trainer.yaml) · [Denoiser](https://github.com/eloialonso/diamond/blob/5bcd1599755b/src/models/diffusion/denoiser.py) · [Sampler](https://github.com/eloialonso/diamond/blob/5bcd1599755b/src/models/diffusion/diffusion_sampler.py) · [World-model environment](https://github.com/eloialonso/diamond/blob/5bcd1599755b/src/envs/world_model_env.py)
+
+**Quantitative drift and compute.** §5 and App. K Fig. 8 compare DDPM/EDM on 400 held-out Breakout trajectories, fixed actions and shared start, through 1,000 steps. The 1-step EDM version is more stable by average pixel drift than even 10-step DDPM. Pixel drift includes temporal phase/amplitude mismatches, so add game-state tracking. §5.2 Fig. 4 shows multimodal Boxing opponent motion blurred by one call and sharpened by three. App. L Table 7 links this choice to returns, with a single seed for K=1. App. I Table 5 profiles one RTX 4090 run at 2.9 days, including ~9.7 denoiser GPU-hours over ordinary epochs, ~12.8 reward/end, ~37.8 actor/critic and ~9.6 hours of overhead. JEDI Table 1 gives 98 A100 hours for its own DIAMOND comparison. These are different setups. [DIAMOND §5, Figs. 3–5 and Apps. I, K–L](https://arxiv.org/html/2405.12399v2) · [JEDI Table 1](https://arxiv.org/html/2605.13013#S4.SS3)
+
+**CS:GO and driving.** The released CS:GO world-model-only branch uses public human Dust II deathmatch recordings at 16 Hz, 5.5M frames/95 hours, 5M/87 hours for training and 0.5M/8 hours held out. The upstream Online train collection is on the order of 700 GB, distributed as HDF5 chunks inside tar archives and containing observations/actions and metadata. The separate Clean expert sample is about 24 GB in its original release. The Hub labels the collection MIT, while the dataset authors’ GitHub README permits scientific use and disclaims commercial rights. Use the author terms and consider the game asset terms separately. CS:GO diffusion remains pixel-space at 56×30 with a diffusion upsampler to 280×150. The 381M combined model includes 51M for upsampling, took 12 days (~288 GPU-hours) on a 4090, and is reported at ~10 Hz on a 3090. The paper uses three dynamics calls and ten stochastic upsampler calls. The released fast preset configures one call per stage with different churn, so report the selected preset in any replication. App. M’s separate Clean CS:GO and comma.ai driving runs report 16-frame FVD and related metrics after six real context frames; they do not establish horizon error for the released scaled checkpoint. Logged multiplayer sessions expose only the factual branch and carry hidden players/network state. [CS:GO code branch](https://github.com/eloialonso/diamond/tree/csgo) · [Fast preset](https://github.com/eloialonso/diamond/blob/csgo/config/world_model_env/fast.yaml) · [DIAMOND §6 and App. M](https://arxiv.org/html/2405.12399v2) · [Dataset metadata](https://huggingface.co/datasets/TeaPearce/CounterStrike_Deathmatch/tree/main) · [Dataset source and terms](https://github.com/TeaPearce/Counter-Strike_Behavioural_Cloning#license)
+
+### Faithful extension and one-game budget
+
+Start with DIAMOND’s data collection, action/observation alignment, reward/end and agent interfaces. Transplant its actor encoder into the model with the published downsampling and latent shape, remove the actor input encoder, match the single-scale denoiser and reward/end architecture, and replace pixel binning with the differentiable clamp. Use the EDM regression and verify gradients at each context/target edge. Compare teacher forcing, batch-random switching and deterministic switching with the same encoder, sampled windows and update budget. The paper identifies the architecture and substantive interventions well enough for an **architecture-faithful new training run**. Reusing a pixel checkpoint verifies the evaluator and baseline. Its first/last layers and input law are incompatible with dropping in the latent encoder, so the pixel weights do not supply a pretrained JEDI dynamics model. A frozen pretrained encoder is a different experimental arm.
+
+Treat DIAMOND’s sigma range, offset noise, first-epoch pretraining, replay sampling, initialization and clips as candidate inherited defaults. JEDI’s algorithm specifies iid Gaussian noise, and its schedule table omits the special first epoch. The optimizer ownership of the shared encoder across denoiser and reward updates, target detach on the generated switch branch, exact loss-versus-clamp placement, mixed precision and exact seed/frameskip handling need source confirmation. Resolve them with released material or publish the chosen implementation and ablate the consequential ambiguities. Fix batch size for the mechanism comparison; the paper reports 32/64, with both values shown per game in App. D. [JEDI Eq. 8, App. A.3 and Tables 2–3, 5](https://arxiv.org/html/2605.13013) · [DIAMOND training defaults](https://github.com/eloialonso/diamond/blob/5bcd1599755b/config/trainer.yaml)
+
+| Single game, one seed | 24 GB GPU, 3090–4090 class | RTX 3060 Ti 8 GB | 80 GB A100 |
+| --- | --- | --- | --- |
+| Full online JEDI-like, 100k agent decisions, collector and actor/critic included | 40–85 GPU-h | 100–230 GPU-h, conditional on fitting via AMP and microbatching | 35–50 GPU-h anchored to the 38 h report |
+| Offline world-model only, same nominal ~400k denoiser updates on one recorded action dataset, optional small reward head | 10–30 GPU-h | 30–90 GPU-h with accumulation | 8–20 GPU-h |
+| If “100k frames” means 100k raw emulator frames and skip is four | About 25k decisions. With a proportionally shortened update schedule, ~12–30 GPU-h, a different benchmark | ~30–80 GPU-h with the same caveat | ~10–18 GPU-h with the same caveat |
+
+These are engineering envelopes. The 4090 breakdown shows why dropping imagined policy updates materially changes the budget. The 8 GB estimate assumes effective batch 32 through smaller microbatches, a small device-side replay preload and serial or smaller imagination batches. Measure each stage and peak VRAM on representative update blocks before extrapolating. Keep the replay and optimizer update counts fixed in fidelity comparisons, including when using gradient accumulation. A retained RGB8 replay of 100k resized frames uses 1.23 GB before metadata/compression. Budget 3–10 GB disk for one game with snapshots and logged controls, and 12–24 GB host RAM depending on workers and caches. Eight gigabytes of GPU memory is a feasibility question for the full online run. The released Atari inference path is much smaller.
+
+
+## 6. Mechanism-by-mechanism novelty audit
+
+The papers distinguish at least four failure sources: representation loss or partial observability at the prefix, training error in the conditional kernel, truncation or noise in its finite-step sampler, and error feedback through generated contexts and decoding. Long-term memory introduces a fifth when relevant state leaves the context. The local problem calls for an intervention whose benefit survives controls on all five. In the tables, “unverified” means I did not establish the stated mechanism from the cited full text or source. It is not a claim about unseen variants.
+
+| Foundation and evidence | Propagation-aware denoising allocation and rollout-aware sampling | Trajectory-level training or distillation | Representation sensitivity, coherent innovation and inverse dynamics |
+| --- | --- | --- | --- |
+| **JEDI** [§§3–5, Alg. 1, Figs. 7–10](https://arxiv.org/html/2605.13013) | Uniform K=3 Euler with stochastic-arm churn. Its training switch is exposure to a predicted latent in context; no downstream importance weighting or equal-NFE allocator shown. | Stop-gradient clean targets and Bernoulli replacement. H=15 is policy imagination. No verified clip-level distribution/distillation or sampler-integrated trajectory loss. | The strong encoder ablation isolates predictive versus reconstruction objectives on returns, not Jacobians or latent sufficiency. Random skip probes control under hidden repeat. No verified temporally coupled innovation or IDM-guided sampling. |
+| **DIAMOND** [§5, Apps. K–M](https://arxiv.org/html/2405.12399v2) | Fixed EDM vs DDPM budgets, empirical drift curves, and Boxing multi-step modal behavior. No per-transition downstream allocation. Released sampler is an explicit independent-start control. | Default one-step training, source supports more autoregressive training steps. No verified trajectory distillation in paper. | Pixel dynamics, no learned transition representation comparison. Fresh initial Gaussian, optional churn. No verified IDM-guided diffusion. |
+| **HI** [§§3–5, Figs. 1–2, 4–7](https://arxiv.org/html/2602.08032v3) | Strong prior art for rollout-aware allocation of noise **levels** and parallel work over time, budget/decay decoupling and stable revisions of actions. No allocation by a measured committed-frame physical defect. | Mixed-noise causal training and online imagination. No verified teacher/student distillation or full rolling path loss. | Separately trained continuous AE, clipped latents. Coupling stabilizes intra-sampler policy actions, without correlating new diffusion innovations across committed time steps. No verified IDM guidance. |
+| **MiniWorld** [§§3.2–4.4, Fig. 3](https://arxiv.org/html/2608.01127v2) | Monotone schedule, asynchronous sampling and adjustable lookahead, KV cache, sink/history ablations. Per-chunk timestep allocation responds to pipeline parameters, not physical downstream error. | Longer recorded contexts and diffusion forcing; no external teacher or free-rollout path-match loss in the base. | Reconstruction latents fixed. Mixed noise levels and shared causal history induce sample dependence. No verified test of shared innovation nor inverse-dynamics guidance. |
+| **Fréchet Forcing** [§§3–4, Tables 1–6](https://arxiv.org/html/2610.25666v2) | Gradients through the deployed sampler tail with fixed staircase; contrasts long-rollout collapse and action response with no adaptive per-transition budget. | Strongest direct prior for teacher-free trajectory-level distribution matching and instruction fidelity, with DMD as comparator. Real features provide statistical supervision without aligned long futures. | Frozen representation basis, DINO latent/feature statistics and held-out CLIP metric. Context fidelity concerns generated features, not noise correlation. The instruction loss uses known commanded actions and short targets, not an inverse-guidance gradient. |
+| **Semantic-WM** [§4 and Apps. B–D](https://arxiv.org/html/2605.06388) | Fixed ten-call Euler. CEM shares one rollout noise tensor across different candidate action sequences and optimizer iterations for variance control; the paper does not match lagged innovation laws. | Causal multi-target training and a sliding sampler. No verified on-policy trajectory distillation. | Direct matched representation comparison and drift curves, Figs. 6 and 9. Inverse action recovery and CEM controllability quantify consequences of representation. No learned-versus-physical Jacobian comparison or guidance through an IDM. |
+| **WDDQ and CADRE** [WDDQ §§3–5, Tables 2–4](https://arxiv.org/html/2612.06312) · [CADRE §§3–5 and Apps. G–J](https://arxiv.org/html/2610.30129) | Temporal compression and live resampling trade prediction/update latency against consistency. WDDQ caches predictor work and uses different budgets for latent sampler and decoder. CADRE uses context noise and a short distilled decoder. Both leave propagation-directed sampling open. | WDDQ tube masking and a diffuser-gradient ablation. CADRE self-distills its codec’s diffusion decoder, not the whole dynamics trajectory. | Both compare codec choices and score inverse action recovery. WDDQ has a history-dependent stochastic decoder; CADRE tests motion/response as compression varies. Neither establishes a corrective latent IDM guide or accuracy of common-random predicted-versus-true sensitivity. |
+| **WorldMem, Epona, GameNGen** [WorldMem §4, Fig. 7 and Tables 1–5](https://arxiv.org/html/2504.12369) · [Epona §§3.4–4.3](https://arxiv.org/html/2506.24113) · [GameNGen §§3.2–4](https://arxiv.org/html/2408.14837) | WorldMem retrieves past frames with pose/time, Epona uses separate context/dynamics plus a temporal decoder, and GameNGen addresses conditioning corruption. These establish memory and exposure interventions. No verified downstream solver allocator in these sources. | Epona recycles one-step predicted context periodically, close to JEDI switching. GameNGen trains with corruption of historical observations. WorldMem progressively trains memory retrieval over greater gaps. | Pose, actions and short histories are conditioning design variables. No verified common-coordinate Jacobian matching, innovation coupling calibration or inverse diffusion guidance. |
+| **Dreamer 4, Matrix-Game 4, LingBot v2** [Dreamer 4 shortcut forcing](https://arxiv.org/html/2509.24527) · [Matrix-Game 4 §§2–4](https://arxiv.org/html/2610.27999) · [LingBot v2 report](https://arxiv.org/abs/2607.07534) | Dreamer 4 trains shortcut-forced action-conditioned rollout with few function evaluations. Matrix commits a dynamic reference from a game engine and demonstrates single-step visual rendering. These are efficiency baselines, with no verified physical amplification-guided allocation. | Shortcut targets capture larger denoising updates. Matrix and LingBot report fast distilled streaming. I did not verify v2 loss details from full text for LingBot and make no further novelty assertion from its release. | No verified matched sensitivity laws, calibrated noise intervention or IDM guidance in these sources. Native Matrix simulator state gives an external-state upper bound for memory; many low-cost results concern rendering. |
+| **V-JEPA AC, DINO-WM, LeWM/SALT, Fast-LeWM, Δ-IRIS, MineWorld, Oasis, Cosmos, GenieRedux** | SALT and Fast-LeWM directly address error propagation using affine state dynamics/recursive supervision and parallel action-prefix prediction respectively. Δ-IRIS/MineWorld compress or parallelize token steps. Oasis tests a stabilization schedule. A comparable physical-defect allocator for the other model families was **unverified** here. | SALT’s Eq./Prop. 1 and §3.5 cover propagation decomposition and multi-step rollout training. MineWorld parallel decoding and token stochasticity give controls. Trajectory distillation for the remaining releases was **unverified** from full text in this audit. | DINO-WM and LeWM isolate deterministic representation or transition choices, with release and source checks above. MineWorld assesses inverse dynamics through its VPT-derived action probe. For Oasis, Cosmos and GenieRedux no verified comparison of matched physical expansion, innovation correlations or in-sampler inverse gradients. [SALT §§3–4, App. C](https://arxiv.org/html/2609.33595) · [Fast-LeWM §§3–4 and App. A](https://arxiv.org/html/2606.26217) · [MineWorld §4](https://arxiv.org/html/2504.08388) |
+
+
+ exited 2 in 0ms:
+
+def apply_ram_writes(ale, writes):
+    """Apply audited per-anchor address/old/new triplets to a restored state."""
+    original = ale.getRAM().copy()
+    seen = set()
+    for address, old, new in writes:
+        if not (0 <= address < 128 and 0 <= old <= 255 and 0 <= new <= 255
+                and int(original[address]) == old and address not in seen):
+            raise ValueError("RAM edit does not match the audited state")
+        seen.add(address)
+        ale.setRAM(address, new)
+    edited = ale.getRAM()
+    expected = original.copy()
+    for address, _, new in writes:
+        expected[address] = new
+    if not np.array_equal(edited, expected):
+        raise RuntimeError("RAM byte write/read-back mismatch")
+
+
+def qualified_perturbation(env, tracker, row, proposal):
+    """Regenerate contexts after an address mapping has been qualified separately."""
+    import cv2
+
+    if not row["anchor"] >= CONTEXT or proposal.get("reason"):
+        return None, proposal.get("reason", "no pre-context boundary")
+    if not proposal.get("contact_free_context"):
+        return None, "context contact audit missing"
+    commands = np.concatenate(([int(row["pre_context_action"])], row["actions"][:CONTEXT - 1 + 16]))
+    env.reset(seed=int(row["env_seed"]))
+    for action in row["prefix_actions"]:
+        real_step(env, action)
+    state = snapshot(env)
+    reference = follow(env, commands)
+    if not np.array_equal(reference[0], row["obs"][:CONTEXT + 16]):
+        raise RuntimeError("Perturbation baseline failed to reproduce the factual window")
+    writes = proposal["writes"]
+    if not writes or all(old == new for _, old, new in writes):
+        return None, "no effective byte change"
+    restore(env, state)
+    apply_ram_writes(env.ale, [(address, old, old) for address, old, _ in writes])
+    sham = follow(env, commands)
+    assert_trace(sham, reference, "perturbation sham")
+
+    def refresh_raw(edits):
+        restore(env, state)
+        apply_ram_writes(env.ale, edits)
+        xy = []
+        for _ in range(2):
+            _, _, terminated, truncated, _ = env.env.step(int(commands[0]))
+            if terminated or truncated:
+                return np.full((2, 2), np.nan)
+            frame = env.ale.getScreenRGB().copy()
+            xy.append(tracker.points(cv2.resize(frame, (64, 64), interpolation=cv2.INTER_AREA))[0])
+        return np.asarray(xy)
+
+    raw = refresh_raw(writes) - refresh_raw([])
+    restore(env, state)
+    apply_ram_writes(env.ale, writes)
+    edited, _, _, flags = follow(env, commands)
+    if len(edited) != len(commands) or flags.any():
+        return None, "edited branch ends before the endpoint"
+    x = track_stack(edited, tracker)
+    y = track_stack(reference[0], tracker)
+    shift = x[:CONTEXT, 0] - y[:CONTEXT, 0]
+    others = x[:CONTEXT, 1:] - y[:CONTEXT, 1:]
+    if not (np.isfinite(shift).all() and np.isfinite(others).all()
+            and np.isfinite(raw).all() and (np.linalg.norm(others, axis=-1) <= 1).all()):
+        return None, "invisible object or non-ball motion"
+    if (not np.all(np.linalg.norm(np.diff(x[:CONTEXT, 0], n=2, axis=0), axis=-1) <= 1.5)
+            or not np.all(np.linalg.norm(np.diff(y[:CONTEXT, 0], n=2, axis=0), axis=-1) <= 1.5)):
+        return None, "non-smooth context motion"
+    velocity = np.diff(shift, axis=0)
+    amp = proposal["amplitude"]
+    tolerance = max(0.5, abs(amp) * 0.25)
+    if proposal["kind"] == "position":
+        valid = (abs(raw[0, 0] - amp) <= tolerance and abs(shift[0, 0] - amp) <= tolerance
+                 and abs(shift[0, 1]) <= 1 and np.max(np.linalg.norm(velocity, axis=-1)) <= 0.5)
+        input_size = np.linalg.norm(shift[-1])
+    else:
+        valid = (abs(4 * (raw[1, 0] - raw[0, 0]) - amp) <= tolerance
+                 and abs(velocity[0, 0] - amp) <= tolerance and abs(velocity[0, 1]) <= 1
+                 and np.linalg.norm(shift[0] - velocity[0]) <= 1)
+        input_size = np.linalg.norm(velocity[-1])
+    if not valid or input_size < 0.5:
+        return None, "render/kinematic consistency check failed"
+    return (edited, x[CONTEXT:, 0] - y[CONTEXT:, 0], float(input_size)), None
+
+
+def run_perturbations(args, env, model, tracker, paths, manifest):
+    doc = json.loads(args.ram_edits.read_text())
+    if (doc["rom_sha256"] != manifest["rom_sha256"] or not doc["mapping_source"]
+            or not doc["calibration_record"] or len(paths) != 128):
+        raise ValueError("Need ROM-matched mapping, calibration provenance and the full test split")
+    lock_manifest(args.output / "perturb_manifest.json", manifest | {
+        "edits": sha256(args.ram_edits), "palette": sha256(args.palette),
+        "labels": sha256(args.labels), "member_chunk": args.member_chunk,
+    })
+    entries = {row["attempt"]: row["cells"] for row in doc["episodes"]}
+    if set(entries) != {path.stem for path in paths} or len(entries) != len(doc["episodes"]):
+        raise ValueError("RAM edit ledger needs one row per retained test episode")
+    cells = [(kind, sign * value) for kind, levels in (("position", (1, 2, 4)), ("velocity", (0.5, 1, 2)))
+             for value in levels for sign in (-1, 1)]
+    groups = {cell: [] for cell in cells}
+    rejected = {cell: {} for cell in cells}
+    for path in paths:
+        if all(len(group) >= 64 for group in groups.values()):
+            break
+        row = read_shard(path)
+        proposals = {(p["kind"], p["amplitude"]): p for p in entries[path.stem]}
+        if set(proposals) != set(cells) or len(proposals) != len(entries[path.stem]):
+            raise ValueError(f"Need every signed RAM cell with writes or rejection reason for {path.stem}")
+        baseline = None
+        for cell in cells:
+            if len(groups[cell]) >= 64:
+                continue
+            kind, amp = cell
+            target = args.output / "perturb" / f"{path.stem}_{kind}_{amp}.npz"
+            if not target.exists():
+                fixture, reason = qualified_perturbation(env, tracker, row, proposals[cell])
+                out = {"reason": reason or ""}
+                if fixture is not None:
+                    edited, true_delta, input_size = fixture
+                    key = (args.game, "perturb", int(path.stem))
+                    obs, act = tensors(row, model.device)
+                    if baseline is None:
+                        forecast = model.roll(obs, act, key, 16, MEMBERS)
+                        baseline = track_stack(model_rgb(forecast), tracker)[..., 0, :]
+                    forecast = model.roll(pixels(edited, model.device), act, key, 16, MEMBERS)
+                    delta = track_stack(model_rgb(forecast), tracker)[..., 0, :] - baseline
+                    out.update(true=true_delta, model=delta, input_size=input_size)
+                atomic_write(target, out)
+            out = read_shard(target)
+            reason = str(out["reason"])
+            if reason:
+                rejected[cell][reason] = rejected[cell].get(reason, 0) + 1
+            else:
+                groups[cell].append(out)
+    summary = {}
+    for cell, records in groups.items():
+        label = f"{cell[0]}/{cell[1]}"
+        summary[label] = {"accepted": len(records), "rejected": rejected[cell]}
+1132 src/diamond_probe.py
+ls: cannot access 'docs/pc_jobs/DONE_4a.md': No such file or directory
+
+exec
+/usr/bin/zsh -lc "rg -n '"'^def |''^class |''^from |''^import |s_tmax'"' src/diamond_probe.py; sed -n '560,635p' src/diamond_probe.py" in /home/paprika/jepresearch
+ succeeded in 0ms:
+6:from __future__ import annotations
+8:import argparse
+9:import copy
+10:import hashlib
+11:import json
+12:import math
+13:import os
+14:from pathlib import Path
+15:import random
+16:import sys
+17:import time
+19:import numpy as np
+20:import torch
+43:def seed(*key):
+48:def rng(*key):
+52:def sha256(path):
+60:def atomic_write(path, value):
+71:def lock_manifest(path, manifest):
+78:def read_shard(path):
+83:def pixels(frames, device):
+87:def create_env(game, config, sticky=0.0):
+101:def time_limits(env):
+113:def snapshot(env, include_rng=True):
+123:def restore(env, state, restore_numpy=True):
+134:def real_step(env, action):
+141:def follow(env, actions):
+150:def assert_trace(actual, expected, label):
+160:def collect_episode(env, actor, names, key, smoke):
+226:def collect(args, env, actor, names):
+246:def sticky_check(args, config, names):
+276:def trace_hash(trace):
+284:class Tracker:
+352:class Forecast:
+398:def track_stack(array, tracker):
+405:def model_rgb(array):
+409:def endpoint(pred, truth, tracker):
+437:def add_metrics(target, name, metrics, *, keep_residual=False):
+443:def tensors(row, device):
+447:def score_anchor(row, model, tracker, key, cal_index=None):
+499:def run_test_arms(row, model, tracker, key, obs, actions, free, truth, result):
+548:def accepted_paths(directory):
+553:def ranked(values):
+559:def spearman(x, y):
+566:def interval(samples, alpha=0.05):
+570:def divide(numerator, denominator):
+575:def finite(value):
+579:def ratio_ci(top, bottom, samples):
+584:def average_scores(rows):
+612:def skill_check(rows, samples):
+625:def spread_summary(rows, samples):
+661:def accumulation(residual, choices):
+681:def attribution(cal, rows, samples, key, competent):
+713:def score(args, env, agent, sampler_config, manifest):
+781:def apply_ram_writes(ale, writes):
+799:def qualified_perturbation(env, tracker, row, proposal):
+868:def run_perturbations(args, env, model, tracker, paths, manifest):
+926:def gain_summary(records, key):
+972:def smoke_env(args, env, config, device):
+997:def verdict(root):
+1019:def main():
+1063:def execute(args, device):
+1084:    if sampler_dict["s_tmax"] == '${eval:\'float("inf")\'}':
+1085:        sampler_dict["s_tmax"] = math.inf
+    x, y = ranked(x), ranked(y)
+    if not x.std() or not y.std():
+        return np.nan
+    return np.corrcoef(x, y)[0, 1]
+
+
+def interval(samples, alpha=0.05):
+    return np.quantile(samples, [alpha / 2, 1 - alpha / 2]).tolist() if np.isfinite(samples).all() else None
+
+
+def divide(numerator, denominator):
+    numerator, denominator = np.broadcast_arrays(numerator, denominator)
+    return np.divide(numerator, denominator, where=denominator > 0, out=np.full(numerator.shape, np.nan))
+
+
+def finite(value):
+    return float(value) if np.isfinite(value) else None
+
+
+def ratio_ci(top, bottom, samples):
+    ratios = divide(top[samples].mean(1), bottom[samples].mean(1))
+    return {"estimate": finite(divide(top.mean(), bottom.mean())), "ci95": interval(ratios)}
+
+
+def average_scores(rows):
+    if not rows:
+        return {}
+    scores = {}
+    field_names = ("pixel_member", "pixel_mean", "obj_member", "obj_mean", "spread", "energy",
+                   "presence", "truth_presence", "position_error", "speed_error")
+    for key in rows[0]:
+        field = next((field for field in field_names if key.endswith(f"_{field}")), None)
+        if field is None:
+            continue
+        # Check truth presence before the generic presence suffix.
+        if key.endswith("_truth_presence"):
+            field = "truth_presence"
+        arr = np.stack([row[key] for row in rows])
+        axes = (0, 1) if field in {"pixel_member", "obj_member", "presence", "position_error", "speed_error"} else 0
+        size = np.isfinite(arr).sum(axis=axes)
+        means = divide(np.nansum(arr, axis=axes), size)
+        scores[key] = np.where(np.isfinite(means), means, None).tolist()
+        if field == "presence":
+            truth_key = key.removesuffix("_presence") + "_truth_presence"
+            target = np.stack([row[truth_key] for row in rows])
+            scores[key.removesuffix("_presence") + "_presence_disagreement"] = (
+                arr != target[:, None]).mean(axis=(0, 1)).tolist()
+        if field in {"pixel_member", "obj_member"}:
+            scores[key + "_by_member"] = arr.mean(axis=0).tolist()
+    return scores
+
+
+def skill_check(rows, samples):
+    scores = {}
+    for field in ("pixel_member", "obj_member"):
+        for h in (8, 16):
+            loss = np.array([row[f"free_{field}"][:, h - 1].mean() for row in rows])
+            for baseline in ("persist", "shuffle"):
+                control = np.array([row[f"{baseline}_{field}"][:, h - 1].mean() for row in rows])
+                scores[f"{field}/{h}/{baseline}"] = ratio_ci(loss, control, samples)
+    passed = all(s["estimate"] is not None and s["estimate"] <= 0.95
+                 and s["ci95"] is not None and s["ci95"][1] < 1 for s in scores.values())
+    return passed, scores
+
+
+def spread_summary(rows, samples):
+    results = {}
+    for h in (1, 8):
+        spread = np.array([row["free_spread"][h - 1] for row in rows])
+        err = np.sqrt([row["free_obj_mean"][h - 1] for row in rows])
+        fixed = np.array([row["k1_fixed_obj_mean"][h - 1] for row in rows])
+        ratio = ratio_ci(spread**2, fixed, samples)
+        r = math.sqrt(ratio["estimate"]) if ratio["estimate"] is not None else None
+        ri = [math.sqrt(v) for v in ratio["ci95"]] if ratio["ci95"] is not None else None
+        si = interval(np.array([spearman(spread[s], err[s]) for s in samples]))
+        status = "unresolved"
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/pc_jobs/JOB_4b.md
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/matched_pair_spec.md
