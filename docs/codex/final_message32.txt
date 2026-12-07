@@ -1,0 +1,8 @@
+Created all four Brief 32 deliverables.
+
+- [JOB 4b preregistration](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b_prereg.md) fixes the evaluation gates, accumulation null, and mechanism decision rules.
+- [JOB 4b PC handoff](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b.md) is **DRAFT** pending `DONE_4a.md` and coordinator approval.
+- [DIAMOND probe](/home/paprika/jepresearch/src/diamond_probe.py) implements seeded, resumable collection and scoring with a smoke mode.
+- [Matched offline pair spec](/home/paprika/jepresearch/docs/codex/matched_pair_spec.md) specifies the Breakout comparison under fixed and randomized frame skip.
+
+Static checks passed for Python 3.10 syntax, name resolution, registered constants, and Markdown links. The probe, DIAMOND, and ALE were not executed. Breakout and Pong ball RAM addresses remain unverified, so the perturbation arm requires ROM-matched evidence before use.
