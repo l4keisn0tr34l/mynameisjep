@@ -207,8 +207,9 @@ def evaluate(det_names, flow_name, Ks=(1, 2, 4, 8, 32), M=16, tag="eval"):
         for h in HZ:
             mse = ((mean[:, h - 1] - truth[h]) ** 2).mean(-1).cpu().numpy(); es = es_of(fc[:, :, h - 1], truth[h]).cpu().numpy(); st["mse"][h] = mse; st["es"][h] = es
             tm = ((tfc.mean(1)[:, h - 1] - truth[h]) ** 2).mean(-1).cpu().numpy()
+            mem = ((fc[:, :, h - 1] - truth[h][:, None]) ** 2).mean(-1).mean(1).cpu().numpy(); st.setdefault("mse_member", {})[h] = mem
             norms = fc[:, 0, h - 1].norm(dim=-1)
-            r[h] = {"mse": float(mse.mean()), "teacher_forced_mse": float(tm.mean()), "es": float(es.mean()),
+            r[h] = {"mse": float(mse.mean()), "mse_member_mean": float(mem.mean()), "teacher_forced_mse": float(tm.mean()), "es": float(es.mean()),
                     "mse_skill_vs_persistence": B.stat(lambda a, b: 100 * (1 - a / b), mse, pers_mse[h]), "mse_skill_vs_climatology": B.stat(lambda a, b: 100 * (1 - a / b), mse, clim_mse[h]),
                     "es_skill_vs_persistence": B.stat(lambda a, b: 100 * (1 - a / b), es, pers_es[h]), "es_skill_vs_climatology": B.stat(lambda a, b: 100 * (1 - a / b), es, clim_es[h]),
                     "norm_q05_50_95": [float(norms.quantile(q)) for q in (0.05, 0.5, 0.95)], "true_norm_q05_50_95": [float(truth[h].norm(dim=-1).quantile(q)) for q in (0.05, 0.5, 0.95)]}
@@ -217,8 +218,12 @@ def evaluate(det_names, flow_name, Ks=(1, 2, 4, 8, 32), M=16, tag="eval"):
         res[name] = r; store[name] = st; print(name, {h: (round(v["mse"], 4), round(v["mse_skill_vs_persistence"]["est"], 1)) for h, v in r.items()}, flush=True)
     g21 = load("codex_gate21"); tA0, fA0 = g21.forecasts(z.cpu().numpy(), a.cpu().numpy())      # A0 official predictor (Brief 21 code path)
     summarize("A0_official", torch.as_tensor(fA0, device=dev)[:, None], torch.as_tensor(tA0, device=dev)[:, None])
+    noise16 = sample_noise(N, M)
     for nm in det_names:
         m, _ = load_model(nm); summarize(nm, rollout(m, z, a), teacher(m, z, a))
+        for mod in m.modules():                        # equal-size ensemble control: dropout ON (BatchNorm stays in eval mode)
+            if isinstance(mod, nn.Dropout): mod.train()
+        torch.manual_seed(77); summarize(nm + "_mcd", rollout(m, z, a, M=M, noise=noise16), teacher(m, z, a, M=M, noise=noise16))
     if flow_name:
         m, _ = load_model(flow_name); noise = sample_noise(N, M)
         for K in Ks: summarize(f"{flow_name}_K{K}", rollout(m, z, a, K=K, M=M, noise=noise), teacher(m, z, a, K=K, M=M, noise=noise))
@@ -232,10 +237,19 @@ def evaluate(det_names, flow_name, Ks=(1, 2, 4, 8, 32), M=16, tag="eval"):
                 res["contrasts"][f"G4_{n1}_over_K{Ks[-1]}_mse_h{h}"] = B.stat(lambda a, b: a / b, store[n1]["mse"][h], store[n2]["mse"][h])
                 res["contrasts"][f"G4_{n1}_minus_K{Ks[-1]}_es_h{h}"] = B.stat(lambda a, b: a - b, store[n1]["es"][h], store[n2]["es"][h])
     for h in (10, 15):
+        fk = f"{flow_name}_K1" if flow_name else None
+        if fk in store:
+            for ref in ("detres_last", "det"):
+                if ref + "_mcd" in store:
+                    res["contrasts"][f"G5b_flowK1_ensmean_over_{ref}_mcd_ensmean_mse_h{h}"] = B.stat(lambda a, b: a / b, store[fk]["mse"][h], store[ref + "_mcd"]["mse"][h])
+                    res["contrasts"][f"G5b_flowK1_member_over_{ref}_mcd_member_mse_h{h}"] = B.stat(lambda a, b: a / b, store[fk]["mse_member"][h], store[ref + "_mcd"]["mse_member"][h])
+                if ref in store: res["contrasts"][f"G5b_flowK1_member_over_{ref}_single_mse_h{h}"] = B.stat(lambda a, b: a / b, store[fk]["mse_member"][h], store[ref]["mse"][h])
+            for K in Ks:
+                res["contrasts"][f"G4b_member_K{K}_over_ensmean_K{K}_h{h}"] = B.stat(lambda a, b: a / b, store[f"{flow_name}_K{K}"]["mse_member"][h], store[f"{flow_name}_K{K}"]["mse"][h])
         for ref in ("detres_last", "det", "detc_last"):
             if ref in store and flow_name and f"{flow_name}_K1" in store:
                 res["contrasts"][f"G5_flowK1_over_{ref}_mse_h{h}"] = B.stat(lambda a, b: a / b, store[f"{flow_name}_K1"]["mse"][h], store[ref]["mse"][h])
-    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); print(json.dumps({k: v for k, v in res["contrasts"].items() if k.startswith("G5")}, indent=1)); return res
+    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); print({k: (round(v["est"],3), [round(x,3) for x in v["ci"]]) for k, v in res["contrasts"].items() if k.startswith(("G5","G4b"))}); return res
 @torch.no_grad()
 def aleatoric(det_name, flow_name, K=32, M=16):
     zA, aA, epiA = test_set(all_windows=True); zA, aA = zA[:, :4], aA[:, :3]
