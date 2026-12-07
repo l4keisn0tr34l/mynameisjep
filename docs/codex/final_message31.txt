@@ -1,0 +1,5 @@
+Completed [foundations31.md](/home/paprika/jepresearch/docs/codex/foundations31.md) with the source and checkpoint audit, benchmark comparison, mechanism review, and three costed research strategies.
+
+I recommend starting with **WDDQ** to measure how latent sampling, decoder feedback, and rollout history each contribute to drift. **DIAMOND** provides the paired Atari replay control, and **Semantic-WM** provides the closest released comparison across JEPA and reconstruction latents.
+
+I could not verify public JEDI code or checkpoints. The report includes an unsent request email and identifies the implementation details that still need author confirmation. No training or inference was run.

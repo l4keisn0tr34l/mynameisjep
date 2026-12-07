@@ -110,3 +110,52 @@ web search:
 web search: MiraBench dataset ground truth action forks replay robotic world models official Github Hugging Face Sim novel actions horizon ...
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The source checks distinguish three different outcomes: visual drift, action response, and faithful prediction from a known state. The report now reflects those differences. I’m using them to specify the controls and compute budgets for the three proposed experiments.
+web search: 
+web search: MiraBench Evaluating Action-Conditioned Reliability 2605.29360 perturbations paired ground truth 3,000 action trajectories robot benchmark Cosmos ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: Video World Models Need Predictable Latents world model arxiv checkpoint GitHub action diffusion 2026 ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: MIRA multiplayer interactive world models representation autoencoders released checkpoints hugging face kyutai rocket science 2607.05352
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: CADRE kyutai Hugging Face action conditioned world model weights CADRE world model checkpoints Rocket League Minecraft Bridge github
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: site:droid-dataset.github.io DROID license dataset CC-BY license FAQ original Standard Dataset ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Completed [foundations31.md](/home/paprika/jepresearch/docs/codex/foundations31.md) with the source and checkpoint audit, benchmark comparison, mechanism review, and three costed research strategies.
+
+I recommend starting with **WDDQ** to measure how latent sampling, decoder feedback, and rollout history each contribute to drift. **DIAMOND** provides the paired Atari replay control, and **Semantic-WM** provides the closest released comparison across JEPA and reconstruction latents.
+
+I could not verify public JEDI code or checkpoints. The report includes an unsent request email and identifies the implementation details that still need author confirmation. No training or inference was run.
+tokens used
+2,54,480
+Completed [foundations31.md](/home/paprika/jepresearch/docs/codex/foundations31.md) with the source and checkpoint audit, benchmark comparison, mechanism review, and three costed research strategies.
+
+I recommend starting with **WDDQ** to measure how latent sampling, decoder feedback, and rollout history each contribute to drift. **DIAMOND** provides the paired Atari replay control, and **Semantic-WM** provides the closest released comparison across JEPA and reconstruction latents.
+
+I could not verify public JEDI code or checkpoints. The report includes an unsent request email and identifies the implementation details that still need author confirmation. No training or inference was run.
