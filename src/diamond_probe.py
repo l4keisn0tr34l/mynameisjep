@@ -95,6 +95,8 @@ def create_env(game, config, sticky=0.0):
     )
     if config.id != f"{game}NoFrameskip-v4" or inner.unwrapped._frameskip != 1:
         raise ValueError("Unexpected ALE registration or emulator repeat")
+    if inner.unwrapped.ale.getFloat("repeat_action_probability") != sticky:
+        raise ValueError("Unexpected ALE sticky-action setting")
     return AtariPreprocessing(inner, noop_max=30, frame_skip=4, screen_size=config.size)
 
 
@@ -767,8 +769,12 @@ def score(args, env, agent, sampler_config, manifest):
               "nfe_sum": sum(int(row["nfe"]) for row in cal + rows),
               "test_curves": average_scores(rows), "validation_curves": average_scores(cal[:16])}
     if timings:
-        peak = (torch.cuda.max_memory_allocated(model.device) if model.device.type == "cuda" else None)
-        atomic_write(args.output / f"timing-{time.time_ns()}.json", {"peak_cuda_alloc_bytes": peak, "rows": timings})
+        cuda = model.device.type == "cuda"
+        atomic_write(args.output / f"timing-{time.time_ns()}.json", {
+            "peak_cuda_alloc_bytes": torch.cuda.max_memory_allocated(model.device) if cuda else None,
+            "peak_cuda_reserved_bytes": torch.cuda.max_memory_reserved(model.device) if cuda else None,
+            "rows": timings,
+        })
     if tracker and not args.smoke and len(rows) == 128 and len(cal) == 32:
         key = (args.game, "summary")
         samples = rng(*key, "test-bootstrap").integers(len(rows), size=(BOOTSTRAPS, len(rows)))
@@ -810,8 +816,13 @@ def qualified_perturbation(env, tracker, row, proposal):
         real_step(env, action)
     state = snapshot(env)
     reference = follow(env, commands)
-    if not np.array_equal(reference[0], row["obs"][:CONTEXT + 16]):
-        raise RuntimeError("Perturbation baseline failed to reproduce the factual window")
+    assert_trace((reference[0][1:], reference[1][1:], reference[2][1:], reference[3][1:]),
+                 (row["obs"][1:CONTEXT + 16], row["ram"][1:CONTEXT + 16],
+                  row["reward"][:CONTEXT + 15], row["flags"][:CONTEXT + 15]),
+                 "perturbation factual window")
+    if not np.array_equal(reference[0][0], row["obs"][0]) or not np.array_equal(reference[1][0], row["ram"][0]):
+        raise RuntimeError("Perturbation baseline starts from a different observation or RAM state")
+    # TODO(DONE_4a): Supply ROM-specific ball position/velocity byte mappings and calibrated writes.
     writes = proposal["writes"]
     if not writes or all(old == new for _, old, new in writes):
         return None, "no effective byte change"

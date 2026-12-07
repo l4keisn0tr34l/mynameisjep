@@ -4204,3 +4204,145 @@ patch: completed
 apply patch
 patch: completed
 /home/paprika/jepresearch/docs/codex/matched_pair_spec.md
+exec
+/usr/bin/zsh -lc "python3 - <<'PY'
+import ast
+from collections import Counter
+from pathlib import Path
+path = Path('src/diamond_probe.py')
+source = path.read_text()
+module = ast.parse(source, filename=str(path), feature_version=(3, 10))
+compile(module, str(path), 'exec')
+functions = [node.name for node in module.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+assert all(v == 1 for v in Counter(functions).values())
+print(f'Python 3.10 grammar and bytecode compilation passed in memory ({len(functions)} unique top-level definitions)')
+for path in (Path('docs/pc_jobs/JOB_4b_prereg.md'), Path('docs/pc_jobs/JOB_4b.md'), Path('docs/codex/matched_pair_spec.md')):
+    content = path.read_text()
+    assert content.endswith('\\n') and content.count('"'```'"') % 2 == 0
+    print(f'{path}: {len(content.splitlines())} lines, balanced Markdown fences')
+assert Path('docs/pc_jobs/JOB_4b.md').read_text().splitlines()[0] == '# STATUS: DRAFT'
+PY
+rg -n ';|TODO|UNVERIFIED' docs/pc_jobs/JOB_4b*.md docs/codex/matched_pair_spec.md src/diamond_probe.py
+find docs/pc_jobs docs/codex src -type f -newer docs/codex/BRIEF32.md | sort" in /home/paprika/jepresearch
+ succeeded in 4ms:
+Python 3.10 grammar and bytecode compilation passed in memory (48 unique top-level definitions)
+docs/pc_jobs/JOB_4b_prereg.md: 48 lines, balanced Markdown fences
+docs/pc_jobs/JOB_4b.md: 59 lines, balanced Markdown fences
+docs/codex/matched_pair_spec.md: 78 lines, balanced Markdown fences
+docs/codex/matched_pair_spec.md:28:| Actor and decoder | Shipped actor used only for collecting data; native RGB forecasts | Same frozen collection actor in RGB. No actor training and no decoder gradient into dynamics or encoder. Fit a deterministic evaluation-only RGB readout on frozen target encodings. |
+docs/codex/matched_pair_spec.md:40:These choices define an offline adaptation of the published end-to-end dynamics. The authors' exact wrapper, source, checkpoints, seed behavior and online logs remain UNVERIFIED. Use [JEDI §3, Algorithm 1, Tables 2–3 and Appendix D](https://arxiv.org/html/2605.13013) and [foundations §1](foundations31.md) for provenance.
+docs/codex/matched_pair_spec.md:44:| Fig. 7 caption suggests a no-frame-skip comparison, and the exact stochastic wrapper, inclusive endpoints, per-tick versus per-decision draw, no-op interactions, policy RNG and visibility of repeat are unavailable. | Standard fixed four as reference and the inclusive iid per-decision law above. Clip only bookkeeping on terminal; do not expose the realized skip. Seed skip separately and log raw time. |
+docs/codex/matched_pair_spec.md:49:| Training noise law is printed iid, but exact log σ schedule and offset are incomplete. EDM initialization and churn implementation within DIAMOND also differ from textbook variants. | Keep DIAMOND lognormal settings, σdata and offset per architecture above. Use as-shipped standard Gaussian initial scale. Keep no churn as primary; use the explicitly described σ̂ correction for the symmetric secondary setting. Do not infer which code the authors used. |
+docs/codex/matched_pair_spec.md:76:Prices, peak memory and throughput under this implementation are UNVERIFIED. Three seeds multiply these single-card totals by three. Budget inference and data collection separately using JOB 4b measurements. Scale using 400,000×seconds/dynamics step + 100,000×seconds/aux step + separately measured validation/readout time, divided by 3,600.
+docs/pc_jobs/JOB_4b_prereg.md:7:- Use the checkpoint's shipped actor-critic in real ALE, sampled categorical actions with the training collector's epsilon 0.01 and LSTM reset on life loss. Use the shipped train env settings with `<Game>NoFrameskip-v4`, underlying skip 1 and sticky probability 0, minimal action space, 1–30 reset no-ops, outer repeat 4, RGB pixelwise max over the final two frames, and 64×64 OpenCV `INTER_AREA`. Preserve emulator continuity on life loss, but end the replay segment there. Retain raw reward, end, truncation and life loss, with its sign available for the training convention. Exclude all windows touching life loss, termination or truncation. The Atari run-time defaults and checkpoint config compatibility are UNVERIFIED until DONE_4a/PC smoke. Log the actual versions, config and ROM/checkpoint hashes.
+docs/pc_jobs/JOB_4b_prereg.md:14:- Track ball and paddle in Breakout, ball and both paddles in Pong, and both players' torso centers in Boxing. Score the same preprocessed RGB for truth and prediction. Freeze each object's crop, palette, tolerance and connected-component area limits from the first 16 calibration games. A unique accepted component provides the centroid in 64×64 pixel coordinates. Otherwise record absent. Annotate five frames per game at h=0,4,8,16,32 from the other 16 calibration games, blinded to prediction. Require per-object visible precision and recall ≥90%, at least 20 labeled visible cases per object, median visible localization error ≤1.5 pixels and 90th percentile ≤3 pixels. Preserve the calibration labels separately from test. Palette/regions are UNVERIFIED. Keep true absence and model tracking failures in the score. Freeze a detection failure rule before main and report per-object visibility and errors, including moving-ball velocity from consecutive visible centroids as a descriptive check.
+docs/pc_jobs/JOB_4b_prereg.md:36:- DIAMOND pins ale-py 0.9.0. Tagged source shows `cloneSystemState()` aliases `cloneState(true)` and restoration reloads the ALE RNG only if the snapshot includes it. The previous executed A/B actions used by the sticky latch are StellaEnvironment members outside that save path. Include-RNG restore restores the saved RNG even if the destination was seeded differently. Changing a setting after loading the ROM is not a verified RNG reseed. Gymnasium's seeded reset loads the ROM again and initializes the destination RNG. Start the sticky diagnostic with p=0.25 immediately after reset/no-ops, with the previous command constrained to NOOP on both source and fresh destinations. Clone both ways. For 16 independent destination seeds, separately reset/reload, restore each snapshot type, then send 32 alternating LEFT/RIGHT actions after FIRE. Compare processed RGB, per-decision RAM and rewards/flags. Expect one trace across include-RNG destinations and ≥2 distinct traces across exclude-RNG destinations. Also run an exploratory same-instance restore following a different last action to disclose the latch issue. Actual replay/registration behavior is UNVERIFIED; record observed results and refuse an exact stochastic-fork claim if equality or divergence is missing. Sticky diagnostics never enter checkpoint performance claims. [ALE 0.9.0 interface](https://github.com/Farama-Foundation/Arcade-Learning-Environment/blob/v0.9.0/src/ale_interface.cpp) · [Stella environment](https://github.com/Farama-Foundation/Arcade-Learning-Environment/blob/v0.9.0/src/environment/stella_environment.cpp) · [ALE serialization](https://github.com/Farama-Foundation/Arcade-Learning-Environment/blob/v0.9.0/src/environment/ale_state.cpp) · [ALE Gymnasium wrapper](https://github.com/Farama-Foundation/Arcade-Learning-Environment/blob/v0.9.0/src/python/env.py)
+docs/pc_jobs/JOB_4b_prereg.md:40:- Breakout and Pong only. Ball position and velocity RAM addresses, bit encoding, valid values, and cartridge mode/revision mapping are **UNVERIFIED**. ALE 0.9.0 confirms `setRAM(index,value)` for a 0–127 byte index and updates the RAM cache, but does not refresh RGB as part of the write. Do not infer addresses from score/lives code or try arbitrary writes on test anchors. Require ROM-matched source/disassembly citation and calibration edits. Use baseline, sham (write original bytes) and signed edits. Position targets x displacements ±{1,2,4} pixels in the 64×64 view. Velocity targets signed x-velocity changes ±{0.5,1,2} pixels/decision. Fix actual byte encodings using calibration seeds only.
+docs/pc_jobs/JOB_4b_prereg.md:48:Budget about 0.55 million image-equivalent denoiser evaluations per game, ~1.6 million total for main, null and validation, plus up to ~0.59 million for all optional perturbation cells. At a projected 75–250 image-equivalent NFE/s, core GPU time is ~2–6 hours of denoising, or ~3–12 wall hours including collection, metrics and I/O. Full perturbation evaluation adds ~0.7–2.2 GPU hours before ALE qualification and annotation. Throughput, temperature, precision and peak VRAM on the 3060 Ti 8 GB are UNVERIFIED. Measure after warmup at member chunks 1 and 4, use a fixed chunk per output directory, and log any restarted manifest. Budget ≤5 GB for probe files (uint8 selected windows and compact score shards, transient native frames only); preserve ≥10 GB free in addition to the already provisioned environment. Retain compact result tables, manifests, validation logs and failure explanations. No experiment is reported by this registration.
+docs/codex/final_message32.txt
+docs/codex/matched_pair_spec.md
+docs/codex/run32.log
+docs/pc_jobs/JOB_4b.md
+docs/pc_jobs/JOB_4b_prereg.md
+src/autosave.sh
+src/diamond_probe.py
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/diamond_probe.py
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/matched_pair_spec.md
+/home/paprika/jepresearch/docs/pc_jobs/JOB_4b_prereg.md
+codex
+The four artifacts are in place. I’m checking the probe’s syntax and cross-checking its thresholds and outputs against the preregistration and PC handoff. `DONE_4a.md` is still absent, so JOB 4b remains in draft.
+exec
+/usr/bin/zsh -lc "rg -n 'def (sample|build_sigmas|load|predict_act_value|make_atari_env|step|reset)|s_churn|done_on_life_loss|num_steps_conditioning' /home/paprika/ext_repos/foundations/diamond/src/{models/diffusion/diffusion_sampler.py,agent.py,models/actor_critic.py,envs/env.py,envs/atari_preprocessing.py} /home/paprika/ext_repos/foundations/diamond/config/{trainer.yaml,agent/default.yaml,env/atari.yaml}; ls -l docs/pc_jobs/JOB_4b_prereg.md docs/pc_jobs/JOB_4b.md src/diamond_probe.py docs/codex/matched_pair_spec.md" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "python3 - <<'PY'
+import ast
+import builtins
+import re
+import symtable
+from collections import Counter
+from pathlib import Path
+
+probe = Path('src/diamond_probe.py')
+source = probe.read_text()
+tree = ast.parse(source, filename=str(probe), feature_version=(3, 10))
+compile(tree, str(probe), 'exec')
+syms = symtable.symtable(source, str(probe), 'exec')
+public = set(dir(builtins)) | {'__name__', '__file__'} | {s.get_name() for s in syms.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+stack = list(syms.get_children())
+while stack:
+    scope = stack.pop()
+    unknown = {s.get_name() for s in scope.get_symbols() if s.is_global() and s.is_referenced()} - public
+    assert not unknown, (scope.get_name(), unknown)
+    stack.extend(scope.get_children())
+function_names = [n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+assert all(count == 1 for count in Counter(function_names).values())
+constants = {n.targets[0].id: ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and isinstance(n.value, (ast.Constant, ast.Tuple))}
+assert constants['CONTEXT'] == 4 and constants['HORIZON'] == 32 and constants['MEMBERS'] == 8
+assert constants['ROOT_SEED'] == 32004 and constants['BOOTSTRAPS'] == 10_000
+assert constants['RESET_LEAD'] == 8 and constants['ATTR_LEAD'] == 16
+assert constants['ATTEMPTS'] == 512 and constants['MAX_EPISODE'] == 4096
+assert constants['SWEEP'] == (1, 2, 3, 5, 10, 20)
+print('PASS Python 3.10 grammar, in-memory compilation, name resolution and preregistered constants')
+paths = tuple(map(Path, ('docs/pc_jobs/JOB_4b_prereg.md', 'docs/pc_jobs/JOB_4b.md', 'docs/codex/matched_pair_spec.md')))
+for path in paths:
+    content = path.read_text()
+    assert content.endswith('\\n') and content.count('"'```'"') % 2 == 0
+    for href in re.findall(r'\\]\\((["'^)]+)'"\\)', content):
+        if not href.startswith(('https:', 'http:', '#')):
+            assert (path.parent / href.split('#')[0]).exists(), (path, href)
+assert paths[1].read_text().splitlines()[0] == '# STATUS: DRAFT'
+print('PASS draft status, Markdown fences and relative links')
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:14:def make_atari_env(
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:18:    done_on_life_loss: bool,
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:45:    if done_on_life_loss:
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:57:    def step(self, actions: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Dict[str, Any]]:
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:75:    def reset(self, *args, **kwargs) -> Tuple[Tensor, Dict[str, Any]]:
+/home/paprika/ext_repos/foundations/diamond/src/envs/env.py:79:    def step(self, actions: Tensor) -> Tuple[Tensor, Tensor, Tensor, Tensor, Dict[str, Any]]:
+/home/paprika/ext_repos/foundations/diamond/config/env/atari.yaml:3:  done_on_life_loss: True
+/home/paprika/ext_repos/foundations/diamond/config/env/atari.yaml:9:  done_on_life_loss: False
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:68:    def predict_act_value(self, obs: Tensor, hx_cx: Tuple[Tensor, Tensor]) -> ActorCriticOutput:
+/home/paprika/ext_repos/foundations/diamond/config/agent/default.yaml:10:    num_steps_conditioning: 4
+/home/paprika/ext_repos/foundations/diamond/src/envs/atari_preprocessing.py:66:    def step(self, action: WrapperActType) -> tuple[WrapperObsType, SupportsFloat, bool, bool, dict[str, Any]]:
+/home/paprika/ext_repos/foundations/diamond/src/envs/atari_preprocessing.py:95:    def reset(
+/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/diffusion_sampler.py:17:    s_churn: float = 0
+/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/diffusion_sampler.py:30:    def sample(self, prev_obs: Tensor, prev_act: Tensor) -> Tuple[Tensor, List[Tensor]]:
+/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/diffusion_sampler.py:35:        gamma_ = min(self.cfg.s_churn / (len(self.sigmas) - 1), 2**0.5 - 1)
+/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/diffusion_sampler.py:61:def build_sigmas(num_steps: int, sigma_min: float, sigma_max: float, rho: int, device: torch.device) -> Tensor:
+/home/paprika/ext_repos/foundations/diamond/src/agent.py:48:    def load(
+/home/paprika/ext_repos/foundations/diamond/config/trainer.yaml:77:    s_churn: 0.0  # Amount of stochasticity
+/home/paprika/ext_repos/foundations/diamond/config/trainer.yaml:108:    seq_length: ${eval:'${world_model_env.horizon} + ${agent.denoiser.inner_model.num_steps_conditioning}'}
+-rw-rw-r-- 1 paprika paprika 20386 Dec  7 18:43 docs/codex/matched_pair_spec.md
+-rw-rw-r-- 1 paprika paprika  7821 Dec  7 18:40 docs/pc_jobs/JOB_4b.md
+-rw-rw-r-- 1 paprika paprika 20493 Dec  7 18:43 docs/pc_jobs/JOB_4b_prereg.md
+-rw-rw-r-- 1 paprika paprika 53375 Dec  7 18:43 src/diamond_probe.py
+
+ succeeded in 11ms:
+PASS Python 3.10 grammar, in-memory compilation, name resolution and preregistered constants
+PASS draft status, Markdown fences and relative links
+
+codex
+Created all four Brief 32 deliverables.
+
+- [JOB 4b preregistration](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b_prereg.md) fixes the evaluation gates, accumulation null, and mechanism decision rules.
+- [JOB 4b PC handoff](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b.md) is **DRAFT** pending `DONE_4a.md` and coordinator approval.
+- [DIAMOND probe](/home/paprika/jepresearch/src/diamond_probe.py) implements seeded, resumable collection and scoring with a smoke mode.
+- [Matched offline pair spec](/home/paprika/jepresearch/docs/codex/matched_pair_spec.md) specifies the Breakout comparison under fixed and randomized frame skip.
+
+Static checks passed for Python 3.10 syntax, name resolution, registered constants, and Markdown links. The probe, DIAMOND, and ALE were not executed. Breakout and Pong ball RAM addresses remain unverified, so the perturbation arm requires ROM-matched evidence before use.
+tokens used
+1,56,046
+Created all four Brief 32 deliverables.
+
+- [JOB 4b preregistration](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b_prereg.md) fixes the evaluation gates, accumulation null, and mechanism decision rules.
+- [JOB 4b PC handoff](/home/paprika/jepresearch/docs/pc_jobs/JOB_4b.md) is **DRAFT** pending `DONE_4a.md` and coordinator approval.
+- [DIAMOND probe](/home/paprika/jepresearch/src/diamond_probe.py) implements seeded, resumable collection and scoring with a smoke mode.
+- [Matched offline pair spec](/home/paprika/jepresearch/docs/codex/matched_pair_spec.md) specifies the Breakout comparison under fixed and randomized frame skip.
+
+Static checks passed for Python 3.10 syntax, name resolution, registered constants, and Markdown links. The probe, DIAMOND, and ALE were not executed. Breakout and Pong ball RAM addresses remain unverified, so the perturbation arm requires ROM-matched evidence before use.
