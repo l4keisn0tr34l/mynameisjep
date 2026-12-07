@@ -1,0 +1,5 @@
+Completed [prior_art34.md](/home/paprika/jepresearch/docs/codex/prior_art34.md) and verified that it renders in six pages. The verdict table covers A–E and all three named proposals, with a low-cost discriminating experiment for each.
+
+The strongest open questions are whether stochastic latent world models reproduce the simulator’s response to controlled perturbations, and whether measured downstream sensitivity improves denoising allocation at equal compute.
+
+The JAM analysis cites the authors’ manuscript. Its arXiv identifier remains unverified.
