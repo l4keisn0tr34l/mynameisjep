@@ -3,3 +3,9 @@ detc it 1000 loss 0.0169 val 0.0101 44s
 detc it 2000 loss 0.0169 val 0.0099 86s
 detc it 3000 loss 0.0175 val 0.0095 129s
 detc it 4000 loss 0.0179 val 0.0092 173s
+detc it 5000 loss 0.0147 val 0.0088 215s
+detc it 6000 loss 0.0160 val 0.0086 258s
+detc it 7000 loss 0.0162 val 0.0086 301s
+detc it 8000 loss 0.0161 val 0.0084 343s
+detc it 9000 loss 0.0159 val 0.0086 385s
+detc it 10000 loss 0.0133 val 0.0086 428s
