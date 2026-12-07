@@ -1,0 +1,46 @@
+{
+ "device": "cpu",
+ "load_seconds": 5.1,
+ "one_prediction_seconds": 5.13,
+ "tokenizer_info": {
+  "H": 224,
+  "W": 224,
+  "C": 3,
+  "patch": 14,
+  "n_latents": 64,
+  "d_bottleneck": 64
+ },
+ "dyn_info": {
+  "k_max": 64,
+  "n_spatial": 32,
+  "d_spatial": 128,
+  "d_model": 1024,
+  "lang_dim": 512
+ },
+ "schedule": {
+  "K": 8,
+  "dt": 0.125
+ },
+ "n_params_tokenizer_M": 101.7,
+ "n_params_dynamics_M": 239.6,
+ "frame_size": [
+  224,
+  224
+ ],
+ "action_dim": 2,
+ "env_action_repeat": 2,
+ "env_control_timestep_s": 0.02,
+ "model_step_s": 0.04,
+ "max_episode_model_steps": 500,
+ "instability": 0.020805446431040764,
+ "pred_vs_truth_mse": 0.0032081047538667917,
+ "persistence_vs_truth_mse": 0.0024472936056554317,
+ "action_slot_sensitivity": {
+  "slot0_nonzero_vs_zero_latent_rms": 0.22329989075660706,
+  "slot1_nonzero_vs_zero_latent_rms": 0.19616398215293884,
+  "slot2_nonzero_vs_zero_latent_rms": 0.0,
+  "slot5_nonzero_vs_zero_latent_rms": 0.0,
+  "zero_action_other_seed_rms(noise floor)": 0.20705090463161469
+ },
+ "PASS_prediction_ran": true
+}
