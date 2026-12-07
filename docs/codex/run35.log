@@ -4341,3 +4341,629 @@ patch: completed
 {"step": 200, "loss": 0.2732860743999481, "aux_loss_reward_end": [0.37462928891181946, 0.11138172447681427], "switch": false, "switched_total": 96, "aux_updates": 50, "encoder_clamp_rms_and_denoiser_clamp_rms": [[0.37701964378356934, 0.3706922233104706], [0.4015471339225769, 0.39394325017929077]], "encoder_grad_norm_dynamics": null, "encoder_grad_norm_aux": null, "data_seconds": 0.0005894089990761131, "step_seconds": 0.2552178379992256, "aux_incremental_seconds": 0.0}
 completed 200 updates, ordered window digest e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2
 
+ succeeded in 68089ms:
+{"step": 200, "loss": 0.2554166615009308, "aux_loss_reward_end": [0.375623881816864, 0.11443658918142319], "switch": false, "switched_total": 0, "aux_updates": 50, "encoder_clamp_rms_and_denoiser_clamp_rms": null, "encoder_grad_norm_dynamics": null, "encoder_grad_norm_aux": null, "data_seconds": 0.000669598000968108, "step_seconds": 0.4713852329987276, "aux_incremental_seconds": 0.0}
+completed 200 updates, ordered window digest e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/matched_pair/evaluate.py
+/home/paprika/jepresearch/src/matched_pair/models.py
+/home/paprika/jepresearch/src/matched_pair/train.py
+exec
+/usr/bin/zsh -lc "git status --short && git diff --check && git diff --stat
+rg -n 'git|DRAFT|results' docs/pc_jobs/JOB_4a.md | head -22
+rg -n 'def (sample|sample_transition|validation_score|sampler_check|sampler_disagreement)|encoder_mean_square|until = args.until' src/matched_pair" in /home/paprika/jepresearch
+ succeeded in 0ms:
+ M docs/codex/run35.log
+ M src/matched_pair/evaluate.py
+ M src/matched_pair/models.py
+ M src/matched_pair/train.py
+ docs/codex/run35.log         | 13 ++++++
+ src/matched_pair/evaluate.py | 98 +++++++++++++++++++++++++++++++++++++-------
+ src/matched_pair/models.py   |  4 +-
+ src/matched_pair/train.py    |  3 +-
+ 4 files changed, 102 insertions(+), 16 deletions(-)
+2:# JOB 4a: install and smoke-test DIAMOND (github.com/eloialonso/diamond, arXiv 2405.12399) and its public Atari-100k checkpoints; report exactly how to run its world model headlessly. Purpose: decide whether we can run inference-only mechanism-existence tests (open-loop error vs horizon, denoising-step sweeps) on a competent pretrained diffusion world model, and how heavy it is. JEDI builds on DIAMOND's library.
+3:Rules: CLAUDE.md applies; untrusted external code: read it, run it only inside its own venv in ~/ext_repos/diamond_job (new empty dir), no sudo except system packages that the DIAMOND README requires (list them and ask the user before installing anything system-wide); keep everything inside that directory + the repo's results/pc/job4a/; commit only text/JSON/logs to `pc-results`.
+4:Steps (report results, errors verbatim, wall times, GPU memory, in docs/pc_jobs/DONE_4a.md):
+5:1. `git clone https://github.com/eloialonso/diamond ~/ext_repos/diamond_job/diamond`; record the commit hash and LICENSE; read README.md and the code layout (src/models/diffusion, src/agent.py, src/play.py, src/envs, config/*). 
+src/matched_pair/evaluate.py:153:def sample_transition(model, history, commands, index, lead, start, device, *, steps=3, churn=0.0):
+src/matched_pair/evaluate.py:179:def validation_score(corpus, path, law, model, readouts, tracker, device):
+src/matched_pair/evaluate.py:215:def sampler_disagreement(model, decoder, frames, actions, tracker, index, device, members):
+src/matched_pair/evaluate.py:240:def sampler_check(args, corpus, tracker, device):
+src/matched_pair/models.py:143:    def sample(self, history, actions, generator, *, steps=3, churn=0.0):
+src/matched_pair/train.py:175:                encoder_mean_square = sum(moment * count for moment, count in enc) / sum(count for _, count in enc)
+src/matched_pair/train.py:176:                clamp_sums += weight * torch.stack([encoder_mean_square, torch.stack(den).mean(0)])
+src/matched_pair/train.py:392:    until = args.until if args.until is not None else (250 if args.profile else cfg.updates)
+
+codex
+Both production-width arms finished 200 CPU updates on Breakout frames and resumed from update 100. They consumed the same ordered windows. I’ll verify the resumed states and run synthetic checks for the readout floor and sampler noise pairing.
+exec
+/usr/bin/zsh -lc "set -e
+export CUDA_VISIBLE_DEVICES=''
+scratch=/tmp/jepresearch-brief35.zRUvtrEJ
+mkdir -p \""'$scratch/pixel/repeat"
+cp "$scratch/pixel/step-100-smoke.pt" "$scratch/pixel/repeat/latest.pt"
+venv/bin/python -B -m src.matched_pair.train --architecture pixel --law fixed --device cpu --manifest "$scratch/corpus/manifest.json" --config "$scratch/smoke.json" --output "$scratch/pixel/repeat" --until 200 --resume > "$scratch/pixel/repeat/resume.jsonl"
+tail -n 1 "$scratch/pixel/repeat/resume.jsonl"' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "set -e
+export CUDA_VISIBLE_DEVICES=''
+scratch=/tmp/jepresearch-brief35.zRUvtrEJ
+mkdir -p \""'$scratch/latent/repeat"
+cp "$scratch/latent/step-100-smoke.pt" "$scratch/latent/repeat/latest.pt"
+venv/bin/python -B -m src.matched_pair.train --architecture latent --law fixed --device cpu --manifest "$scratch/corpus/manifest.json" --config "$scratch/smoke.json" --output "$scratch/latent/repeat" --until 200 --resume > "$scratch/latent/repeat/resume.jsonl"
+tail -n 1 "$scratch/latent/repeat/resume.jsonl"' in /home/paprika/jepresearch
+ succeeded in 15297ms:
+completed 200 updates, ordered window digest e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2
+
+ succeeded in 33760ms:
+completed 200 updates, ordered window digest e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2
+
+exec
+/usr/bin/zsh -lc "cat > /tmp/jepresearch-brief35.zRUvtrEJ/test_evaluate.py <<'PY'
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+import json
+import math
+
+import numpy as np
+import torch
+
+from src.diamond_probe import Tracker, model_rgb
+from src.matched_pair import evaluate
+from src.matched_pair.data import rgb_tensor
+from src.matched_pair.models import DEFAULT_DIAMOND, Dynamics, diamond_modules
+
+root = Path(__file__).parent
+torch.set_num_threads(2)
+torch.manual_seed(35)
+device = torch.device(\"cpu\")
+palette = {\"ball\": dict(colors=[[255, 0, 0]], crop=[0, 0, 64, 32], tolerance=0, area=[1, 1]),
+           \"paddle\": dict(colors=[[0, 255, 0]], crop=[0, 32, 64, 64], tolerance=0, area=[1, 1])}
+tracker = Tracker(palette, \"Breakout\")
+frames = np.zeros((36, 64, 64, 3), np.uint8)
+frames[:, 10, 12, 0] = 255
+frames[:, 40, 24, 1] = 255
+actions = np.asarray([(i // 4 + i) % 4 for i in range(35)])
+truth = rgb_tensor(frames[[11, 19]])
+
+def move(x, dx):
+    result = x.clone()
+    result[:, 0] = result[:, 0].roll(dx, dims=-1)
+    return result
+
+calls = []
+class ToyDynamics:
+    latent = True
+
+    def encode(self, frames):
+        return frames
+
+    def sample(self, history, commands, generator, *, steps, churn):
+        noise = torch.randn(history[:, -1].shape, generator=generator)
+        calls.append((steps, history.clone(), commands.clone(), noise, churn))
+        return move(history[:, -1], 2 if steps == 20 else 1)
+
+model = ToyDynamics()
+forecast = truth.clone()
+forecast[:1] = move(forecast[:1], 4)
+forecast = forecast.expand(8, -1, -1, -1, -1).numpy()
+
+def decoder(x):
+    return move(x, 2)
+
+def object_readout(x):
+    output = [[(12 - 32) / 32, (10 - 32) / 32, 1, (24 - 32) / 32, (40 - 32) / 32, 1]]
+    return torch.tensor(output).expand(len(x), -1)
+
+with patch.object(evaluate, \"validation_windows\", return_value=[(frames, actions)]), \\
+        patch.object(evaluate, \"fixed_rollout\", return_value=forecast):
+    score = evaluate.validation_score(None, None, \"fixed\", model, (decoder, object_readout), tracker, device)
+assert np.allclose(score[\"readout_floor_physical_mean\"], [2, 2])
+assert np.allclose(score[\"physical_member_mean\"], [8, 0])
+assert np.allclose(score[\"physical_growth_over_floor\"], [6, -2])
+assert math.isclose(score[\"physical_growth_over_floor_h16_minus_h8\"], -8)
+assert score[\"selection_score\"] == score[\"physical_member_mean\"][0]
+assert score[\"readout_floor_pixel_mean\"] == score[\"oracle_pixel_member_mean\"]
+assert score[\"coordinate_oracle_physical_mean\"] == [0, 0]
+
+disagreement = evaluate.sampler_disagreement(model, lambda x: x, frames, actions, tracker, 0, device, 4)
+assert len(calls) == 11
+for k3, k20 in (calls[7:9], calls[9:11]):
+    assert (k3[0], k20[0]) == (3, 20)
+    for i in (1, 2, 3):
+        assert torch.equal(k3[i], k20[i])
+    assert torch.equal(k3[2][0], torch.as_tensor(actions[7:11]))
+    assert k3[4] == k20[4] == 0.0
+assert torch.equal(calls[7][3], calls[9][3])
+assert not torch.equal(calls[7][1], calls[9][1])
+assert np.all(model_rgb(calls[9][1][0, -1].numpy())[10, 19] == [255, 0, 0])
+for row in disagreement.values():
+    assert math.isclose(row[\"physical_mse\"], 0.5)
+    assert row[\"latent_mse\"] > 0 and row[\"pixel_mse\"] > 0
+    assert np.array_equal(row[\"visibility\"], np.ones((2, 2)))
+
+fixture = root / \"synthetic-input.json\"
+fixture.write_text(json.dumps(palette))
+output = root / \"synthetic-sampler-check.json\"
+output.unlink(missing_ok=True)
+args = SimpleNamespace(checkpoint=fixture, readout=fixture, palette=fixture, anchors=fixture, law=\"fixed\",
+                       diamond=DEFAULT_DIAMOND, output=output)
+corpus = SimpleNamespace(digest=\"synthetic\")
+with patch.object(evaluate, \"validation_windows\", return_value=[(frames, actions)]), \\
+        patch.object(evaluate, \"load_dynamics\", return_value=(model, {}, 35)), \\
+        patch.object(evaluate, \"load_readouts\", return_value=(lambda x: x, object_readout)):
+    evaluate.sampler_check(args, corpus, tracker, device)
+json_result = json.loads(output.read_text())
+assert json_result[\"nfe_per_anchor\"] == 268 and json_result[\"anchors\"] == 1
+assert math.isclose(json_result[\"scores\"][\"generated\"][\"physical_rms\"], math.sqrt(0.5))
+
+blocks, inner, _ = diamond_modules(DEFAULT_DIAMOND)
+native = Dynamics(\"latent\", 4, blocks, inner, smoke=True).eval()
+native_frames = np.random.default_rng(35).integers(256, size=frames.shape, dtype=np.uint8)
+commands = torch.as_tensor(actions)
+with torch.inference_mode():
+    history = native.encode(rgb_tensor(native_frames[:4])[None])
+    first = evaluate.sample_transition(native, history, commands, 0, 1, 0, device)
+    refined = evaluate.sample_transition(native, history, commands, 0, 1, 0, device, steps=20)
+    second = evaluate.sample_transition(native, history, commands, 0, 1, 0, device)
+    assert torch.equal(first, second) and torch.isfinite(refined).all()
+    assert not torch.equal(first, refined)
+    assert max(first.abs().max(), refined.abs().max()) <= 3
+    try:
+        evaluate.sample_transition(native, history, commands, 0, 1, 0, device, steps=0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(\"K=0 sampler should fail\")
+print(json.dumps(dict(readout_floor=score[\"readout_floor_physical_mean\"],
+                      growth=score[\"physical_growth_over_floor\"],
+                      growth_h16_minus_h8=score[\"physical_growth_over_floor_h16_minus_h8\"],
+                      sampler_rms=json_result[\"scores\"][\"truth\"][\"physical_rms\"],
+                      native_rms=(first - refined).square().mean().sqrt().item()), indent=2))
+PY
+CUDA_VISIBLE_DEVICES='' PYTHONPATH=/home/paprika/jepresearch:/home/paprika/.cache/uv/archive-v0/VO0yuEcC_lnlUfef venv/bin/python -B /tmp/jepresearch-brief35.zRUvtrEJ/test_evaluate.py" in /home/paprika/jepresearch
+ succeeded in 1456ms:
+{
+  "readout_floor": [
+    1.9999999999999971,
+    1.9999999999999971
+  ],
+  "growth": [
+    6.000000000000002,
+    -1.9999999999999971
+  ],
+  "growth_h16_minus_h8": -7.999999999999999,
+  "sampler_rms": 0.7071067811865461,
+  "native_rms": 0.0943884328007698
+}
+
+exec
+/usr/bin/zsh -lc "export CUDA_VISIBLE_DEVICES=''
+venv/bin/python -B -m src.matched_pair.train --smoke > /tmp/jepresearch-brief35.zRUvtrEJ/builtin-smoke.log && tail -n 3 /tmp/jepresearch-brief35.zRUvtrEJ/builtin-smoke.log
+venv/bin/python -B -m src.matched_pair.estimate > /tmp/jepresearch-brief35.zRUvtrEJ/estimate.log && tail -n 3 /tmp/jepresearch-brief35.zRUvtrEJ/estimate.log" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "cat > /tmp/jepresearch-brief35.zRUvtrEJ/smoke_report.py <<'PY'
+import json
+from pathlib import Path
+import statistics
+
+import numpy as np
+import torch
+
+from src.matched_pair.data import Corpus, rgb_tensor
+from src.matched_pair.models import DEFAULT_DIAMOND
+from src.matched_pair.train import Config, Trainer
+
+root = Path(__file__).parent
+device = torch.device(\"cpu\")
+replay = Corpus(root / \"corpus/manifest.json\", \"fixed\")
+config = Config.load(root / \"smoke.json\")
+summary = dict(dynamics_windows=len(replay.dynamics_starts), auxiliary_windows=len(replay.auxiliary_starts),
+               cell_config=vars(config))
+
+def same(a, b):
+    if isinstance(a, torch.Tensor):
+        return torch.equal(a, b)
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[key], b[key]) for key in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    return a == b
+
+def state(arm, name):
+    return torch.load(root / arm / name, weights_only=True, map_location=device)
+
+for arch in (\"pixel\", \"latent\"):
+    logs = []
+    for name in (\"first.jsonl\", \"resume.jsonl\"):
+        path = root / arch / name
+        logs.extend(json.loads(line) for line in path.read_text().splitlines() if line.startswith(\"{\"))
+    final = state(arch, \"latest.pt\")
+    repeated = state(arch, \"repeat/latest.pt\")
+    assert same(final, repeated)
+    result = summary[arch] = dict(
+        loss_by_logged_step={row[\"step\"]: row[\"loss\"] for row in logs},
+        loss_first_logged_mean=statistics.mean(row[\"loss\"] for row in logs if row[\"step\"] <= 50),
+        loss_last_logged_mean=statistics.mean(row[\"loss\"] for row in logs if row[\"step\"] >= 160),
+        loss_first_logged_mean_equal_counts=statistics.mean(row[\"loss\"] for row in logs if 10 <= row[\"step\"] <= 50),
+        aux_updates=final[\"aux_updates\"], aux_first_logged=next(row[\"aux_loss_reward_end\"] for row in logs
+                                                              if row[\"aux_loss_reward_end\"] is not None),
+        aux_final_logged=logs[-1][\"aux_loss_reward_end\"],
+        switches=final[\"switches\"], updates=final[\"updates\"],
+        batch_hash=final[\"batch_hash\"], repeat_resume_exact=True)
+    assert final[\"updates\"] == 200 and final[\"aux_updates\"] == 50
+    if arch "'!= "latent":
+        continue
+    raw = np.concatenate([replay.episode(i)["rgb"] for i in range(len(replay.entries))])
+    images = rgb_tensor(raw)
+    trainer = Trainer(arch, "fixed", 0, device, config, replay, DEFAULT_DIAMOND)
+    for step, fname in ((0, None), (100, "step-100-smoke.pt"), (200, "latest.pt")):
+        if fname is not None:
+            trainer.restore(root / arch / fname)
+        trainer.dynamics.eval()
+        with torch.inference_mode():
+            embeddings = torch.cat([trainer.dynamics.encode(batch[:, None])[:, 0]
+                                    for batch in images.split(16)]).flatten(1).double()
+            assert torch.isfinite(embeddings).all() and embeddings.abs().max() <= 3
+            std = embeddings.std(0, correction=0).mean()
+            eigs = torch.linalg.svdvals(embeddings - embeddings.mean(0)).square()
+            weights = eigs[eigs > 0] / eigs.sum()
+            rank = (-torch.special.xlogy(weights, weights).sum()).exp()
+        result.setdefault("embeddings", {})[step] = dict(frames=len(embeddings), dimensions=embeddings.shape[1],
+                                                         mean_feature_std=std.item(), effective_rank=rank.item())
+assert summary["pixel"]["batch_hash"] == summary["latent"]["batch_hash"]
+(root / "smoke-report.json").write_text(json.dumps(summary, indent=2))
+print(json.dumps(summary, indent=2))
+PY
+CUDA_VISIBLE_DEVICES='"'' PYTHONPATH=/home/paprika/jepresearch venv/bin/python -B /tmp/jepresearch-brief35.zRUvtrEJ/smoke_report.py" in /home/paprika/jepresearch
+ succeeded in 4240ms:
+{
+  "dynamics_windows": 209,
+  "auxiliary_windows": 221,
+  "cell_config": {
+    "updates": 200,
+    "windows": 1,
+    "micro_windows": 1,
+    "aux_sequences": 1,
+    "micro_aux": 1,
+    "aux_every": 4,
+    "warmup": 10,
+    "aux_warmup": 5,
+    "checkpoint_every": 50000,
+    "latest_every": 1000,
+    "log_every": 10,
+    "precision": "fp32",
+    "cpu_threads": 4
+  },
+  "pixel": {
+    "loss_by_logged_step": {
+      "1": 1.7978228330612183,
+      "10": 1.868344783782959,
+      "20": 0.9838488101959229,
+      "30": 0.4883384108543396,
+      "40": 0.5601462721824646,
+      "50": 0.7011367082595825,
+      "60": 0.31467220187187195,
+      "70": 0.3210948705673218,
+      "80": 0.41347426176071167,
+      "90": 0.35759174823760986,
+      "100": 0.6515416502952576,
+      "110": 0.36271771788597107,
+      "120": 0.15382051467895508,
+      "130": 0.22918128967285156,
+      "140": 0.31385713815689087,
+      "150": 0.1593787968158722,
+      "160": 0.17635491490364075,
+      "170": 0.19559742510318756,
+      "180": 0.5290396213531494,
+      "190": 0.4272558093070984,
+      "200": 0.2554166615009308
+    },
+    "loss_first_logged_mean": 1.066606303056081,
+    "loss_last_logged_mean": 0.31673288643360137,
+    "loss_first_logged_mean_equal_counts": 0.9203629970550538,
+    "aux_updates": 50,
+    "aux_first_logged": [
+      0.6569627523422241,
+      0.41092735528945923
+    ],
+    "aux_final_logged": [
+      0.375623881816864,
+      0.11443658918142319
+    ],
+    "switches": 0,
+    "updates": 200,
+    "batch_hash": "e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2",
+    "repeat_resume_exact": true
+  },
+  "latent": {
+    "loss_by_logged_step": {
+      "1": 0.9077510833740234,
+      "10": 0.6974510550498962,
+      "20": 0.8940206170082092,
+      "30": 0.9526381492614746,
+      "40": 0.47748106718063354,
+      "50": 0.696773111820221,
+      "60": 0.3764633536338806,
+      "70": 0.5733184218406677,
+      "80": 0.64612877368927,
+      "90": 0.5560396909713745,
+      "100": 0.5211344957351685,
+      "110": 0.4530848562717438,
+      "120": 0.11263195425271988,
+      "130": 0.3262389302253723,
+      "140": 0.5385801196098328,
+      "150": 0.14413052797317505,
+      "160": 0.20393893122673035,
+      "170": 0.2450423240661621,
+      "180": 0.707362174987793,
+      "190": 0.35126814246177673,
+      "200": 0.2732860743999481
+    },
+    "loss_first_logged_mean": 0.771019180615743,
+    "loss_last_logged_mean": 0.3561795294284821,
+    "loss_first_logged_mean_equal_counts": 0.7436728000640869,
+    "aux_updates": 50,
+    "aux_first_logged": [
+      0.7185155153274536,
+      0.35728752613067627
+    ],
+    "aux_final_logged": [
+      0.37462928891181946,
+      0.11138172447681427
+    ],
+    "switches": 96,
+    "updates": 200,
+    "batch_hash": "e46bc05d5665b2f79019c725b5f64db73a4c10b322e45649a781717f4420e9c2",
+    "repeat_resume_exact": true,
+    "embeddings": {
+      "0": {
+        "frames": 252,
+        "dimensions": 1024,
+        "mean_feature_std": 0.026859577198142318,
+        "effective_rank": 24.550406741982
+      },
+      "100": {
+        "frames": 252,
+        "dimensions": 1024,
+        "mean_feature_std": 0.026690842512664563,
+        "effective_rank": 25.24554105804938
+      },
+      "200": {
+        "frames": 252,
+        "dimensions": 1024,
+        "mean_feature_std": 0.025240798956592668,
+        "effective_rank": 26.598883422998902
+      }
+    }
+  }
+}
+
+ succeeded in 9765ms:
+{"step": 20, "loss": 0.8574260473251343, "aux_loss_reward_end": [1.1243698596954346, 0.5843554735183716], "switch": false, "switched_total": 9, "aux_updates": 5, "encoder_clamp_rms_and_denoiser_clamp_rms": [[0.7526146769523621, 0.7246295809745789], [0.6939570903778076, 0.6691315770149231]], "encoder_grad_norm_dynamics": null, "encoder_grad_norm_aux": null, "data_seconds": 0.000837681996927131, "step_seconds": 0.1588340109992714, "aux_incremental_seconds": 0.0}
+smoke latent: 20 steps, 5 aux, 9 switched, final loss 0.857426, resumed at 10, K=3 sample (1, 16, 8, 8), 1.35s
+smoke passed on CPU in 5.49s, matched batch order d237093e4239
+pixel params=10,306,819, dyn/aux TFLOP=0.585/0.836, peak≈1.39 GiB, plain≈17.10 steps/s, mixed≈12.60 steps/s, train-only≈8.8 h/cell
+latent params=10,041,232, dyn/aux TFLOP=0.073/0.275, peak≈1.28 GiB, plain≈136.92 steps/s, mixed≈70.55 steps/s, train-only≈1.6 h/cell
+Costs omit explicit launch overhead, synchronization, data stall, validation and readouts. The estimator does not certify fit. The PC profile determines fit and rental cost.
+
+exec
+/usr/bin/zsh -lc "rg -n 'class.*Encoder|self\\.encoder|class SmallResBlock' /home/paprika/ext_repos/foundations/diamond/src/models/{actor_critic,blocks}.py
+nl -ba /home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py | sed -n '40,116p'
+nl -ba src/matched_pair/README.md | sed -n '45,88p'
+ls -lh /tmp/jepresearch-brief35.zRUvtrEJ/{pixel,latent}" in /home/paprika/jepresearch
+ succeeded in 0ms:
+/home/paprika/ext_repos/foundations/diamond/src/models/blocks.py:116:class SmallResBlock(nn.Module):
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:43:        self.encoder = ActorCriticEncoder(cfg)
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:70:        x = self.encoder(obs)
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:101:class ActorCriticEncoder(nn.Module):
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:110:        self.encoder = nn.Sequential(*encoder_layers)
+/home/paprika/ext_repos/foundations/diamond/src/models/actor_critic.py:113:        return self.encoder(x)
+    40	class ActorCritic(nn.Module):
+    41	    def __init__(self, cfg: ActorCriticConfig) -> None:
+    42	        super().__init__()
+    43	        self.encoder = ActorCriticEncoder(cfg)
+    44	        self.lstm_dim = cfg.lstm_dim
+    45	        input_dim_lstm = cfg.channels[-1] * (cfg.img_size // 2 ** (sum(cfg.down))) ** 2
+    46	        self.lstm = nn.LSTMCell(input_dim_lstm, cfg.lstm_dim)
+    47	        self.critic_linear = nn.Linear(cfg.lstm_dim, 1)
+    48	        self.actor_linear = nn.Linear(cfg.lstm_dim, cfg.num_actions)
+    49	
+    50	        self.actor_linear.weight.data.fill_(0)
+    51	        self.actor_linear.bias.data.fill_(0)
+    52	        self.critic_linear.weight.data.fill_(0)
+    53	        self.critic_linear.bias.data.fill_(0)
+    54	        init_lstm(self.lstm)
+    55	
+    56	        self.env_loop = None
+    57	        self.loss_cfg = None
+    58	
+    59	    @property
+    60	    def device(self) -> torch.device:
+    61	        return self.lstm.weight_hh.device
+    62	
+    63	    def setup_training(self, rl_env: Union[TorchEnv, WorldModelEnv], loss_cfg: ActorCriticLossConfig) -> None:
+    64	        assert self.env_loop is None and self.loss_cfg is None
+    65	        self.env_loop = make_env_loop(rl_env, self)
+    66	        self.loss_cfg = loss_cfg
+    67	
+    68	    def predict_act_value(self, obs: Tensor, hx_cx: Tuple[Tensor, Tensor]) -> ActorCriticOutput:
+    69	        assert obs.ndim == 4
+    70	        x = self.encoder(obs)
+    71	        x = x.flatten(start_dim=1)
+    72	        hx, cx = self.lstm(x, hx_cx)
+    73	        return ActorCriticOutput(self.actor_linear(hx), self.critic_linear(hx).squeeze(dim=1), (hx, cx))
+    74	
+    75	    def forward(self) -> LossAndLogs:
+    76	        c = self.loss_cfg
+    77	        _, act, rew, end, trunc, logits_act, val, val_bootstrap, _ = self.env_loop.send(c.backup_every)
+    78	
+    79	        d = Categorical(logits=logits_act)
+    80	        entropy = d.entropy().mean()
+    81	
+    82	        lambda_returns = compute_lambda_returns(rew, end, trunc, val_bootstrap, c.gamma, c.lambda_)
+    83	
+    84	        loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach()).mean()
+    85	        loss_values = c.weight_value_loss * F.mse_loss(val, lambda_returns)
+    86	        loss_entropy = -c.weight_entropy_loss * entropy
+    87	
+    88	        loss = loss_actions + loss_entropy + loss_values
+    89	
+    90	        metrics = {
+    91	            "policy_entropy": entropy.detach() / math.log(2),
+    92	            "loss_actions": loss_actions.detach(),
+    93	            "loss_entropy": loss_entropy.detach(),
+    94	            "loss_values": loss_values.detach(),
+    95	            "loss_total": loss.detach(),
+    96	        }
+    97	
+    98	        return loss, metrics
+    99	
+   100	
+   101	class ActorCriticEncoder(nn.Module):
+   102	    def __init__(self, cfg: ActorCriticConfig) -> None:
+   103	        super().__init__()
+   104	        assert len(cfg.channels) == len(cfg.down)
+   105	        encoder_layers = [Conv3x3(cfg.img_channels, cfg.channels[0])]
+   106	        for i in range(len(cfg.channels)):
+   107	            encoder_layers.append(SmallResBlock(cfg.channels[max(0, i - 1)], cfg.channels[i]))
+   108	            if cfg.down[i]:
+   109	                encoder_layers.append(nn.MaxPool2d(2))
+   110	        self.encoder = nn.Sequential(*encoder_layers)
+   111	
+   112	    def forward(self, x: Tensor) -> Tensor:
+   113	        return self.encoder(x)
+   114	
+   115	
+   116	@torch.no_grad()
+    45	
+    46	```sh
+    47	python -m src.matched_pair.train --architecture pixel --law fixed --seed 0 \
+    48	  --device cuda:0 --config src/matched_pair/config.json \
+    49	  --manifest /path/to/corpus/manifest.json --output /path/to/separate/runs/pixel-fixed-0
+    50	```
+    51	
+    52	Run both architectures on both laws with the same config. Seed 0 is the pilot and seeds 1 and 2 are replications. The schedule is 400k dynamics updates and 100k auxiliary updates. The effective dynamics batch has 16 ordered pairs and 32 supervised transitions. Use the same precision in every compared cell. If BF16 is unsupported, set `"precision": "fp32"` in a separate config and use distinct run directories.
+    53	
+    54	For each latent candidate, fit the frozen train-only RGB and object-coordinate readouts using `python -m src.matched_pair.evaluate readout --manifest MANIFEST --law LAW --palette PALETTE --device cuda:0 --checkpoint SNAPSHOT --output READOUT_DIR`. Readout checkpoints can also resume. Select candidates with `python -m src.matched_pair.evaluate select --manifest MANIFEST --law LAW --palette PALETTE --device cuda:0 --anchors ANCHORS --candidates CANDIDATES --output SELECTION_JSON`.
+    55	
+    56	- `ANCHORS` is JSON with `corpus_sha256`, `law` and an ordered `anchors` list of 128 objects with `episode_id` and zero-based observation index `start`. Each refers to an independent full game in the validation split. Freeze one list per law for both architectures and all candidates.
+    57	- `CANDIDATES` is a JSON list of the eight scheduled checkpoints. Each item has a `checkpoint` path and, for latent candidates, a `readout` path to the complete `readout.pt`. Relative paths resolve against the candidate list. The selection JSON records all scores and selects the smallest sum of physical mean-member error at leads 8 and 16, breaking ties toward the earliest update. It also records latent true-encode ceilings and the coordinate oracle audit.
+    58	
+    59	Primary selection uses K=3 Euler, ρ=7, endpoints [.002,5], zero churn and standard-Gaussian initialization for each transition. The sampling API also supports churn=1 with all sigmas active, unit added noise and the corrected first denoise at σ̂. Reserve churn for the spec's separately logged random-law diagnostic.
+    60	
+    61	## PC warmup before any GPU rental
+    62	
+    63	After coordinator release, run the fixed-law pixel and latent cells **serially**, using the same replay order, seed 0, effective 16 paired windows per dynamics batch, 32 auxiliary sequences per batch, microbatch two paired windows and two sequences, and a common precision policy. Use the training command above with `--profile` and a fresh directory per cell. It runs 50 warmup updates and 200 timed optimizer updates, with the regular every-fourth auxiliary, plus stop-gradient assertions and switching counters. Keep the profile stdout logs and the `latest.pt` from each cell.
+    64	
+    65	Measure and retain:
+    66	
+    67	1. Synchronized plain-update wall time, wall time including auxiliary updates, and incremental auxiliary time. Record elapsed data stall, effective transitions/s and the ordered window digest.
+    68	2. Peak allocated and reserved GPU bytes, fit/OOM with the microbatch sizes and precision, and FP32 parameter/optimizer policy. If either cell OOMs, retry once at microbatch one, keeping effective batches and the shared switching coin. Report the retry's sizes with its own measurements.
+    69	3. First, middle and last measured losses, plus auxiliary reward/end losses, encoder gradient norms from dynamics and auxiliary before clipping, verified latent stop-gradient transitions and the realized switching count.
+    70	4. Synchronized fixed-action K=3 rollout time and image-equivalent NFE in both architectures. Time one frozen latent readout minibatch after a warmup minibatch. Run `python -m src.matched_pair.evaluate profile --manifest MANIFEST --law fixed --palette PALETTE --device cuda:0 --checkpoint PROFILE_DIR/latest.pt` for each profile checkpoint. Record the batch size and observed loss.
+    71	5. The per-cell time and fit envelope using 400,000 × plain-update seconds + 100,000 × incremental auxiliary seconds, then add separately projected validation and readout time. Report risks and fit before any rental decision.
+    72	
+    73	## Implementation choices and limits
+    74	
+    75	- The pixel model uses the native DIAMOND U-Net, zero output **weights**, quantized clean outputs and the shipped EDM coefficients. Its paired training loss is teacher-forced at both leads, as specified for this comparison. The online DIAMOND trainer feeds its preceding denoised estimate into later losses. The local auxiliary adapter reuses DIAMOND blocks and reproduces the shipped residual and LSTM shapes and initialization for pixel. Latent retains the reward head's bottleneck attention with downsampling removed. The separate latent dynamics U-Net has no attention or spatial downsampling. Its output convolution starts with both weights and bias at zero.
+    76	- The latent encoder has four deterministic residual stages and emits 16×8×8. The encoder and reconstructed clean estimate use `3*tanh(z/3)`. The raw residual MSE is computed before the clean clamp. Both future targets and noisy inputs are detached. The batch-wide coin replaces only the newest history item in the second transition. Replacement uses one denoise of a corrupted first target, with the output detached, and carries no state across updates. The other coin outcome encodes the real first target again with gradients. This implements the local specification's choices where JEDI's paper leaves details open.
+    77	- BF16 autocast is used for eligible ops. The reward LSTM, residual coefficients, scalar losses, reductions, parameters and Adam state run in FP32. Validation and readout fitting use FP32. The coordinate audit uses frozen tracker annotations on train RGB, with a visible-only normalized coordinate MSE and visibility BCE. This is an evaluation audit with tracker-derived labels. Implementation measurements apply to this precision and batching policy.
+    78	- The offline experiment uses a frozen actor-collected corpus, equal update opportunities, real-only auxiliary training and train-only readouts. Online replay policy updates, imagined actors/critics, EMA selection, JEDI's exact emulator wrapper and author training assets are outside this implementation. Corpus generation, held-out competence and true-law branch tests remain in the evaluation protocol and require collected data, fixtures and a validated tracker. The checkpoint selector consumes only the declared validation fixtures.
+    79	- The production data, GPU fit, GPU throughput, full validation and trained-model competence remain unmeasured in this CPU-only brief. Random-tensor smoke establishes wiring and resume behavior.
+/tmp/jepresearch-brief35.zRUvtrEJ/latent:
+total 231M
+-rw-rw-r-- 1 paprika paprika 5.0K Dec  8 00:13 first.jsonl
+-rw------- 1 paprika paprika 116M Dec  8 00:13 latest.pt
+drwxrwxr-x 2 paprika paprika 4.0K Dec  8 00:15 repeat
+-rw-rw-r-- 1 paprika paprika 4.6K Dec  8 00:13 resume.jsonl
+-rw------- 1 paprika paprika 116M Dec  8 00:13 step-100-smoke.pt
+
+/tmp/jepresearch-brief35.zRUvtrEJ/pixel:
+total 237M
+-rw-rw-r-- 1 paprika paprika 4.1K Dec  8 00:13 first.jsonl
+-rw------- 1 paprika paprika 119M Dec  8 00:14 latest.pt
+drwxrwxr-x 2 paprika paprika 4.0K Dec  8 00:15 repeat
+-rw-rw-r-- 1 paprika paprika 3.8K Dec  8 00:14 resume.jsonl
+-rw------- 1 paprika paprika 119M Dec  8 00:13 step-100-smoke.pt
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/pc_jobs/JOB_5_measure_draft.md
+/home/paprika/jepresearch/src/matched_pair/README.md
+exec
+/usr/bin/zsh -lc "set -e
+export CUDA_VISIBLE_DEVICES=''
+export PYTHONPATH=/home/paprika/jepresearch:/home/paprika/.cache/uv/archive-v0/VO0yuEcC_lnlUfef
+scratch=/tmp/jepresearch-brief35.zRUvtrEJ
+cat > \""'$scratch/synthetic_cli_input.py" <<'"'PY'
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from src.matched_pair.data import ARRAYS, file_hash
+from src.matched_pair.evaluate import READOUT_STEPS, RGBReadout, coordinate_readout
+from src.matched_pair.models import DEFAULT_DIAMOND, Dynamics, diamond_modules
+
+root = Path(__file__).parent / \"synthetic-cli\"
+root.mkdir()
+common = root / \"arrays\"
+common.mkdir()
+rng = np.random.default_rng(35)
+decisions = 36
+rgb = np.zeros((decisions + 1, 64, 64, 3), dtype=np.uint8)
+rgb[:, 40, 24, 1] = 255
+rgb[np.arange(len(rgb)), 10, 12 + np.arange(len(rgb)), 0] = 255
+flags = np.zeros(decisions, dtype=np.bool_)
+final = flags.copy()
+final[-1] = True
+arrays = (rgb, rng.integers(4, size=decisions), np.zeros(decisions, dtype=np.int64), final, flags, flags)
+for key, value in zip(ARRAYS, arrays):
+    np.save(common / f\"{key}.npy\", value, allow_pickle=False)
+hashes = {key: file_hash(common / f\"{key}.npy\") for key in ARRAYS}
+manifest = dict(format=1, game=\"Breakout\", root_seed=32050,
+                actions=[\"NOOP\", \"FIRE\", \"RIGHT\", \"LEFT\"], partitions={})
+anchors = []
+for law in (\"fixed\", \"random\"):
+    manifest[\"partitions\"][law] = {}
+    seed = 0
+    for split in (\"train\", \"validation\", \"test\"):
+        entries = manifest[\"partitions\"][law][split] = []
+        for index in range(128 if (law, split) == (\"fixed\", \"validation\") else 1):
+            relative = f\"{law}/{split}/{index:03d}\"
+            directory = root / relative
+            directory.mkdir(parents=True)
+            for path in common.iterdir():
+                os.link(path, directory / path.name)
+            entries.append(dict(id=relative, seed=seed, path=relative, decisions=decisions, sha256=hashes))
+            seed += 1
+            if (law, split) == (\"fixed\", \"validation\"):
+                anchors.append(dict(episode_id=relative, start=0))
+manifest_path = root / \"manifest.json\"
+manifest_path.write_text(json.dumps(manifest))
+corpus = file_hash(manifest_path)
+(root / \"anchors.json\").write_text(json.dumps(dict(corpus_sha256=corpus, law=\"fixed\", anchors=anchors)))
+palette_path = root.parent / \"synthetic-input.json\"
+torch.set_num_threads(2)
+torch.manual_seed(35)
+blocks, inner, source = diamond_modules(DEFAULT_DIAMOND)
+model = Dynamics(\"latent\", 4, blocks, inner)
+checkpoint = root / \"model.pt\"
+torch.save(dict(signature=dict(corpus=corpus, law=\"fixed\", smoke=False, diamond=source, architecture=\"latent\"),
+                updates=0, dynamics=model.state_dict()), checkpoint)
+decoder = RGBReadout()
+torch.save(dict(step=READOUT_STEPS, signature=dict(checkpoint=file_hash(checkpoint), corpus=corpus,
+                                                 tracker=file_hash(palette_path)),
+                rgb=decoder.state_dict(), objects=coordinate_readout(2).state_dict()), root / \"readout.pt\")
+PY
+venv/bin/python -B \""'$scratch/synthetic_cli_input.py"
+input="$scratch/synthetic-cli"
+venv/bin/python -B -m src.matched_pair.evaluate sampler-check --device cpu --law fixed --manifest "$input/manifest.json" --checkpoint "$input/model.pt" --readout "$input/readout.pt" --anchors "$input/anchors.json" --palette "$scratch/synthetic-input.json" --output "$input/results.json"
+venv/bin/python -B -c '"'import json,sys; d=json.load(open(sys.argv[1])); assert d[\"anchors\"] == 32 and d[\"nfe_per_anchor\"] == 268; assert all(x[\"latent_rms\"] > 0 for x in d[\"scores\"].values()); print(d[\"scores\"])' \""'$input/results.json"' in /home/paprika/jepresearch

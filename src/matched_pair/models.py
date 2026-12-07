@@ -55,7 +55,7 @@ class FrameEncoder(nn.Module):
         raw = self.stages(self.stem(rgb.flatten(0, 1))).float()
         encoded = clamp(raw)
         if stats is not None:
-            stats.append(clamp_rms(raw, encoded))
+            stats.append((clamp_rms(raw, encoded), len(raw)))
         return encoded.unflatten(0, rgb.shape[:2])
 
 
@@ -142,6 +142,8 @@ class Dynamics(nn.Module):
     @torch.no_grad()
     def sample(self, history, actions, generator, *, steps=3, churn=0.0):
         """One committed transition. DIAMOND uses standard Gaussian initialization."""
+        if steps < 1:
+            raise ValueError("Euler sampling requires at least one denoiser step")
         schedule = torch.linspace(0, 1, steps, device=history.device, dtype=torch.float32)
         sigmas = (5**(1 / 7) + schedule * (0.002**(1 / 7) - 5**(1 / 7)))**7
         sigmas = torch.cat((sigmas, sigmas.new_zeros(1)))

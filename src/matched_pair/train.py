@@ -172,7 +172,8 @@ class Trainer:
             (weight * loss).backward()
             loss_sum += weight * loss.detach()
             if self.dynamics.latent:
-                clamp_sums += weight * torch.stack([torch.stack(enc).mean(0), torch.stack(den).mean(0)])
+                encoder_mean_square = sum(moment * count for moment, count in enc) / sum(count for _, count in enc)
+                clamp_sums += weight * torch.stack([encoder_mean_square, torch.stack(den).mean(0)])
         return loss_sum, clamp_sums
 
     def aux_backprop(self, batch):

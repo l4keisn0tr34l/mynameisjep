@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from itertools import islice
 import json
 from pathlib import Path
 import time
@@ -11,7 +12,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from ..diamond_probe import Tracker, endpoint
+from ..diamond_probe import CONTEXT, RESET_LEAD, Tracker, endpoint, model_rgb, track_stack
 from .data import Corpus, LAWS, file_hash, rgb_tensor
 from .models import DEFAULT_DIAMOND, Dynamics, diamond_modules, optimizer_groups
 from .train import Config, optimizer, run_lock, save_atomic, setup, synchronize, torch_stream
@@ -124,7 +125,7 @@ def load_readouts(path, checkpoint, corpus, palette, tracker, device):
     decoder, objects = RGBReadout(), coordinate_readout(len(tracker.names))
     decoder.load_state_dict(state["rgb"])
     objects.load_state_dict(state["objects"])
-    return decoder.to(device).eval(), objects.to(device).eval()
+    return tuple(model.to(device).eval().requires_grad_(False) for model in (decoder, objects))
 
 
 def validation_windows(corpus, path, law):
@@ -149,9 +150,16 @@ def validation_windows(corpus, path, law):
         yield data["rgb"][start:stop + 1], data["actions"][start:stop]
 
 
+def sample_transition(model, history, commands, index, lead, start, device, *, steps=3, churn=0.0):
+    offset = lead - 1
+    actions = commands[offset:offset + CONTEXT].expand(len(history), -1).contiguous()
+    rng = torch_stream(32050, f"validation/{index}/{start}", lead, device)
+    return model.sample(history, actions, rng, steps=steps, churn=churn)
+
+
 @torch.inference_mode()
 def fixed_rollout(model, decoder, frames, actions, index, device, leads=LEADS, members=8, chunk=4, churn=0.0):
-    history = model.encode(rgb_tensor(np.array(frames[:4]))[None].to(device))
+    history = model.encode(rgb_tensor(np.array(frames[:CONTEXT]))[None].to(device))
     commands = torch.from_numpy(np.array(actions, dtype=np.int64)).to(device)
     members_rgb = []
     for start in range(0, members, chunk):
@@ -159,9 +167,7 @@ def fixed_rollout(model, decoder, frames, actions, index, device, leads=LEADS, m
         current = history.expand(count, -1, -1, -1, -1).contiguous()
         predictions = []
         for lead in range(1, max(leads) + 1):
-            j = lead - 1
-            rng = torch_stream(32050, f"validation/{index}/{start}", lead, device)
-            nxt = model.sample(current, commands[j:j + 4].expand(count, -1).contiguous(), rng, churn=churn)
+            nxt = sample_transition(model, current, commands, index, lead, start, device, churn=churn)
             if lead in leads:
                 predictions.append((decoder(nxt) if decoder is not None else nxt).cpu().numpy())
             current = torch.cat((current[:, 1:], nxt[:, None]), dim=1)
@@ -171,19 +177,22 @@ def fixed_rollout(model, decoder, frames, actions, index, device, leads=LEADS, m
 
 @torch.inference_mode()
 def validation_score(corpus, path, law, model, readouts, tracker, device):
-    rows, oracle_rows, coordinate_rows = [], [], []
+    rows, floor_rows, growth_rows, coordinate_rows = [], [], [], []
     decoder, objects = readouts if readouts is not None else (None, None)
     for index, (frames, actions) in enumerate(validation_windows(corpus, path, law)):
         predicted = fixed_rollout(model, decoder, frames, actions, index, device)
-        target_rgb = np.array(frames[np.asarray(LEADS) + 3])
+        target_rgb = np.array(frames[np.asarray(LEADS) + CONTEXT - 1])
         truth = rgb_tensor(target_rgb)
         scored = endpoint(predicted, truth.numpy(), tracker)
-        rows.append([scored["obj_member"].mean(0), scored["pixel_member"].mean(0)])
+        physical = scored["obj_member"].mean(0)
+        rows.append([physical, scored["pixel_member"].mean(0)])
         if decoder is not None:
             latent_truth = model.encode(truth[None].to(device))[0]
             oracle = decoder(latent_truth).cpu().numpy()
             scored = endpoint(oracle[None], truth.numpy(), tracker)
-            oracle_rows.append([scored["obj_member"][0], scored["pixel_member"][0]])
+            floor_physical = scored["obj_member"][0]
+            floor_rows.append([floor_physical, scored["pixel_member"][0]])
+            growth_rows.append(physical - floor_physical)
             coords = objects(latent_truth).reshape(len(LEADS), len(tracker.names), 3).cpu().numpy()
             found = np.where(coords[..., 2, None] >= 0, 32 + 32 * coords[..., :2], np.nan)
             expected = np.stack([tracker.points(frame) for frame in target_rgb])
@@ -191,10 +200,66 @@ def validation_score(corpus, path, law, model, readouts, tracker, device):
     physical, pixel = np.mean(rows, axis=0).tolist()
     result = dict(leads=LEADS, nfe_per_anchor=max(LEADS) * 8 * 3, anchors=len(rows),
                   physical_member_mean=physical, pixel_member_mean=pixel, selection_score=sum(physical))
-    if oracle_rows:
-        result["oracle_physical_member_mean"], result["oracle_pixel_member_mean"] = np.mean(oracle_rows, axis=0).tolist()
+    if floor_rows:
+        floor_physical, floor_pixel = np.mean(floor_rows, axis=0).tolist()
+        growth = np.mean(growth_rows, axis=0)
+        result.update(readout_floor_physical_mean=floor_physical, readout_floor_pixel_mean=floor_pixel,
+                      physical_growth_over_floor=growth.tolist(),
+                      physical_growth_over_floor_h16_minus_h8=float(growth[1] - growth[0]),
+                      oracle_physical_member_mean=floor_physical, oracle_pixel_member_mean=floor_pixel)
         result["coordinate_oracle_physical_mean"] = np.mean(coordinate_rows, axis=0).tolist()
     return result
+
+
+@torch.inference_mode()
+def sampler_disagreement(model, decoder, frames, actions, tracker, index, device, members):
+    real = model.encode(rgb_tensor(np.array(frames[:RESET_LEAD + CONTEXT - 1]))[None].to(device))
+    commands = torch.from_numpy(np.array(actions, dtype=np.int64)).to(device)
+    generated = real[:, :CONTEXT].expand(members, -1, -1, -1, -1).contiguous()
+    for lead in range(1, RESET_LEAD):
+        nxt = sample_transition(model, generated, commands, index, lead, 0, device)
+        generated = torch.cat((generated[:, 1:], nxt[:, None]), dim=1)
+    real = real[:, -CONTEXT:].expand_as(generated).contiguous()
+    scores = {}
+    for name, history in (("truth", real), ("generated", generated)):
+        # Recreate the stream on each call so both Euler grids start from identical noise.
+        k3 = sample_transition(model, history, commands, index, RESET_LEAD, 0, device)
+        k20 = sample_transition(model, history, commands, index, RESET_LEAD, 0, device, steps=20)
+        rgb = torch.stack((decoder(k3), decoder(k20))).cpu().numpy()
+        coords = track_stack(model_rgb(rgb), tracker)
+        points = tracker.encode(coords)
+        scores[name] = dict(
+            latent_mse=(k3 - k20).square().mean().item(),
+            pixel_mse=np.square((rgb[0] - rgb[1]) * 0.5).mean(),
+            physical_mse=np.square(points[0] - points[1]).sum(-1).mean(),
+            visibility=np.isfinite(coords).all(-1).mean(axis=1),
+        )
+    return scores
+
+
+def sampler_check(args, corpus, tracker, device):
+    model, _, step = load_dynamics(args.checkpoint, corpus, args.law, args.diamond, device)
+    if not model.latent:
+        raise ValueError("Sampler check requires a latent checkpoint")
+    decoder, _ = load_readouts(args.readout, args.checkpoint, corpus, args.palette, tracker, device)
+    members = 4
+    windows = islice(validation_windows(corpus, args.anchors, args.law), 32)
+    rows = [sampler_disagreement(model, decoder, frames, actions, tracker, index, device, members)
+            for index, (frames, actions) in enumerate(windows)]
+    scores = {}
+    for context in ("truth", "generated"):
+        scores[context] = {f"{metric}_rms": float(np.sqrt(np.mean([row[context][f"{metric}_mse"] for row in rows])))
+                           for metric in ("physical", "pixel", "latent")}
+        scores[context]["visibility_by_k"] = np.mean([row[context]["visibility"] for row in rows], axis=0).tolist()
+    result = dict(law=args.law, step=step, lead=RESET_LEAD, anchors=len(rows), members=members, order="Euler",
+                  k=[3, 20], rho=7, churn=0, same_initial_noise=True, object_order=tracker.names, scores=scores,
+                  nfe_per_anchor=members * (3 * (RESET_LEAD - 1) + 2 * (3 + 20)),
+                  corpus_sha256=corpus.digest, anchors_sha256=file_hash(args.anchors),
+                  checkpoint_sha256=file_hash(args.checkpoint), readout_sha256=file_hash(args.readout),
+                  palette_sha256=file_hash(args.palette))
+    with args.output.open("x") as file:
+        json.dump(result, file, indent=2, allow_nan=False)
+        file.write("\n")
 
 
 def select(args, corpus, tracker, device):
@@ -245,13 +310,14 @@ def profile(args, corpus, tracker, dynamics, device, checkpoint_hash):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("readout", "select", "profile"))
+    parser.add_argument("stage", choices=("readout", "select", "profile", "sampler-check"))
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--law", choices=LAWS, required=True)
     parser.add_argument("--palette", type=Path, required=True)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--diamond", type=Path, default=DEFAULT_DIAMOND)
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--readout", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--anchors", type=Path)
     parser.add_argument("--candidates", type=Path)
@@ -259,6 +325,8 @@ def main():
     args = parser.parse_args()
     if args.stage == "select" and not all((args.anchors, args.candidates, args.output)):
         parser.error("select requires --anchors, --candidates and --output")
+    if args.stage == "sampler-check" and not all((args.checkpoint, args.readout, args.anchors, args.output)):
+        parser.error("sampler-check requires --checkpoint, --readout, --anchors and --output")
     if args.stage != "select" and not args.checkpoint:
         parser.error("readout and profile require --checkpoint")
     if args.stage == "readout" and not args.output:
@@ -266,9 +334,11 @@ def main():
     device = torch.device(args.device)
     tracker = Tracker(json.loads(args.palette.read_text()), "Breakout")
     setup(device, READOUT_SEED, Config(precision="fp32"))
-    corpus = Corpus(args.manifest, args.law, "validation" if args.stage == "select" else "train")
+    corpus = Corpus(args.manifest, args.law, "validation" if args.stage in ("select", "sampler-check") else "train")
     if args.stage == "select":
         select(args, corpus, tracker, device)
+    elif args.stage == "sampler-check":
+        sampler_check(args, corpus, tracker, device)
     else:
         dynamics, _, _ = load_dynamics(args.checkpoint, corpus, args.law, args.diamond, device)
         entry = fit_readouts if args.stage == "readout" else profile

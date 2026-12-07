@@ -54,9 +54,19 @@ Run both architectures on both laws with the same config. Seed 0 is the pilot an
 For each latent candidate, fit the frozen train-only RGB and object-coordinate readouts using `python -m src.matched_pair.evaluate readout --manifest MANIFEST --law LAW --palette PALETTE --device cuda:0 --checkpoint SNAPSHOT --output READOUT_DIR`. Readout checkpoints can also resume. Select candidates with `python -m src.matched_pair.evaluate select --manifest MANIFEST --law LAW --palette PALETTE --device cuda:0 --anchors ANCHORS --candidates CANDIDATES --output SELECTION_JSON`.
 
 - `ANCHORS` is JSON with `corpus_sha256`, `law` and an ordered `anchors` list of 128 objects with `episode_id` and zero-based observation index `start`. Each refers to an independent full game in the validation split. Freeze one list per law for both architectures and all candidates.
-- `CANDIDATES` is a JSON list of the eight scheduled checkpoints. Each item has a `checkpoint` path and, for latent candidates, a `readout` path to the complete `readout.pt`. Relative paths resolve against the candidate list. The selection JSON records all scores and selects the smallest sum of physical mean-member error at leads 8 and 16, breaking ties toward the earliest update. It also records latent true-encode ceilings and the coordinate oracle audit.
+- `CANDIDATES` is a JSON list of the eight scheduled checkpoints. Each item has a `checkpoint` path and, for latent candidates, a `readout` path to the complete `readout.pt`. Relative paths resolve against the candidate list. The selection JSON records all scores and selects the smallest sum of physical mean-member error at leads 8 and 16, breaking ties toward the earliest update. It also records the latent readout floor and the coordinate oracle audit. `physical_growth_over_floor` is the signed difference between forecast and readout-floor physical mean squared error on the same anchors and leads. The floor uses the frozen RGB readout on encoded true frames, then the same ball/paddle tracker as the forecast.
 
 Primary selection uses K=3 Euler, ρ=7, endpoints [.002,5], zero churn and standard-Gaussian initialization for each transition. The sampling API also supports churn=1 with all sigmas active, unit added noise and the corrected first denoise at σ̂. Reserve churn for the spec's separately logged random-law diagnostic.
+
+Run the descriptive sampler check on a latent snapshot and its fitted readout after selection.
+
+```sh
+python -m src.matched_pair.evaluate sampler-check --manifest MANIFEST --law LAW \
+  --palette PALETTE --checkpoint SNAPSHOT --readout READOUT_PT --anchors ANCHORS \
+  --output SAMPLER_JSON
+```
+
+The check uses the first 32 validation anchors, four paired draws, and the lead-8 transition on both true and K=3-generated histories. For each history and logged command sequence, K=3 and K=20 start from the same Gaussian draw with zero churn. The JSON gives tracked object-coordinate, normalized RGB and latent RMS discrepancies, plus visibility by object.
 
 ## PC warmup before any GPU rental
 
