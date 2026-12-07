@@ -1,4 +1,9 @@
-# STATUS: DRAFT
+# STATUS: READY   (coordinator, 2026-12-07 ~19:45; DONE_4a verified APIs and found the pre-registration compatible).
+# COORDINATOR RULES FOR THIS JOB (override anything below that conflicts):
+# 1. Run `git pull origin main` first; run the --smoke mode of src/diamond_probe.py FIRST and push its log; if smoke passes its own integrity gates, CONTINUE to the full pre-registered run without waiting for approval; if it fails, you may fix IMPLEMENTATION bugs in src/diamond_probe.py only (log every change with a short diff in results/pc/job4b/CHANGES.md); never change docs/pc_jobs/JOB_4b_prereg.md criteria, thresholds or decision rules.
+# 2. Run prereg sections A-E (evaluator validation, G2-style spread, paired attribution with the accumulation null, ALE branch/sticky checks). DEFER section F (true-vs-learned perturbation gain): the RAM addresses are UNVERIFIED; do not edit RAM on test anchors.
+# 3. Breakout first, then Pong, then Boxing; one GPU job at a time; keep real free disk > 15 GB; commit results/pc/job4b/ (JSON, logs, small files) to pc-results after each game and write docs/pc_jobs/DONE_4b.md at the end (what was run, wall time, deviations, verbatim errors) plus a short results table WITHOUT interpretation beyond the registered decision rules.
+# 4. If you find a defect in the prereg itself (unmeasurable gate, ambiguity), STOP that sub-analysis, write it to DONE_4b.md, and continue with the others; the coordinator decides amendments.
 
 # JOB 4b — Headless pretrained DIAMOND inference
 
