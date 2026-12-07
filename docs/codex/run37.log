@@ -227,3 +227,265 @@ nicklashansen/dreamer4 7dceb0507e7a828029617a6e707a4f81ffcbf96c mit listed bytes
 
 codex
 The ACWM-Phys release has eight task checkpoints, but each checkpoint file exceeds the brief’s 2 GB download cap. I’ll check the trajectory metadata and simulator code to see which tasks can supply exact state labels.
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,io,pickletools,zipfile,concurrent.futures
+base='https://huggingface.co/datasets/t1an/ACWM-Phys/resolve/4017e5f5900a7a8590d4e944b6a84f55df75a0c1/'
+paths=['deformable/clothmove','deformable/clothmove_lessaction','deformable/push_rope','kinematics/reacher','kinematics/robot_arm','kinematics/robot_arm_64','particle/pour_water','particle/push_sand','rigid_dynamics/push_block','rigid_dynamics/pushcube_2','rigid_dynamics/stack_cube']
+def read(path):
+ with urllib.request.urlopen(base+path+'/ind_test/metadata.pt',timeout=20) as r: raw=r.read(8_000_001)
+ if len(raw)>8_000_000: return path,'over limit'
+ with zipfile.ZipFile(io.BytesIO(raw)) as z: payload=z.read(next(x for x in z.namelist() if x.endswith('/data.pkl')))
+ ops=list(pickletools.genops(payload)); cut=next((i for i,(op,val,_) in enumerate(ops) if op.name=='SETITEMS'),len(ops))
+ opvals=[(op.name,val) for op,val,_ in ops[:cut+1] if not op.name.startswith(('BINPUT','LONG_BINPUT','BINGET','LONG_BINGET'))]
+ return path,len(raw),opvals[:110]
+with concurrent.futures.ThreadPoolExecutor(max_workers=5) as p:
+ for row in p.map(read,paths): print(row)
+tree='https://api.github.com/repos/xavihart/ACWM-Phys-dev/git/trees/main?recursive=1'
+with urllib.request.urlopen(tree,timeout=10) as r:
+ for x in json.load(r)['tree']:
+  p=x['path']
+  if p.startswith(('src','scripts')) or 'licen' in p.lower(): print(p)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://arxiv.org/html/2605.13013v1
+web search: https://huggingface.co/nicklashansen/mmbench2
+ succeeded in 5971ms:
+('deformable/clothmove', 237153, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_00000.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 512), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 8), ('TUPLE2', None), ('BININT1', 8), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 65), ('BINUNICODE', 'cloth_dimx'), ('BININT1', 124), ('BINUNICODE', 'cloth_dimy'), ('BININT1', 132), ('SETITEMS', None)])
+('deformable/clothmove_lessaction', 230753, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_00000.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 507), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 3), ('TUPLE2', None), ('BININT1', 8), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'cloth_dimx'), ('BININT1', 16), ('BINUNICODE', 'cloth_dimy'), ('BININT1', 16), ('SETITEMS', None)])
+('deformable/push_rope', 65042, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 128), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'seed'), ('BININT2', 20000), ('BINUNICODE', 'rope_length'), ('BINFLOAT', 2.4214315415846963), ('BINUNICODE', 'episode_seconds'), ('BINFLOAT', 13.570906476990785), ('BINUNICODE', 'macro_actions'), ('MARK', None), ('MARK', None), ('BINUNICODE', '1'), ('BININT1', 16), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 4), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('SETITEMS', None)])
+('kinematics/reacher', 57249, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 74), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 37), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 37), ('BINUNICODE', 'seed'), ('BININT2', 1000), ('SETITEMS', None)])
+('kinematics/robot_arm', 413581, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 896), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 128), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 128), ('SETITEMS', None)])
+('kinematics/robot_arm_64', 225820, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 448), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('SETITEMS', None)])
+('particle/pour_water', 256261, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 1200), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT2', 300), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT2', 300), ('BINUNICODE', 'episode_idx'), ('BININT1', 0), ('SETITEMS', None)])
+('particle/push_sand', 250990, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'episode_idx'), ('BININT1', 0), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 448), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'seed'), ('BININT1', 0), ('BINUNICODE', 'episode_seconds'), ('BINFLOAT', 6.953446814091876), ('BINUNICODE', 'macro_actions'), ('MARK', None), ('MARK', None), ('BINUNICODE', '1'), ('BININT1', 6), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 3), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('SETITEMS', None)])
+('rigid_dynamics/push_block', 43781, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 132), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 66), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 66), ('SETITEMS', None)])
+('rigid_dynamics/pushcube_2', 67397, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 264), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 66), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 66), ('BINUNICODE', 'seed'), ('BININT2', 1000), ('SETITEMS', None)])
+('rigid_dynamics/stack_cube', 1861737, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch DoubleStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 406), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 58), ('BINUNICODE', 'success'), ('NEWTRUE', None), ('BINUNICODE', 'ood_label'), ('NONE', None), ('BINUNICODE', 'demo_key'), ('BINUNICODE', 'demo_0'), ('BINUNICODE', 'original_h5'), ('BINUNICODE', '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_ID_test/stack_cube_ID_test.hdf5'), ('BINUNICODE', 'split'), ('BINUNICODE', 'ind_test'), ('BINUNICODE', 'src_demo_labels'), ('MARK', None), ('MARK', None), ('GLOBAL', 'torch LongStorage'), ('BINUNICODE', '1'), ('BININT1', 58), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 1), ('TUPLE2', None), ('BININT1', 1), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'actions_abs'), ('MARK', None), ('MARK', None), ('BINUNICODE', '2'), ('BININT2', 406), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'src_demo_inds'), ('MARK', None), ('MARK', None), ('BINUNICODE', '3'), ('BININT1', 2), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 2), ('TUPLE1', None), ('BININT1', 1), ('TUPLE1', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'states'), ('MARK', None), ('MARK', None), ('BINUNICODE', '4'), ('BININT2', 2610), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 45), ('TUPLE2', None)])
+scripts
+scripts/eval_all.sh
+scripts/train_slurm.sh
+src
+src/simulations
+src/simulations/franka-reach-datagen
+src/simulations/franka-reach-datagen/.gitignore
+src/simulations/franka-reach-datagen/LICENSE
+src/simulations/franka-reach-datagen/README.md
+src/simulations/franka-reach-datagen/franka_reach_datagen
+src/simulations/franka-reach-datagen/franka_reach_datagen/__init__.py
+src/simulations/franka-reach-datagen/franka_reach_datagen/async_hdf5.py
+src/simulations/franka-reach-datagen/franka_reach_datagen/tasks.py
+src/simulations/franka-reach-datagen/patches
+src/simulations/franka-reach-datagen/patches/curobo_fixes.patch
+src/simulations/franka-reach-datagen/pyproject.toml
+src/simulations/franka-reach-datagen/scripts
+src/simulations/franka-reach-datagen/scripts/convert_to_mp4.py
+src/simulations/franka-reach-datagen/scripts/downsample.py
+src/simulations/franka-reach-datagen/scripts/generate_dataset.sh
+src/simulations/franka-reach-datagen/scripts/install_curobo.sh
+src/simulations/franka-reach-datagen/scripts/record.py
+src/simulations/franka-reach-datagen/scripts/smoke_test_env.py
+src/simulations/franka-reach-datagen/scripts/validate_dataset.py
+src/simulations/franka-reach-datagen/tests
+src/simulations/franka-reach-datagen/tests/test_pipeline.py
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request
+urls={
+'lewm_eval':'https://raw.githubusercontent.com/Mengarr/lewm/main/config/eval/pusht.yaml',
+'lewm_data':'https://raw.githubusercontent.com/Mengarr/lewm/main/config/train/data/pusht.yaml',
+'diamond':'https://raw.githubusercontent.com/eloialonso/diamond/main/config/env/atari.yaml',
+'franka':'https://raw.githubusercontent.com/xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/README.md',
+'rlu':'https://raw.githubusercontent.com/google-deepmind/deepmind-research/master/rl_unplugged/dm_control_suite.py',
+'memory':'https://raw.githubusercontent.com/jurgisp/memory-maze/main/README.md',
+'oc':'https://huggingface.co/api/datasets?search=wildworld',
+}
+for name,url in urls.items():
+ print('\\n',name)
+ try:
+  with urllib.request.urlopen(url,timeout=8) as r: lines=r.read(350_000).decode().splitlines()
+  for l in lines:
+   if name in {'lewm_eval','lewm_data','diamond','oc'} or any(k in l.lower() for k in ['physics','license','gb','tb','hdf5','state','cuda','mujoco','genesis','maze_layout','npz','frames']): print(l[:250])
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,io,pickle,zipfile,collections
+class Inspect(pickle.Unpickler):
+ def persistent_load(self, pid): return ('storage metadata',pid)
+ def find_class(self,module,name):
+  if module=='torch' and name.endswith('Storage'): return name
+  if module=='torch._utils' and name=='_rebuild_tensor_v2': return lambda storage,offset,shape,stride,*rest: ('tensor',shape)
+  if module=='collections' and name=='OrderedDict': return collections.OrderedDict
+  raise pickle.UnpicklingError(f'unsupported {module}.{name}')
+root='https://huggingface.co/datasets/t1an/ACWM-Phys/resolve/4017e5f5900a7a8590d4e944b6a84f55df75a0c1/'
+for path in ['rigid_dynamics/stack_cube/ind_test','rigid_dynamics/stack_cube/ood_test','rigid_dynamics/stack_cube/ind_train','rigid_dynamics/push_block/ood_test','kinematics/robot_arm_64/ood_test','kinematics/reacher/ood_test']:
+ try:
+  with urllib.request.urlopen(root+path+'/metadata.pt',timeout=15) as r:
+   n=int(r.headers.get('Content-Length',0))
+   if n>19_000_000:
+    print(path,n,'skipped');continue
+   raw=r.read(19_000_001)
+  if len(raw)>19_000_000: continue
+  with zipfile.ZipFile(io.BytesIO(raw)) as z: rows=Inspect(io.BytesIO(z.read(next(x for x in z.namelist() if x.endswith('/data.pkl'))))).load()
+  d=collections.Counter(tuple(sorted(row)) for row in rows)
+  print(path,len(raw),len(rows),d, 'length range', min(row['length'] for row in rows),max(row['length'] for row in rows),'65+',sum(row['length']>=65 for row in rows),'fields sample', {k:v for k,v in rows[0].items() if k"'!='"'model_file'})
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 'Code Availability'
+ succeeded in 2802ms:
+
+ lewm_eval
+defaults:
+  - launcher: local
+  - solver: cem
+  - _self_
+
+world:
+  env_name: swm/PushT-v1
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # make sure it's >= eval_budget
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    - action
+    - proprio
+    - state
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5 # frameskip
+
+# evaluation from dataset (replay expert trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 224
+  dataset_name: pusht_expert_train
+  callables:
+    # -- set state
+    - method: _set_state
+      args:
+        state:
+          value: state
+    # -- set goal state
+    - method: _set_goal_state
+      args:
+        goal_state:
+          value: goal_state
+          
+output:
+  filename: pusht_results.txt
+
+ lewm_data
+dataset:
+  num_steps: ${eval:'${num_preds} + ${history_size}'}
+  frameskip: 5
+  name: pusht_expert_train.h5
+  keys_to_load:
+    - pixels
+    - action
+    - proprio
+    - state
+  keys_to_cache:
+    - action
+    - proprio
+    - state
+
+ diamond
+train:
+  id: BreakoutNoFrameskip-v4
+  done_on_life_loss: True
+  size: 64
+  max_episode_steps: null
+  
+test:
+  id: ${..train.id}
+  done_on_life_loss: False
+  size: ${..train.size}
+  max_episode_steps: null
+
+keymap: atari/${.train.id}
+
+ franka
+   This needs CUDA toolkit 12.8 (`nvcc`). The script pins cuRobo to the commit Isaac Lab tests
+     --device cuda:0 --dataset_file data/smoke/2_curobo.hdf5
+   python scripts/validate_dataset.py data/smoke/2_curobo.hdf5
+Use `--device cuda:0`. On other GPUs, Isaac Sim logged an unsupported-GPU error and the run hung.
+# Raw HDF5: train (seed 42), test (seed 43), OOD test (seed 44)
+python scripts/validate_dataset.py data/raw/indist_train/2000_curobo.hdf5
+python scripts/validate_dataset.py data/raw/indist_test/100_curobo.hdf5
+python scripts/validate_dataset.py data/raw/ood_test/100_curobo.hdf5 --ood
+# Half the frames, like kinematics/robot_arm_64
+Raw HDF5, one file per split:
+    obs/side_rgb      (128, 480, 640, 3)  uint8
+| Dataset | Frames | Video | Actions |
+The full run took about 48 minutes on one RTX 5090 and wrote 50 GB of raw HDF5.
+- **File closing:** `record.py` closes the HDF5 file explicitly before exit, because the last
+## License
+[its own license](https://github.com/NVlabs/curobo/blob/main/LICENSE), and the patch in `patches/`
+
+ rlu
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# https://www.apache.org/licenses/LICENSE-2.0
+# distributed under the License is distributed on an "AS IS" BASIS,
+# See the License for the specific language governing permissions and
+# limitations under the License.
+      physics_timestep=0.001,
+          rgb1=(0, 0, 0.4),
+          rgb2=(0, 0, 0.7)),
+      physics_timestep=0.001)
+      physics_timestep=0.001,
+      physics_timestep=0.001,
+  wall_rgba = colors.RgbVariation(r=wall_r, g=wall_g, b=0, alpha=1)
+      wall_rgba=wall_rgba,
+      physics_timestep=0.005,
+      physics_timestep=0.005,
+      physics_timestep=0.005,
+class MujocoActionNormalizer(wrappers.EnvironmentWrapper):
+  """Rescale actions to [-1, 1] range for mujoco physics engine.
+    self._environment = MujocoActionNormalizer(
+    self._environment = MujocoActionNormalizer(
+
+ memory
+- Hidden state information for probe evaluation
+Memory Maze builds on the [`dm_control`](https://github.com/deepmind/dm_control) and [`mujoco`](https://github.com/deepmind/mujoco) packages, which are automatically installed as dependencies:
+There are 4 size variations of the maze. The largest maze 15x15 is designed to be challenging but solvable for humans (see benchmark results below), but out of reach for the state-of-the-art RL methods. The smaller sizes are provided as stepping ston
+#  os.environ['MUJOCO_GL'] = 'glfw'  
+**Troubleshooting:** if you are getting "Unable to load EGL library error", that is because we enable MuJoCo headless GPU rendering (`MUJOCO_GL=egl`) by default. If you are testing locally on your machine, you can enable windowed rendering instead (`
+    maze_layout: Box(0, 1, (9, 9), uint8),
+[**Dataset download here** (~100GB per dataset)](https://drive.google.com/drive/folders/1RcnkTZVwEHnAQeEuw7X8Y1RPSmrFLDFB)
+Each trajectory is saved as an NPZ file with the following entries available:
+| `maze_layout`  | (9, 9) or (15, 15) | binary | Maze layout (wall / no wall)                  |
+| `target_color` | (3)                | float  | Current target object color RGB               |
+episode = np.load('trajectory.npz')
+**Memory 9x9 - Dreamer (TBTT)**
+**Memory 15x15 - Dreamer (TBTT)**
+**Memory 9x9 Walls Objects - RSSM (TBTT)**
+**Memory 15x15 Walls Objects - RSSM (TBTT)**
+
+ oc
+[{"_id":"67e58b103f7d5c756942ca33","id":"Jashinz/WildWorld","author":"Jashinz","disabled":false,"gated":false,"lastModified":"2025-03-27T17:29:52.000Z","likes":0,"trendingScore":0,"private":false,"sha":"aa98588bc8cb282805d91a156edde0e90114af61","down
+
+ succeeded in 10348ms:
+rigid_dynamics/stack_cube/ind_test 1861737 67 Counter({('actions', 'actions_abs', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'src_demo_inds', 'src_demo_labels', 'states', 'success', 'video_path'): 50, ('actions', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'states', 'success', 'video_path'): 17}) length range 55 58 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (58, 7)), 'length': 58, 'success': True, 'ood_label': None, 'demo_key': 'demo_0', 'original_h5': '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_ID_test/stack_cube_ID_test.hdf5', 'split': 'ind_test', 'src_demo_labels': ('tensor', (58, 1)), 'actions_abs': ('tensor', (58, 7)), 'src_demo_inds': ('tensor', (2,)), 'states': ('tensor', (58, 45))}
+rigid_dynamics/stack_cube/ood_test 7468893 271 Counter({('actions', 'actions_abs', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'src_demo_inds', 'src_demo_labels', 'states', 'success', 'video_path'): 200, ('actions', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'states', 'success', 'video_path'): 71}) length range 53 58 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (58, 7)), 'length': 58, 'success': True, 'ood_label': 'down', 'demo_key': 'demo_0', 'original_h5': '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_OOD_down/stack_cube_OOD_down.hdf5', 'split': 'ood_test', 'src_demo_labels': ('tensor', (58, 1)), 'actions_abs': ('tensor', (58, 7)), 'src_demo_inds': ('tensor', (2,)), 'states': ('tensor', (58, 45))}
+rigid_dynamics/stack_cube/ind_train 38047453 skipped
+rigid_dynamics/push_block/ood_test 43781 50 Counter({('actions', 'length', 'video_path'): 50}) length range 66 66 65+ 50 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (66, 2)), 'length': 66}
+kinematics/robot_arm_64/ood_test 225820 105 Counter({('actions', 'length', 'video_path'): 105}) length range 64 64 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (64, 7)), 'length': 64}
+kinematics/reacher/ood_test 57249 100 Counter({('actions', 'length', 'seed', 'video_path'): 100}) length range 37 37 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (37, 2)), 'length': 37, 'seed': 1000}
+
+web search: 
+web search: 
+web search: 
