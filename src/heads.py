@@ -231,7 +231,11 @@ def evaluate(det_names, flow_name, Ks=(1, 2, 4, 8, 32), M=16, tag="eval"):
                 n1, n2 = f"{flow_name}_K{K}", f"{flow_name}_K{Ks[-1]}"
                 res["contrasts"][f"G4_{n1}_over_K{Ks[-1]}_mse_h{h}"] = B.stat(lambda a, b: a / b, store[n1]["mse"][h], store[n2]["mse"][h])
                 res["contrasts"][f"G4_{n1}_minus_K{Ks[-1]}_es_h{h}"] = B.stat(lambda a, b: a - b, store[n1]["es"][h], store[n2]["es"][h])
-    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); print(json.dumps(res["contrasts"], indent=1)); return res
+    for h in (10, 15):
+        for ref in ("detres_last", "det", "detc_last"):
+            if ref in store and flow_name and f"{flow_name}_K1" in store:
+                res["contrasts"][f"G5_flowK1_over_{ref}_mse_h{h}"] = B.stat(lambda a, b: a / b, store[f"{flow_name}_K1"]["mse"][h], store[ref]["mse"][h])
+    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); print(json.dumps({k: v for k, v in res["contrasts"].items() if k.startswith("G5")}, indent=1)); return res
 @torch.no_grad()
 def aleatoric(det_name, flow_name, K=32, M=16):
     zA, aA, epiA = test_set(all_windows=True); zA, aA = zA[:, :4], aA[:, :3]
