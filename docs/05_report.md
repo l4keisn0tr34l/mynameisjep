@@ -254,5 +254,5 @@ Consequences: (1) G5 'diffusion-style training regularizes the mean predictor' i
 - G4: flow ensemble-mean MSE grows with K (h15: K1 0.435, K2 0.418, K4 0.459, K8 0.500, K32 0.532) as in seed 0 (ensemble-mean basis, confounded by averaging; per-member control not available for this seed until JOB_3).
 - Drift (1-NN ratio h5/10/15): det 1.58/1.24/1.49, detr 1.51/1.06/1.26, detres 2.26/2.06/2.30, flow K1 2.91/2.37/2.75: same ordering as seed 0 (flow and detres far more off-support than DET).
 - detres (residual-token deterministic control) is again much worse than DET (h15 0.493 vs 0.308), reproducing seed 0.
-- K=5 BPTT (detr) vs one-step continuation (detc): h15 0.297 vs 0.338, h10 0.2455 vs 0.2418 (G3 contrasts printed above in the run log).
+- K=5 BPTT (detr) vs one-step continuation (detc): h15 0.297 vs 0.338, h10 0.2455 vs 0.2418 (no paired G3 contrast was produced: the old evaluator keys the contrast on the names detr_last/detc_last; JOB_3 re-evaluation will; the point estimates alone favour detr at h15 only).
 Seed-to-seed agreement supports that the seed-0 conclusions (G1, G2, drift ordering, detres inferiority) are not single-seed accidents. Seed 2 pending.
