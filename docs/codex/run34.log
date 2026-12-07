@@ -13,3 +13,542 @@ session id: 01a25166-6f53-7341-a85a-7fa66b0ab12e
 user
 Follow docs/codex/BRIEF34.md exactly.
 warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read BRIEF34 and the repository instructions, then work through the deliverables and verification it requires.
+exec
+/usr/bin/zsh -lc 'cat docs/codex/BRIEF34.md' in /home/paprika/jepresearch
+ succeeded in 0ms:
+# BRIEF 34 (web/prior-art research; CPU-only; write only under docs/codex/; no git commits)
+Read docs/CLAUDE.md-equivalent rules in /home/paprika/jepresearch/CLAUDE.md, docs/09_candidate_mechanisms.md, docs/10_prior_art_checks.md, docs/12_strategy.md.
+Goal: separate PRIOR ART from OPEN QUESTIONS for long-horizon consistency in latent diffusion / JEPA world models, via primary sources (arXiv/GitHub; verify every claim by opening the paper; cite arXiv id + section; say UNVERIFIED if not opened). Cover: (1) trajectory/rollout-level training through the deployed sampler (Self-Forcing, Fréchet Forcing, Diffusion Forcing, History-Forcing, Connected Self Forcing, Horizon Imagination, DiffusionRollout); (2) JEDI, JAM, DreamerV4, WDDQ, Semantic-WM, CADRE, any 2026 latent diffusion WM with long-horizon drift analysis; (3) inference-time methods: verifiers/guidance by action-recovery (inverse dynamics) consistency, coherent-noise trajectory sampling, error-aware step allocation; (4) mechanisms named in the literature as the cause of long-horizon drift in latent WMs (exposure bias, representation drift, off-manifold, sampler bias) with evidence quality. For each candidate in docs/09 A-E and for "propagation-aware denoising", "rollout-aware sampling", "trajectory-level distillation": verdict {already published (cite) / partially / open}, and the cheapest experiment that would discriminate. Output docs/codex/prior_art34.md, <= 6 pages, with a table. Be adversarial about novelty claims.
+
+codex
+BRIEF34 calls for a primary-source novelty audit. I’ll use the research-to-resolution skill to track the evidence for each verdict and identify the cheapest experiment that could change it.
+exec
+/usr/bin/zsh -lc 'cat CLAUDE.md docs/09_candidate_mechanisms.md docs/10_prior_art_checks.md docs/12_strategy.md' in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "cat /home/paprika/.codex/skills/research-to-resolution/SKILL.md; git status --short; rg --files --hidden -g AGENTS.md -g '"'!**/.git/**'"'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+# Project rules (set by the user; apply across resumed sessions)
+Objective: develop a genuinely novel, mathematically justified, empirically verifiable method that improves long-horizon predictive consistency in computationally efficient latent diffusion world models. Failure characterization is valuable only insofar as it informs method discovery; do not let it substitute for it. Do not reduce the scope of a hard problem to an easier one.
+
+## Conduct
+- Think independently. Treat recommendations from ChatGPT, Codex, Opus and the user as inputs to scrutinize (reasoning, prior-art claims, interpretation of results, prioritization). If you disagree, say why. Do not defer to confidence.
+- Consult Opus (advisor) for deeper mathematics, independent criticism, mechanism discovery and consequential decisions; give it enough context and critically evaluate its answers too.
+- Be ambitious and not lazy: read primary sources and implementations, work derivations, verify claims independently. Explore mechanisms from numerical analysis, control, probabilistic forecasting, dynamical systems; avoid premature convergence on the first plausible mechanism.
+- Distinguish failed hypothesis vs implementation defect vs insufficient training vs incompetent baseline vs unsuitable environment. Challenge apparent successes (counterexamples, ablations, stronger baselines, independent re-runs).
+- Be honest: no manufactured novelty, no cherry-picking, speculation labelled. Activity (experiments, agents, papers, commits) is not progress. Choose experiments by expected information gain; prefer inference-only diagnostics before training; no unproductive sweeps.
+- Allocate intelligence: stronger models for hard reasoning, cheaper ones for execution. Decide technical questions yourself; ask the user only for substantial resources, or changes to the objective.
+- Do not impose hardware limits on the science: state required storage/compute and let the user decide.
+- Never change pre-registered acceptance criteria or interrupt running registered experiments. Do not reopen a failed gate just to get a positive result.
+- Keep separate: one-step accuracy, marginal realism, latent-norm stability, planning success, faithful long-horizon dynamics; and intrinsic randomness vs partial observability vs missing conditioning vs representation error vs model error.
+- Do not use the research-to-resolution skill; use plain Claude + Codex. No unnecessary orchestration machinery.
+
+## Git
+Leave existing history untouched. No Co-Authored-By, no session link, no Claude email in commits.
+Handoff: docs/HANDOFF.md. Codex access may end ~2026-12-08.
+# Candidate mechanisms (my own derivations; SPECULATIVE until falsified; prior art UNCHECKED unless stated)
+Written 2026-12-07 while Codex runs Briefs 21-22. Nothing here is a claim. Every item lists what it needs, how it differs from our failed attempts, and the cheapest falsifier.
+
+## 0. Framing that organizes the evidence
+Autoregressive imagination is imitation learning with the model as "policy": the one-step kernel P_hat is fit under the DATA context distribution mu_data but evaluated under the ROLLOUT distribution mu_hat_k. Covariate-shift theory (Ross & Bagnell 2010/2011; behavior cloning O(H^2 eps), on-policy training O(H eps)) predicts cumulative error growing faster than the one-step error suggests. Our deterministic oracle fits the independent-shock version (RMS ~ sigma*sqrt(sum k^2) ~ H^1.5 for a Jordan block). Obstruction to the DAgger remedy: DAgger needs an EXPERT LABEL for the visited off-support context. For a drifted latent there is no ground-truth next latent (the context is not the encoding of any real frame). Self-Forcing / switching / short rollouts sidestep it by supervising at the distribution/trajectory level against real future frames. This is the key structural fact: ask "where can a label for an off-support rollout state come from?".
+
+## A. Action-recovery (inverse-dynamics) consistency as a free label on rollouts   [most promising; needs actions]
+Idea: in an ACTION-CONDITIONED model the actions executed during imagination are known. Train an inverse model g(z_t, z_{t+1}) -> a_t on REAL transitions (cheap, frozen latents). On a rollout, r_t = ||g(z_hat_t, z_hat_{t+1}) - a_t|| is a label-free check of whether the imagined step is consistent with the commanded action, available exactly at the off-support states where no latent label exists.
+Uses: (i) inference-time verifier/guidance among M diffusion samples (select or reweight by r_t), (ii) training loss on self-generated rollouts (the action IS the label).
+Different from our failures: one-step energy score (no rollout-state label), switching/R (supervise against true frames, not action consistency), manifold projection (needs a support model, not dynamics), TSF (no verification). Related but different: round-trip/bidirectional consistency (alexscheinker/round-trip-consistency, to be read), forward-inverse consistency in representation learning (prior art unchecked).
+Falsifiers, INFERENCE ONLY on frozen LeWM latents (after the competence gate): (1) Does r_t along free-running rollouts grow with horizon, and does it predict the true latent error (AUROC / rank correlation) beyond latent-norm and 1-NN drift? If not, A is dead. (2) Best-of-M selection by r_t among diffusion samples: does long-horizon error drop vs random sample / vs selection by drift distance? Controls: oracle selection (upper bound), selection by an action-ABLATED inverse model (must not help).
+Risks: IDM may be insensitive (action effect small relative to latent noise: check on PushT where agent motion is large); actions that don't change the latent (no contact) leave r_t uninformative for the block, informative for the agent.
+
+## B. Linearized (tangent-linear / adjoint-weighted) rollout loss: long-range gradient without unrolling
+Idea: to first order, the H-step rollout error around the teacher-forced trajectory is e_H = sum_k Phi(H,k) e_k with Phi the product of learned-model Jacobians. The rollout loss ||e_H||^2 therefore equals a WEIGHTED one-step loss (weights Phi^T Phi, cross terms across k) computable with O(H) Jacobian-vector products, no BPTT through the (diffusion) sampler. This allocates capacity to directions the rollout amplifies (velocity-like), which uniform one-step MSE ignores (our oracle: one-step error 0.002 -> h8 0.06). Related: Connected Self Forcing (arXiv 2610.12156, UNVERIFIED) on long-range gradients; sensitivity/adjoint methods in neural ODEs; Sobolev training.
+Different from failures: not self-feeding (no exposure), not a regularizer on the support, not a projection.
+Falsifier: on the deterministic oracle first (cheap): train with the linearized loss vs plain MSE vs true BPTT multi-step loss; claim holds only if linearized ~ BPTT and both << MSE at h16-32 with 1 rollout-free pass. On LeWM: compute learned-Jacobian singular spectrum along real trajectories (inference only) vs data-estimated local sensitivity (below, C).
+Risk: linearization fails once rollouts drift far (error not small); diffusion kernel has no Jacobian of a map: use the conditional-mean map or a coupled deterministic sampler (probability-flow ODE with fixed noise).
+
+## C. Learned-vs-data local sensitivity mismatch (a diagnostic with a regularizer attached)
+Idea: the TRUE kernel's local expansion rate in latent space can be estimated from DATA: for pairs of real contexts that are nearest neighbours (same action), measure how their next latents separate (finite-time Lyapunov estimate from data). Compare with the learned model's Jacobian singular values at those contexts. Mismatch (learned expands faster than data) = model-specific amplification, not intrinsic; match = intrinsic. If mismatched, add a Jacobian-matching term.
+Falsifier (inference only): scatter learned top-singular-value vs data-estimated expansion; predict rollout error growth rate from either; whichever predicts better wins. Prior art: Jacobian/Lyapunov regularization (DySLIM 2402.04467 UNVERIFIED), Lipschitz/Jacobian regularization of dynamics models.
+
+## D. Persistent vs transient uncertainty: trajectory-coherent sampling
+Observation: independent fresh noise at every rollout step injects independent velocity-like shocks that integrate twice (our H^1.5 mechanism), whereas real uncertainty that is PERSISTENT (unobserved parameter, hidden velocity) induces coherent trajectory deviations (spread ~H). Per-step independent diffusion sampling therefore mis-states the temporal dependence structure (the "product of marginals" failure that Codex's ideas.md flagged).
+Idea: sampling-time coherence: a trajectory-level latent (fixed initial noise seeds with a deterministic probability-flow sampler, or temporally correlated noise) so ensemble members are coherent trajectories; compare against independent noise.
+Falsifier (inference only, any trained flow model incl. our exact-latent stochastic one where kicks are TRANSIENT and speed is persistent): score trajectory-level dependence (variogram / energy score on whole trajectories, scoringrules.org style) for coherent vs independent noise vs truth. Prediction: coherent sampling improves trajectory scores when truth uncertainty is persistent and HURTS when it is transient (kicks), which is a sharp two-sided prediction.
+Prior art unchecked: temporally correlated noise in SDE forecasting, Diffusion Forcing's per-frame noise levels, ensemble weather models' perturbation coherence.
+
+## E. Defect-corrected / error-controlled sampling allocated by downstream sensitivity
+Idea: an embedded solver pair (K and 2K steps, or order 1/2) yields a local sampling-error estimate per rollout step; allocate more steps where the estimated local error multiplied by the DOWNSTREAM amplification (from B/C) is largest. Our Gate 3 shows solver bias dominates at small K (exact denoiser) and network error dominates at K>=4: so allocation matters only for the solver part.
+Falsifier: inference-only on our exact-latent stochastic checkpoints: equal-NFE comparison (uniform K vs allocated) on h24 speed deficit/tail. Prior art: adaptive step-size controllers for diffusion samplers (ellakemperman repo UNREAD), DiffusionRollout stride selection (2602.13616 UNVERIFIED).
+
+## F. Things I would NOT do next
+Further toy tuning; proposing a method before the LeWM competence gate (Brief 21) passes; any tangent-space/manifold fix (our geometry evidence was weak: normal fraction of one-step ERROR never computed).
+
+## Failed hypothesis vs failed implementation (honest classification of our negative results)
+- ES-through-sampler on learned latents (Brief 13b): ONE setting (weight 1, 3000 updates, frozen encoder), baseline with no skill past h8: this is an INCONCLUSIVE implementation, not a refuted hypothesis.
+- JEDI switching on learned latents (Brief 17): faithful in clamp/LR/L=4 but flow-matching MLP, baseline with no skill: inconclusive about JEDI; a failed mechanism ONLY in our weak baseline.
+- Deterministic-toy: context noise hurting is a well-explained, mechanism-level result (velocity lives in small differences); manifold projection / longer context / residual parameterization: genuinely falsified in that setting.
+- TSF: modest gain in the oracle, confounded by encoder noise in learned latents; prior-art-covered.
+- Brief 20 agent-XY gate failure: a transfer-test result (upsampled 96px renders), NOT evidence about LeWM in-domain.
+
+## Challenges to Codex's conclusions that I have not yet resolved
+1. Brief 9 says the exact denoiser 'clears all slow draws' => network error; but the exact denoiser is analytic for the simulator's kick mixture, so it also corrects any systematic prior mismatch, not just 'network error'; the statement is about learned x-prediction vs analytic posterior mean, nothing more.
+2. Brief 7: rollout-measured inflow gave 12% error but is in-sample (fitted on the same rollouts); the success criterion was missed with true-context inflow. I reported it correctly, but the 'feedback' reading (inflow ~2x on rollout contexts) is a correlation, not a tested mechanism.
+3. Brief 14's 'oracle' re-encode collapsed decoded speed (0.014-0.022 vs 0.034): it is not an oracle; 'drift causes error' was never established, only that projection beats an inference-only clamp.
+4. All learned-latent CRPS comparisons occurred where the baseline had no skill: those deltas carry no information (Brief 16).
+# Prior-art checks on the user's/ChatGPT's pointers (2026-12-07). Existence verified by me via the arXiv API; content read by me only where stated.
+Existence + dates verified: SALT 2609.33595 (2026-09-27, UCAS/UvA, code github.com/deepmindby/SALT); ACID 2607.02403 (2026-07-02); World Action Verifier 2604.01985; Is the Future Compatible? 2605.07514; Cycle WAM 2611.04711; DiffusionRollout 2602.13616 (title: uncertainty-aware rollout planning in long-horizon PDE solving, NOT a world-model paper); Connected Self Forcing 2610.12156; DySLIM 2402.04467; JEDI 2605.13013; stable-worldmodel 2605.21800 (the platform LeWM builds on). WAV/Compatible/CycleWAM/DiffusionRollout/CSF/DySLIM: existence only, NOT read.
+Dataset spec (CLEAR-LeWM DATA_SPEC.md, raw file read): canonical PushT HDF5 = 2,336,736 rows / 18,685 episodes, same as the mirror. This shows mirror == released HDF5 snapshot in counts; it does NOT show the paper's ~20k episodes / 3.92M rows (the paper's number may be a different/larger collection or a mis-statement). Equivalence of image content is not shown by counts; their audit (258 clips/task, MAE+max error) is an author-run audit, not independently verified. TODO: read their audit scripts (Brief 21 covers mirror-vs-card).
+
+## SALT (read by me: abstract, Sec 1-3.5 of the PDF; NOT yet: experiments/appendix/code)
+- Prop 1 is the same first-order decomposition I wrote in candidate B: delta_H = sum_j Phi_{j->H}(eps_j + r_j), Phi = product of state Jacobians, residual r_t <= (L/2)||delta||^2 for Lipschitz Jacobian. So B's decomposition is NOT novel (and I should not claim it).
+- SALT's remedy is different from B: STRUCTURAL (state-affine F(z,c)=A(c)z+B(c), Jacobian state-independent, shown iff-affine, Prop 2) + FULL recursive rollout training (K=5, BPTT through the rollout, loss mean_k ||z_hat_k - z_k||^2, joint encoder/predictor with SIGReg). It is deterministic (no diffusion) and does not use a tangent-linear loss.
+- Evidence relevant to B's risk: their Fig 1b: the current-state first-order reconstruction of the rollout error from Jacobian products has relative discrepancy ~10% at H=5 growing to ~49% at H=20 on LeWM (caveat they state: includes omitted history channels). So a linearized loss is accurate only at short horizons on LeWM: B must be tested against that, and the claim 'approximates long-horizon supervision' is empirically doubtful beyond ~H=10.
+- Their claims (to scrutinize, not accepted): SALT has 1.48-2.19x HIGHER one-step error yet +10.0 pp mean planning success (92.7% avg). That is a planning-success result with CEM horizon 5 (25 raw steps) and 3 eval seeds x 50 episodes; it does not measure free-running 25-75 step fidelity. Affine-in-state is a strong structural restriction (PushT contact dynamics are state-dependent); that they still win suggests rollout training, not affinity, may be the active ingredient: they have a F.1 ablation (action modulation) but I have NOT checked whether they ablate affine vs nonlinear with the same rollout loss. Must check before attributing the gain to Jacobian structure.
+- Implication for us: 'rollout-aware training of the deterministic LeWM predictor' is prior art (SALT, plus the standard multi-step losses). A diffusion-specific B would have to be a rollout-aware objective for the SAMPLER (cheap surrogate through stochastic kernel). Not claimed yet.
+
+## ACID (read by me: abstract, Sec 1, 3.1-3.3 incl. Prop 1 statement; NOT code/appendix)
+- Mechanism: IDM G_phi(z_hat_t, z_hat_{t+1}) -> action; per-step residual ||a_t - G(...)||^2, summed over horizon, added to the CEM goal cost with a scale-invariant adaptive weight w_a. Decision-time only, no retraining of the world model; IDM trained on the world model's own training data; works with 4 world models incl. LeWM; claims same accuracy at much less planning compute.
+- So my candidate A(i) (best-of-M selection by inverse-action residual) is, in the planning setting, ACID. Do NOT claim the residual. 
+- Their own Prop 1 (linear model f=Az+Ba, B full column rank): residual = action-explainable part of the realizability error ONLY; 'does not respond to e_perp' (errors orthogonal to the span of action-caused displacements). This is the exact limitation I flagged: it verifies consistency, not correctness. On PushT the block state error is largely in e_perp unless the pusher is in contact; so A would mainly police agent-position drift. Prediction to test: residual-AUROC for predicting block error << for agent error.
+- Remaining open space (unclaimed, speculative): using the IDM residual inside a DIFFUSION world model's sampler (guidance during denoising, or as a training signal on self-generated rollouts, where it is NOT a correct label for off-support states). Needs prior-art search of 'inverse dynamics guidance in diffusion world models' (WAV/Cycle WAM likely overlap: unread).
+
+## Revised judgement of my own list (independent of ChatGPT's B/E priority)
+- A: demoted to a diagnostic/baseline (ACID covers it; e_perp blind spot).
+- B: decomposition is known; SALT does rollout training + structure. Untested niche: a surrogate for rollout supervision through a diffusion sampler. Risk high (linearization breaks by H~10-20 per SALT Fig 1b). Do NOT adopt as priority 1 on the strength of the idea; test cheap inference-only first: how well does the sum_j Phi eps_j reconstruction predict the actual free-running error on frozen LeWM, per horizon, on the gate-passing subset.
+- E: untested; its value hinges on whether solver bias (not network error) matters on LeWM latents; needs the stochasticity check first (is there anything to sample?). On a near-deterministic PushT, E's niche is mostly empty.
+- C: as a diagnostic worthwhile. Controlled simulator interventions (same actions, perturbed initial state) are feasible on PushT only with a reproducible simulator (stable-worldmodel env); needs the env installed (disk).
+
+## Corrections after advisor review (2026-12-07)
+- CLEAR-LeWM audit_fast_dataset.py (script header read directly): it compares their FAST memmap against the authoritative HDF5 reader (lengths, offsets, columns, sampled clips). It does NOT compare the Lance/JPEG mirror to the HDF5. So it supports the HDF5 snapshot counts only; mirror image equivalence is still unverified (author-claimed pixel MAE 0.112 on 145 frames, unverified by us).
+- PAPER-vs-RELEASE GAP IS UNEXPLAINED: paper ~20k episodes, mean 196 steps (3.92M rows); release 18,685 episodes, mean 125 steps (2.34M rows). Rounding cannot explain it. Use the release as canonical; record the gap; do not assume missing data or equivalence.
+- SALT Fig 1b: the 10%->49% discrepancy uses CURRENT-STATE Jacobians only and omits the two earlier history slots (SALT says so). It therefore does NOT show that linearization breaks by H~10-20 on LeWM. My earlier note 'doubtful beyond H~10' is withdrawn. The B diagnostic must use the full companion Jacobian over all 3 context slots and report omitted-channel error and nonlinear residual separately.
+- To check: SALT appendix for an affine vs nonlinear ablation under the same K=5 rollout loss (structure vs rollout-training); add SALT-style K=5 BPTT rollout training to mandatory baselines with Self-Forcing and Diffusion Forcing.
+- B's compute argument is weak at LeWM scale (BPTT through ~5-10 steps of an 18M predictor is cheap). Only plausible niche: gradient variance through a stochastic sampler; test by gradient cosine/variance of the linearized surrogate vs backprop before training with it. E needs real sampling error (near-point-mass conditional => nearly straight flow => nothing to allocate). Decide B vs E only after Step 7 (conditional spread).
+- Two-Room is NOT intrinsically stochastic (noise is in the behaviour policy). If PushT is near-deterministic: candidate stochastic benchmark = PushT with injected randomized frame-skip/action delay (JEDI-style) rendered at 224 and encoded with the FROZEN LeWM encoder (competent representation + known stochastic law); plus JEDI's stochastic Atari. Requirements (env install, disk, compute) to be stated to the user.
+# Research strategy reassessment (2026-12-07). Evidence: docs/05_report.md, docs/10_prior_art_checks.md, docs/codex/{prior_art25,mechanisms,foundations31}.md. Claims about releases marked [V] were verified by me via arXiv/GitHub/HF metadata; the rest are Codex-reported (unverified by me).
+## Problem (verbatim, not to be redefined)
+What fundamental mechanisms limit long-horizon predictive consistency in latent diffusion world models, particularly JEPA-based architectures such as JEDI, and can a novel learning or inference method improve this consistency while preserving computational efficiency?
+## 1. Honest state of evidence
+Own results are on (a) a toy (frozen, uninformative: baseline had no skill) and (b) frozen official LeWM PushT latents (competent, but deterministic: a flow head had no distributional job; ensemble averaging explained apparent gains; adjoint/linear-superposition ideas undermined at long horizons; off-support drift present but not predictive of error; tangent directions amplify, isotropic contract; defects add up to ~h5-8 then saturate). NOTHING yet measured on an established latent DIFFUSION world model. The toy mechanisms (few-step sampler leaks into slow/off-support states; H^1.5 shear accumulation; switching helping only at K=3) are therefore UNTESTED where it matters. We should stop building miniatures.
+## 2. What exists (foundations) [V = verified by me]
+- JEDI (2605.13013 [V]): implementation built on DIAMOND (MIT) [paper text, V]; no public repo/weights found [V: GitHub search empty; Codex also found none]. Published details are enough for an architecture-faithful retrain (EDM denoiser in a 16x8x8 JEPA-style encoder latent, stop-grad targets, switching, K=3, clamp 3tanh, enc LR 0.3x), but not the exact stochastic wrapper. Author emails printed in the paper (NUS); a draft request is in docs/codex/foundations31.md (to be sent by the user).
+- DIAMOND (2405.12399 [V]): MIT; 26 Atari-100k per-game checkpoints on HF, ~54 MB each (1.4 GB total) [V: HF API; sizes confirmed], CS:GO model 1.5 GB; pixel-space EDM diffusion; K=3 Euler default; paper already reports drift-vs-horizon (400 Breakout trajectories, 1000 steps, EDM 1-step more stable than DDPM) and Boxing multimodality. No per-horizon harness ships. ALE supports state clone/restore => TRUE branching ground truth (paired counterfactual replays, perturbation response) which no video model offers.
+- WDDQ (2612.06312 [V], posted 2026-12-03; code github.com/PLAN-Lab/WDDQ [V] and HF weights [V repo exists]): pretrained latent diffusion world model, Minecraft (VPT data), 696M dynamics + 138M autoencoder; learned latents + separate pixel diffusion decoder; weights ~3.3 GB (Codex). Best available pretrained LATENT diffusion model with a documented fixed-action protocol. Needs >8 GB (24 GB target; 8 GB unverified).
+- Semantic-WM = 'Reconstruction or Semantics?' 2605.06388 [V]: matched DiT-S dynamics on frozen V-JEPA 2.1 / DINO / SigLIP / VAE latents (MIT code, CC BY-SA weights, per Codex). Closest released JEPA-FEATURE latent diffusion family; frozen (not end-to-end) encoder.
+- Horizon Imagination 2602.08032 [V] (Apache-2.0 code, no checkpoints), MiniWorld 2608.01127 [V] and Frechet Forcing 2610.25666 [V] (weights on HF per Codex), CADRE 2610.30129 [V], WorldMem 2504.12369 [V].
+## 3. Prior art vs what remains open (see foundations31 sec. 6 for citations)
+Covered: allocation of noise levels/budget over horizon (Horizon Imagination, MiniWorld), exposure/self-rollout training (JEDI switching, Self/Connected/History Forcing, Epona, GameNGen), teacher-free trajectory-level distribution matching through the deployed sampler (Frechet Forcing: the strongest direct prior for my 'trajectory-level' candidate), propagation decomposition and rollout training for deterministic JEPA dynamics (SALT), inverse-action scoring/guidance (ACID, AVID, Cycle WAM), correlated noise (PYoCo, FreeNoise, SV2P), Jacobian fine-tuning for PDE emulators. Open (unverified as novel): (i) whether a MEASURED sampler/context defect propagated to an action-relevant output can allocate a fixed denoising budget better than uniform/local-defect heuristics (only if solver defect matters); (ii) learned vs TRUE finite-amplitude perturbation gain in shared physical coordinates in a diffusion WM (needs a simulator with state cloning: ALE gives it); (iii) persistent vs transient uncertainty and coherent innovations in a model with a real stochastic law; (iv) representation-dependent dynamical instability measured on JEPA-style latents under a stochastic sampler.
+## 4. Competing strategies (costs from Codex, unverified unless stated)
+A. JEDI-like rebuild on DIAMOND (Atari, 1 game): faithful architecture, new weights. 40-85 GPU-h (24 GB, online incl. policy) or 10-30 GPU-h offline world-model-only; 100-230 h on the 3060 Ti if it fits. Only target that is end-to-end JEPA + diffusion.
+B. Inference-time/post-training intervention on released latent diffusion (WDDQ, then Semantic-WM/MiniWorld): 3-10 GPU-h pilot on 24 GB (6-20 on 8 GB if it fits); 7-18 GB disk.
+C. Frozen-encoder controlled stochastic benchmark (our PushT/JOB_2 line): cheapest per falsifier, exact conditional law, but external validity limited.
+## 5. My assessment (independent of the survey's recommendation)
+- Failure-mechanism existence must be tested FIRST and inference-only on an established model; remedies afterwards. DIAMOND is the right first model despite being pixel-space because (1) it is the codebase JEDI extends, (2) checkpoints are tiny and run on the PC's 8 GB, (3) ALE clone/restore gives exact action-branch and perturbation ground truth, (4) its stochastic variants exist (sticky actions/frame skip) matching JEDI's protocol. Caveat: pixel diffusion does not test latent/JEPA-specific mechanisms.
+- WDDQ is the first LATENT diffusion test (24 GB; rent if 8 GB fails). Its decoder separation lets us attribute error to latent dynamics vs pixel decoder.
+- JEPA-specific mechanisms (the title of the problem) require a JEDI-like model: stage 3, justified only if stages 1-2 show mechanisms with headroom. The JEDI request email costs nothing and should go out today.
+- The PushT/JOB_2 line is demoted to a calibration side-study (known exact conditional law), kept on hold.
+- Candidate ranking after the evidence: (1) learned-vs-true perturbation gain in physical coordinates [uses ALE state cloning; checks 'representation-dependent dynamical instability' directly; mismatch would motivate a gain-matching/sensitivity-shaped objective; prior art: Jacobian fine-tuning for PDE emulators, SALT]; (2) paired context-reset vs K->Kref replacement decomposition (is the long-horizon defect exposure or sampler?); (3) coherent innovations under persistent vs transient stochasticity (two-sided); (4) propagation-aware allocation ONLY if (2) shows sampler defect matters; (5) trajectory distillation: deprioritised (Frechet Forcing occupies it) unless it fails a control we can state. New speculative idea from our toy/LeWM data (not in the survey): tangent-orthogonal context corruption, i.e. noise augmentation applied along contracted directions only, preserving velocity-carrying small differences (isotropic context noise erased velocity in the toy); prior art unchecked.
+## 5b. Scope corrections (advisor review, 2026-12-07)
+- The released DIAMOND checkpoints were trained on the standard deterministic Atari protocol (fixed skip, no sticky actions); evaluating them under sticky/random-skip is out of distribution. Calibration questions under a KNOWN stochastic law need a model TRAINED on that law (i.e. a retrained pair, below). On fixed-skip Atari with full ALE state cloning the future is deterministic: the model's only uncertainty is partial observability (e.g. the Boxing opponent); run the G2-style spread-vs-error test on DIAMOND with per-member and equal-size-ensemble controls before assuming diffusion has a job there. JOB_4a must check whether ALE clone/restore reseeds the sticky-action RNG (different seeds from one cloned state must give different futures) before any 'exact stochastic branch' claim.
+- WDDQ is off-axis for the JEPA question (reconstruction autoencoder, no branch ground truth, decoder-diffusion confound, needs 24 GB). Better Stage 1 for the same compute: a MATCHED OFFLINE PAIR on one Atari game: retrain DIAMOND's pixel denoiser and a JEDI-faithful latent model on the same data collected with the agent shipped in DIAMOND's checkpoint; evaluate both on the same ALE branched protocol under fixed skip AND a seeded stochastic law. Competence gate: the latent model must match the retrained DIAMOND's open-loop accuracy on held-out trajectories and beat persistence and action-shuffle, else it is another weak baseline. Measure a short training warmup on the PC before renting any GPU. WDDQ stays as an external-validity transfer once a mechanism is found.
+- K-sweeps on DIAMOND are evaluator validation only (DIAMOND App. K/L already report step count vs drift); they are not findings.
+- Learned-vs-true perturbation gain (candidate 1): use ALE setRAM edits (ball position/velocity in Breakout/Pong) for true finite-amplitude responses; verify the rendered frame is consistent after each edit; check prior art 'Jacobian fine-tuning for PDE emulators' before claiming novelty.
+
+## 6. Plan (Stage 1 revised as above: the matched offline pair replaces WDDQ-first)
+Stage 0 (now, PC 8 GB, ~days): DIAMOND recon (JOB_4a) -> pre-registered mechanism-existence protocol on 2-3 games (ALE branches; K sweep; per-member and equal-size baselines; refresh/replacement; speed/position statistics; learned-vs-true perturbation gain) -> JOB_4b. 
+Stage 1: WDDQ on a rented 24 GB GPU (est. 3-10 GPU-h; ask the user for approval of spend) with the same protocol split into latent vs decoder.
+Stage 2: if mechanisms are real and have headroom: JEDI-like rebuild (needs 24-80 GB GPU, 40-85 GPU-h per seed-game), authors' artifacts if they respond.
+Stop rules (CORRECTED after advisor review): a plain 'context reset recovers <X%' rule cannot fire, because resetting to true context deletes all accumulated error even under pure accumulation (the D1 mistake). Use discriminating arms: (a) transplant only the NEWEST frame vs full reset at the same lead; (b) the single-transition K->Kref replacement with all later noise draws shared; and score each against the ACCUMULATION NULL (the recovery expected from simply deleting k steps of independently injected error, estimated from teacher-forced one-step error). The premise 'a fixable sampler/exposure defect limits long-horizon consistency' fails in an established model only if both arms beat the accumulation null by less than a pre-registered margin; then pivot to representation/state sufficiency or report an explanation-only negative result.
+
+ exited 1 in 0ms:
+---
+name: research-to-resolution
+description: Carry a difficult research or engineering objective from problem modeling through competing hypotheses, reproducible experiments, implementation, and independent acceptance. Use for sustained investigations, uncertain architecture decisions, and resuming a recorded research project.
+---
+
+# Research to resolution
+
+The coordinator owns the deliverable. Work in the user's project. Keep the package read-only during research. In the commands below, SKILL denotes this skill directory. Use Python 3. Read [the ledger guide](references/ledger.md) for contract, record and evidence formats and [the orchestration guide](references/orchestration.md) for executable admission, budget and commitment gates.
+
+1. **Start or resume.** Look for `.research/state.sqlite3`. On resume run `ledger.py resume` and `flow.py status` using the installed scripts with `--project PATH` before the command. Check saved evidence against current code, data and environment. Reconcile interrupted workers and their outputs before retrying. On a new job preserve the request verbatim, enumerate mandatory requirements with independent acceptance methods, classify inferred requirements, and state constraints and exclusions. Initialize the ledger and configure the flow before exploration. Preserve the sealed contract. A material change requires the user's authorization and a linked successor contract with the original and change authorization retained.
+2. **Model the problem.** Record the mechanism, state, information, symmetries, constraints, unknowns, ideal behavior, final scale and failures of existing approaches. Derive requirements before naming architectures. Preserve a falsifiable model. Predefine evaluation independent of implementation. See [discovery methods](references/discovery.md).
+3. **Select depth and budget.** Standard uses a bounded comparison and a direct acceptance check. Deep uses independent alternatives, counterexamples and discriminating experiments over multiple productive cycles. Frontier adds cross-domain transfer, forward/backward dependency analysis, scoped prior art, synthesis and sustained falsification. Select by uncertainty and cost of error. Inspect available compute and storage and honor explicit limits. Use [adaptive allocation](references/allocation.md) before dispatch and on phase changes.
+4. **Run a discovery cycle.** Read verified foundations and the exact next action. Choose the uncertainty most likely to change an important decision. Admit only a requirement-linked branch with a cheap discriminating test and a stop rule. Create its dynamic brief, critique it, and reserve budget. Where useful, delegate genuinely independent briefs using installed `rtr_*` roles. For consequential choices, run a [perspective-based independent wave](references/independent-discovery.md). Send only the start packet to each fresh investigator and freeze proposals before exchange. If the current interface lacks a role selector, supply its [role file](custom-agents/) in the brief. When delegation is unavailable, execute the same packet sequentially, record that fact, and use a fresh external check for verification. Exchange findings after separate proposals are frozen. Register results, including failures, then settle usage. Record validated outputs, invalidate unsupported dependencies and update the frontier before the next cycle.
+5. **Commit and implement.** Use the flow gate before expensive implementation. Use [mechanism profiles and verified comparisons](references/mechanisms.md) for the strongest alternative. Record uncertainty, lineage and exceptions explicitly. Test vulnerable assumptions and document target-scale feasibility. If evidence is insufficient, run a bounded prototype. On commitment follow [engineering and acceptance](references/engineering.md) and build the complete system through its real entry point. Record every defect when discovered, including those that surface during another fix. Reopen a decision only with material evidence.
+6. **Verify and stop honestly.** Independently exercise the original acceptance procedures. Resolve defects and replay regression checks. Run ledger validation, review the evidence and the flow status, record the exact next action and finish with success, partial, blocked or inconclusive. Use the report to communicate findings, evidence, outstanding obstacles and highest-value next direction. Continue recoverable work within budget. A saved project can resume in another session. Active execution requires a running Codex session.
+
+Use only available, authorized tools, targets, resources and procedures. Every derived brief inherits the session's safety and permission boundaries. Do not delegate disallowed activity. For invocation examples and installation checks see [the guide](references/invoke.md).
+ M docs/codex/run33.log
+ M docs/codex/run34.log
+
+codex
+The repository rules explicitly exclude the research-to-resolution skill, so I’ll use a plain literature audit. I’ll start with the named papers, then check which parts of A–E their methods actually cover.
+web search: 
+web search: 
+web search: 
+web search: 
+web search: Connected Self Forcing 2610.12156 arxiv ...
+web search: ACID 2607.02403 World Action Verifier 2604.01985 arxiv ...
+web search: Self Forcing Bridging Train Test Gap Autoregressive Video Diffusion arxiv ...
+web search: DreamerV4 arxiv imagination world model JAM world model 2026 diffusion ...
+web search: 
+web search: 
+web search: 
+web search: "MiniWorld" 2608.01127 drift ...
+web search: FreeNoise PYoCo correlated noise video arxiv ...
+web search: "JAM" "world model" diffusion action arxiv joint ...
+web search: 
+web search: 
+web search: 
+web search: 
+web search: https://arxiv.org/html/2609.33595
+web search: https://arxiv.org/html/2607.02403
+web search: https://arxiv.org/html/2506.08009
+web search: https://arxiv.org/html/2605.13013
+web search: 
+web search: "JAM: A Joint-Embedding Predictive Action Model" arxiv ...
+web search: 
+web search: https://mengmouxu.github.io/Jam/
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 'backpropagate'
+web search: 'switching'
+web search: 'Proposition 1'
+web search: 'Proposition 1'
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: TriTD Jia Li 2610.26165 openreview paper pdf ...
+web search: "denoising" "error propagation" adaptive autoregressive video diffusion allocation arxiv ...
+web search: "JAM" "Mengmou Xu" arxiv robot latent video joint embedding ...
+exec
+/usr/bin/zsh -lc "rg -n -i '\\bjam\\b|opus|advisor' docs/codex/foundations31.md docs/HANDOFF.md; command -v claude; git status --short -- docs/codex/prior_art34.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+docs/HANDOFF.md:3:- Objective: a genuinely novel, mathematically justified, empirically verifiable method improving long-horizon predictive consistency of latent diffusion world models (JEDI/JAM/LeWM/DreamerV4 family) while preserving efficiency. Do NOT narrow it to fixing the bouncing-ball toy; do not prematurely commit to a method; distinguish verified findings from speculation; preserve negative results; require competent baselines and reproducible comparisons.
+docs/HANDOFF.md:9:- ~/Downloads/wm/: JEPA, V-JEPA, PlaNet, DreamerV3, ThinkJEPA, JEDI (06), dreamerv4.pdf, lehami2.pdf, pusht.zip (Diffusion Policy PushT, unpacked at data/pusht_raw/pusht/pusht_cchi_v7_replay.zarr, 32 MB; NOT LeWM's processed 13.1 GB set). JAM.pdf is in the repo root (gitignored).
+docs/HANDOFF.md:13:Codex briefs in docs/codex/BRIEF*.md with pre-registered rules -> `codex exec --skip-git-repo-check -s workspace-write -m gpt-6.2-sol -c model_reasoning_effort=<low|medium|high> -o docs/codex/final_messageN.txt "Follow docs/codex/BRIEFN.md ..." < /dev/null` (stdin must be closed!). Opus advisor review before training and before declaring results. Without Codex: do web research via the web-fetch agent / WebSearch (extended mode) and run experiments yourself on `venv_gpu`.
+docs/HANDOFF.md:20:- Run without Codex: `venv_gpu/bin/python -I -B -u src/codex_gate21.py analyze` (Brief 21 gate on the cache); my diagnostics: src/diag_lewm_jac.py (D1/D2), diag_lewm_ens.py (D3), diag_lewm_tests.py d4 d5 d6 d7 (D4-D7). Prereg: docs/11_prereg_lewm_jacobian.md. Results/report: docs/05_report.md (end). Advisor/Opus consulted twice this session; corrections logged.
+/home/paprika/.local/bin/claude
+
+exec
+/usr/bin/zsh -lc "pdfinfo JAM.pdf | head -18; pdftotext -layout JAM.pdf - | sed -n '1,170p'" in /home/paprika/jepresearch
+ succeeded in 117ms:
+Title:           JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control
+Subject:         
+Keywords:        
+Author:          Yanxu Meng, Yibin Yan, Ya Zhang, Weidi Xie
+Creator:         LaTeX with hyperref
+Producer:        pdfTeX-1.40.20
+CreationDate:    Sat Nov 28 10:49:37 2026 IST
+ModDate:         Sat Nov 28 10:49:37 2026 IST
+Custom Metadata: yes
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           23
+Encrypted:       no
+Page size:       612 x 792 pts (letter)
+   JAM: A Joint-Embedding Predictive Action Model for Visual Robot Control
+
+                                 Yanxu Meng∗ , Yibin Yan∗ , Ya Zhang, Weidi Xie
+                          School of Artificial Intelligence, Shanghai Jiao Tong University
+
+
+
+
+ Observations                                   Scene                                      Latent space                   Predictions
+
+Figure 1. Predictive visual states connect observation history to action. Multi-view observations form scene states for prediction and
+action generation; new observations update the history. Temporal overlays and latent paths illustrate scene evolution. Image decodes are
+diagnostic readouts of the predicted trajectory in this unified latent space.
+
+                          Abstract                                     while achieving 98.4% average success on LIBERO. On
+                                                                       RoboTwin 2.0, a 0.37B variant reaches 84.64% average suc-
+World action models (WAMs) provide temporal supervision                cess. The code and model checkpoints will be publicly avail-
+for robot control by predicting how observations evolve in             able at https://mengmouxu.github.io/Jam/.
+demonstrations. Existing approaches, however, commonly
+predict targets in a fixed visual representation space, or
+rely on costly sampling-based planning over visual goals               1. Introduction
+rather than direct language-guided control. We introduce
+JAM, a Joint-Embedding Predictive Action Model for multi-              Robot demonstrations couple language-guided behavior with
+view, language-guided robot control that encodes each ob-              the visual consequences of executed actions. A policy learns
+servation into a single state token for causal modeling over           which actions to generate from an instruction and observa-
+the observation history. Trained end-to-end with transition            tion history, while an action-conditioned world model learns
+                                                                       how the scene changes under those actions. Both depend on
+and action losses, JAM learns a single representation for
+                                                                       which information the visual representation preserves. For
+both dynamics and control. Within this embedding space,
+the shared causal predictor serves as both a world model               efficient multi-view manipulation, a central challenge is to
+and a control policy. Given an action segment, it forecasts            learn a compact scene history that retains the information
+the next state transition; given a language instruction, it            needed for both dynamics prediction and action generation.
+jointly generates an action chunk and predicts the resulting           World action models (WAMs) [8, 25, 28, 73] bring these
+                                                                       objectives together through predictive supervision. We in-
+state change. At deployment, our 0.09B policy generates
+                                                                       vestigate how their visual state and temporal model can be
+action chunks in closed loop from a history of multi-view
+RGB observations and language instructions, without pro-               jointly learned for language-guided control.
+prioceptive input. With a single forward pass per chunk,                   Existing predictive models differ in how their visual states
+it runs 10.1× and 20.1× faster than π0.5 and Fast-WAM,                 are learned and used for control. Video-based WAMs com-
+                                                                       monly predict reconstruction-trained VAE latents [1, 41, 50].
+
+
+                                                                   1
+Fast-WAM [63] retains this video supervision while generat-             We make three contributions. (1) We formulate dynamics
+ing actions directly at deployment. These fixed visual targets       prediction and language-guided action generation through
+cannot adapt to predictive and action supervision during pol-        a shared causal predictor over a compact multi-view scene
+icy training. Within the joint-embedding predictive architec-        history, with one learned state token per observation (Sec. 3).
+ture (JEPA) framework [2, 7], LeWorldModel (LeWM) [33]               (2) We jointly optimize observed states, future targets, and
+jointly learns visual states and action-conditioned dynamics,        the policy, combining transition and action supervision with
+but selects actions through Cross-Entropy Method (CEM)               distributional regularization and motion alignment to encour-
+search toward a visual goal.                                         age informative predictive states. (3) We demonstrate com-
+    We introduce JAM, a Joint-Embedding Predictive Action            petitive LIBERO control at low model and training costs,
+Model that uses one learned scene token per multi-view ob-           extend the framework to RoboTwin 2.0, and analyze the
+servation as the common interface for dynamics and control           learned representation through control ablations and frozen
+(Fig. 1). A shared causal predictor processes the resulting          state and motion readouts.
+history under two forms of conditioning. Given the recorded
+action segment, it predicts the latent transition to the next        2. Related work
+observation. Given a language instruction, it produces fea-
+tures for generating an action chunk and predicts the scene          VLAs and WAMs use pretrained knowledge for robot
+transition over the same horizon. The two modes share both           control. RT-2, OpenVLA, π0 , and π0.5 transfer visual and
+                                                                     semantic knowledge from large vision–language models
+the visual representation and the temporal modeling param-
+                                                                     into direct action policies [9–12, 21, 23, 24, 29, 42, 62].
+eters. Consequently, supervision from demonstrated action
+consequences directly trains the history-processing network          Large-scale video generative pretraining supplies a com-
+used by the language-guided policy.                                  plementary dynamics prior through explicit prediction of
+    The same encoder produces observed states and future tar-        scene evolution, as in Cosmos Policy and DreamZero [17,
+gets, and the transition loss updates it through both encoded        20, 25, 53, 60]. Video-based policies and WAMs couple
+                                                                     action learning to this visual or latent evolution, connecting
+endpoints. Action supervision further shapes the represen-
+                                                                     actions to their physical consequences to support general-
+tation used to generate behavior. Learning the prediction
+targets also introduces a challenge: predictive objectives           ization [20, 28, 51, 56, 61, 72, 73]. The same predictive
+can favor slowly varying features and suppress the scene             principle also augments VLAs through visual subgoals and
+changes needed for manipulation [22, 45]. We therefore               future-feature supervision [30, 46, 55, 67]. Explicit future-
+combine subspace distributional regularization [54, 66] with         video generation incurs iterative synthesis cost; Fast-WAM
+                                                                     reduces this cost while retaining video co-training [63]. Ef-
+motion alignment [22]. The former encourages feature diver-
+                                                                     ficient inference can still leave predictive supervision in
+sity, while the latter aligns state displacements with encoded
+image differences. Together with transition and action su-           reconstruction-trained video latents, where appearance and
+pervision, these constraints encourage the compressed scene          physical state are entangled and action-relevant changes need
+state to retain information about both the scene and its evo-        not be emphasized [56, 63].
+lution.
+    This shared state provides a lightweight interface for           JEPAs such as I-JEPA and V-JEPA established masked
+closed-loop execution. Multi-view fusion produces a tem-             feature prediction as an effective way to learn representations
+poral sequence with one token per observation, and the               for image recognition and motion understanding without
+language-conditioned policy generates an action chunk in             pixel reconstruction [2, 7]. Later video models extend these
+a single forward pass. New observations then refresh the             gains to action anticipation and dense visual understand-
+history for the next query. On the 40 LIBERO tasks, JAM              ing [3, 35]. Because the target space is learned, avoiding
+achieves 98.4% average success with a 0.09B policy, exclud-          constant embeddings is part of the objective. Momentum
+ing its frozen text encoder, and a model-query latency of            teachers stabilize feature targets [2, 7], while explicit regu-
+25.7 ms. Training takes approximately 2.0 hours on four              larizers such as VICReg and LeJEPA constrain feature vari-
+A100 GPUs without external embodied pretraining. Under               ance, covariance, or Gaussianity [4, 5, 26, 27, 54, 66]. These
+the same LIBERO training budget, the action-imitation-only           distributional constraints allow both sides of an alignment
+variant reaches 88.0%, compared with 98.4% for the com-              objective to adapt together. Feature diversity alone does not
+plete objective. Frozen readouts on LIBERO further char-             specify which changes to retain: temporal alignment can fa-
+acterize the state and motion information retained in the            vor slowly varying content [45]. Motion-focused JEPAs and
+384-dimensional scene representation. The same framework             related temporal-difference methods additionally supervise
+extends to bimanual manipulation on RoboTwin 2.0, where              visual changes through optical-flow or difference-feature
+the 0.37B variant achieves 84.64% average success across             objectives [6, 16, 22].
+Clean and Random conditions.
+
+
+                                                                 2
+           a. VLA                b. Video-based WAM                     c. JAM                   policy predicts an action chunk a  bt,T covering the next T
+                                                                                                 seconds.
+                          Text                         Text                           Text
+                                                                                                    During training, we use two prediction branches. The
+                                                                                                 world branch, indexed by ω, predicts the transition to the
+   Encoder                            VAE                       Encoder
+                                                                                                 next observation from the demonstrated actions executed
+                 Visual
+                 Tokens
+                                              Video
+                                             Latents
+                                                                              State
+                                                                             Latent
+                                                                                                 over the intervening interval τ . The policy branch, indexed
+                                                                                                 by π, predicts an action chunk and, in parallel, the latent
+           VLM                     Video Model                    Predictor                      transition over its horizon T . Both transition targets are
+                                                                                                 constructed from observations in the demonstration.
+                                                                                                    For an interval s ∈ {τ, T }, we express the transition
+ Actions                         Actions
+                                             Video
+                                            Latents
+                                                              Actions
+                                                                             State
+                                                                            Latent
+                                                                                                 as an average latent velocity vt,s = (zt+s − zt )/s. A pre-
+                                                                                                 dicted velocity defines the corresponding future state through
+Figure 2. JAM learns its visual target space with the policy.                                    zt+s = zt + sb
+                                                                                                 b               vt,s . This parameterization allows the two
+(a) A VLA maps image tokens and language to actions. (b) A                                       branches to use the same interval-conditioned readout.
+video-based WAM additionally predicts video latents defined by a
+pretrained VAE. (c) JAM compresses each multi-view observation                                   3.2. Visual state representation
+into one scene state and jointly learns its encoder, latent transitions,                         The visual encoder consists of a DINOv3-initialized ViT
+and actions. The same encoder defines observed states and future
+                                                                                                 backbone [43] and an MLP Aggregator. The backbone ex-
+targets, so their coordinates adapt to the predictive and control
+objectives. Gray denotes frozen modules or encoder layers.
+                                                                                                 tracts class and register tokens from each view. We con-
+                                                                                                 catenate these tokens in a fixed camera order and map them
+                                                                                                 through the Aggregator to obtain one scene state zt .
+Latent models for control must connect predicted state
+                                                                                                     Fusing the views before temporal modeling gives both
+changes to executable actions [26, 32]. Pretrained encoders
+                                                                                                 branches a common scene representation. Transitions are
+provide reusable visual features for learning transitions and
+                                                                                                 expressed as displacements in this shared space, and a his-
+policies, with the backbone kept fixed in DINO-WM, V-
+                                                                                                 tory of n observations contains n scene tokens. The same
+JEPA 2-AC, and latent WAMs [3, 13, 30, 58, 70, 71]. To
+                                                                                                 encoder produces the observed states and the future targets.
+let dynamics learning also shape the visual features, LeWM,
+                                                                                                 Its trainable ViT blocks and the Aggregator are optimized
+INTACT, and related models train the encoder together with
+                                                                                                 jointly with the predictor using the objectives in Sec. 3.4.
+the predictor [18, 19, 33, 44, 47, 49, 57, 65]. Learned action
+interfaces turn this dynamics knowledge into direct actions                                      3.3. Shared causal predictor
+with less online trajectory search [18, 37, 47]. JAM couples
+these functions through a shared causal predictor whose                                          We implement both branches with one causal transformer.
+world model and control policy losses jointly shape multi-                                       At every position tj of the state history, the predictor reads
+view scene states for language-guided control (Fig. 2).                                          the prefix Ztj = (zt1 , . . . , ztj ) and produces a contextual
+                                                                                                 feature
+3. Method                                                                                                   hctj = Pred(Ztj ; c),      c ∈ {ω, π},          (1)
+JAM learns a compact scene representation jointly for dy-
+namics prediction and language-guided control (Fig. 3).                                          so predictions for all history positions are computed in par-
+
+exec
+/usr/bin/zsh -lc "pdftotext -layout JAM.pdf - | rg -n -i 'arxiv:26|open-loop|autoregress|closed.loop|3\\.4\\.|4\\.4\\.|drift|iterative' | head -55; rg -n 'arxiv' docs/codex/BRIEF34.md" in /home/paprika/jepresearch
+ exited 1 in 70ms:
+38:action chunks in closed loop from a history of multi-view
+78:combine subspace distributional regularization [54, 66] with         video generation incurs iterative synthesis cost; Fast-WAM
+88:closed-loop execution. Multi-view fusion produces a tem-             feature prediction as an effective way to learn representations
+160:                                                                                                 jointly with the predictor using the objectives in Sec. 3.4.
+265:3.4. Joint training                                                         supervises the predicted chunk a   bt,T with the dataset-specific
+306:                                                                     3.5. Closed-loop inference
+478:4.4. Representation analysis                                               compressed state can preserve enough information to fore-
+539:closed-loop goal reaching with behavior cloning using the                  creg: Variance-invariance-covariance regularization for self-
+572:     action flow model for general robot control. arXiv preprint              space. arXiv preprint arXiv:2609.23881, 2026. 2, 4, 5, 8, 15
+585:     Boxun Li, et al. Lawam: Latent world action models for                   arXiv:2601.16163, 2026. 1, 2, 6, 7
+587:     arXiv:2606.15768, 2026. 3, 6, 7                                          does lejepa learn a world model?               arXiv preprint
+588:[14] Tianxing Chen, Zanxin Chen, Baijun Chen, Zijian Cai, Yibin               arXiv:2605.26379, 2026. 2, 3, 4
+592:     for robust bimanual robotic manipulation. arXiv preprint                 tics. arXiv preprint arXiv:2608.27395, 2026. 2
+596:     Diffusion policy: Visuomotor policy learning via action dif-             arXiv:2601.21998, 2026. 1, 2, 6, 7
+602:     arXiv:2606.15956, 2026. 2, 5, 8                                     [30] Yihan Lin, Jiawei He, Shifeng Bao, Chen Zhao, Yang
+606:     vances in neural information processing systems, 36:9156–                arXiv:2608.09381, 2026. 2, 3, 6, 7
+610:     ing with jepas. arXiv preprint arXiv:2610.12818, 2026. 3                 Information Processing Systems, 36:44776–44791, 2023. 6
+614:     arXiv:2610.12407, 2026. 3                                                flow. arXiv preprint arXiv:2607.27924, 2026. 3
+618:     robot policy with predictive visual representations. arXiv               preprint arXiv:2603.19312, 2026. 2, 3, 4, 8, 9
+639:     arXiv preprint arXiv:2605.08732, 2026. 3                                  generative models. arXiv preprint arXiv:2503.20314, 2025.
+645:     Seonghyun Jin, Sunwoo Park, Youngmin Kim, Youngjun                        arXiv preprint arXiv:2609.07398, 2026. 2
+648:     arXiv:2610.02832, 2026. 15                                                et al. Roboscope kit: Unified interfaces for fast and scalable
+649:[40] Maxime Oquab, Timothée Darcet, Théo Moutakanni, Huy Vo,                 embodied-ai evaluation. arXiv preprint arXiv:2611.03850,
+658:     Pepijn Kooijmans, Steven Palma, Adil Zouitine, Michel Ar-                 arXiv preprint arXiv:2606.02572, 2026. 2, 5, 14
+662:     2025. 2, 6, 7                                                             in practice. arXiv preprint arXiv:2607.06403, 2026. 2
+672:                                                                               arXiv:2610.26564, 2026. 2
+682:                                                                               arXiv:2608.06799, 2026. 3
+692:                                                                               arXiv:2608.03701, 2026. 3
+698:     arXiv preprint arXiv:2607.26056, 2026. 3                                  puter Vision, pages 351–369. Springer, 2026. 6, 7, 15
+705:     zero-shot policies. arXiv preprint arXiv:2602.15922, 2026. 2             Conference on Computer Vision and Pattern Recognition
+710:     arXiv:2610.07922, 2026. 2                                                7
+715:     arXiv preprint arXiv:2606.17846, 2026. 2, 14                             International Conference on Learning Representations, pages
+718:     imagination? arXiv preprint arXiv:2603.16666, 2026. 2, 6, 7,             Dino-wm: World models on pre-trained visual features enable
+724:[65] Zhenghao Zhang, Yuanxiang Wang, Zhenyu Guan, Yujia                       arXiv:2607.18236, 2026. 3
+728:     decoding. arXiv preprint arXiv:2606.31232, 2026. 3, 4                    eling from human videos for open-ended task generalization.
+729:[66] Kai Zhao, Dongliang Nie, Yuchen Lin, Zhehan Luo, Yixiao                  arXiv preprint arXiv:2608.26103, 2026. 2
+732:     arXiv preprint arXiv:2605.09241, 2026. 2, 5, 14                          Coupling video and action diffusion for pretraining on large
+889:A.4. Closed-loop policy inputs                                             The fused token has the lowest displacement error from
+1037:autoregressive decoding. LingBot-VA lists separate video
+1040:and generates a chunk in one forward pass using cached               across closed-loop executions. Object positions define onset
+1050:Closed-loop forecasts. Figure 9 extends the qualitative
+1103:Figure 9. Closed-loop latent forecasts across tasks. Colored markers forecast executed chunk endpoints. The gray path shows observed
+
+codex
+The first pass shows two important distinctions. Several forcing methods train on self-generated context, while fewer pass gradients across rollout chunks. And several world-model papers report visual consistency or control success, which answers a different question from fixed-action dynamics fidelity.
+web search: 
+web search: 
+web search: 
+web search: 'self-training'
+web search: 'Switching'
+web search: 'Gradient'
+web search: 
+web search: 
+web search: https://arxiv.org/html/2610.25634
+web search: https://arxiv.org/html/2608.24885
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 'inverse dynamics'
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 'reinforcement learning'
+web search: 'rollout error'
+web search: 'uncertainty threshold'
+web search: 
+exec
+/usr/bin/zsh -lc "claude --help | rg -n 'model|print|session-persistence|disable|strict-mcp|settings'" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://borowiecki.dev/pdf/2610.26165
+ succeeded in 0ms:
+3:Claude Code - starts an interactive session by default, use -p/--print for
+14:                                        with --print the path to a file that
+41:                                        in settings and by installed plugins;
+50:                                        apiKeyHelper via --settings (OAuth and
+59:                                        --settings, --agents, --plugin-dir.
+81:  --disable-slash-commands              Disable all skills and commands
+95:  --fallback-model <model>              Models to fall back to when the main
+96:                                        model is busy or unavailable
+98:                                        model is tried again at the start of
+109:                                        --print and --output-format=stream-json)
+120:                                        arrive (only works with --print and
+122:  --input-format <format>               Input format (only works with --print):
+127:                                        validation (only works with --print).
+131:                                        calls (only works with --print)
+134:  --model <model>                       Model for the current session. Use an
+135:                                        alias for the latest model (e.g.
+137:                                        model's full name.
+143:  --no-session-persistence              Don't save sessions to disk; they can't
+144:                                        be resumed (only works with --print)
+145:  --output-format <format>              Output format (only works with --print):
+155:                                        --print: "host" (the SDK host or
+170:  -p, --print                           Print response and exit (useful for
+180:  --prompt-suggestions [value]          Turn on prompt suggestions. In print/SDK
+199:                                        local settings files (managed settings
+200:                                        and --settings still apply; add
+201:                                        --strict-mcp-config to skip MCP servers
+208:                                        settings, git and tool-configuration
+217:                                        themes, keybindings, and more) disabled
+220:                                        settings and the hooks of managed
+221:                                        plugins still apply. Auth, model
+229:  --settings <file-or-json>             Settings file or JSON string to load
+230:                                        more settings from
+231:  --strict-mcp-config                   Only use MCP servers from --mcp-config,
+271:                                        `claude --bg` prints and `claude agents`
+277:                                        installation. Reads settings files in
+311:                                        number / base branch) and print the
+
+exec
+/usr/bin/zsh -lc "claude --model opus --print --no-session-persistence --tools '' --strict-mcp-config --setting-sources '' 'Act as a skeptical literature-audit reviewer using only the public facts in this prompt and your own knowledge. Do not invent references. In a stochastic action-conditioned latent diffusion world model, distinguish prior art from testable residual questions for action-recovery verifier/training (ACID, World Action Verifier, Cycle WAM), teacher-forced tangent-linear loss (SALT and Connected Self Forcing), comparing model and true perturbation gains (When Does Jacobian Fine-Tuning Stabilize Neural PDE Emulators?), temporally coupled noise (FreeNoise and PYoCo), and downstream-output-weighted allocation of denoiser evaluations (SCOPE, DiffusionRollout, adaptive diffusion solvers, goal-oriented time adaptivity). Critique the strongest two residual novelty claims, give a counterexample for each, and propose better compute-matched controls. Under 250 words.' </dev/null" in /tmp
+web search: 
+web search: "Tri-Partite Trajectory-Distribution" "3.2" TriTD pdf Jia Li ...
