@@ -1,0 +1,280 @@
+A.L.E: Arcade Learning Environment (version 0.9.0+750d7f9)
+[Powered by Stella]
+/home/aarnav/ext_repos/diamond_job/diamond/src/agent.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  sd = torch.load(Path(path_to_ckpt), map_location=self.device)
+cal 0000 done
+cal 0001 done
+cal 0002 done
+cal 0003 done
+cal 0004 done
+cal 0005 done
+cal 0006 done
+cal 0007 done
+cal 0008 done
+cal 0009 done
+cal 0010 done
+cal 0011 done
+cal 0012 done
+cal 0013 done
+cal 0014 done
+cal 0015 done
+cal 0016 done
+cal 0017 done
+cal 0018 done
+cal 0019 done
+cal 0020 done
+cal 0021 done
+cal 0022 done
+cal 0023 done
+cal 0024 done
+cal 0025 done
+cal 0026 done
+cal 0027 done
+cal 0028 done
+cal 0029 done
+cal 0030 done
+cal 0031 done
+/home/aarnav/jepresearch/src/diamond_descriptive.py:113: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(frames.reshape(-1, *frames.shape[-3:]), dtype=torch.float32, device=self.device)
+test 0000 done
+test 0001 done
+test 0002 done
+test 0003 done
+test 0004 done
+test 0005 done
+test 0006 done
+test 0007 done
+test 0008 done
+test 0009 done
+test 0010 done
+test 0011 done
+test 0012 done
+test 0013 done
+test 0014 done
+test 0015 done
+test 0016 done
+test 0017 done
+test 0018 done
+test 0019 done
+test 0020 done
+test 0021 done
+test 0022 done
+test 0023 done
+test 0024 done
+test 0025 done
+test 0026 done
+test 0027 done
+test 0028 done
+test 0029 done
+test 0030 done
+test 0031 done
+test 0032 done
+test 0033 done
+test 0034 done
+test 0035 done
+test 0036 done
+test 0037 done
+test 0038 done
+test 0039 done
+test 0040 done
+test 0041 done
+test 0042 done
+test 0043 done
+test 0044 done
+test 0045 done
+test 0046 done
+test 0047 done
+test 0048 done
+test 0049 done
+test 0050 done
+test 0051 done
+test 0052 done
+test 0053 done
+test 0054 done
+test 0055 done
+test 0056 done
+test 0057 done
+test 0058 done
+test 0059 done
+test 0060 done
+test 0061 done
+test 0062 done
+test 0063 done
+test 0064 done
+test 0065 done
+test 0066 done
+test 0067 done
+test 0068 done
+test 0069 done
+test 0070 done
+test 0071 done
+test 0072 done
+test 0073 done
+test 0074 done
+test 0075 done
+test 0076 done
+test 0077 done
+test 0078 done
+test 0079 done
+test 0080 done
+test 0081 done
+test 0082 done
+test 0083 done
+test 0084 done
+test 0085 done
+test 0086 done
+test 0087 done
+test 0088 done
+test 0089 done
+test 0090 done
+test 0091 done
+test 0092 done
+test 0093 done
+test 0094 done
+test 0095 done
+test 0096 done
+test 0097 done
+test 0098 done
+test 0099 done
+test 0100 done
+test 0101 done
+test 0102 done
+test 0103 done
+test 0104 done
+test 0105 done
+test 0106 done
+test 0107 done
+test 0108 done
+test 0109 done
+test 0110 done
+test 0111 done
+test 0112 done
+test 0113 done
+test 0114 done
+test 0115 done
+test 0116 done
+test 0117 done
+test 0118 done
+test 0119 done
+test 0120 done
+test 0121 done
+test 0122 done
+test 0123 done
+test 0124 done
+test 0125 done
+test 0126 done
+test 0127 done
+{
+ "pixel": {
+  "newest": {
+   "recovery": 0.1731765866279602,
+   "recovery_ci95": [
+    0.1160505473613739,
+    0.22784511297941204
+   ],
+   "null": 0.529200215080827,
+   "null_ci95": [
+    0.475894211465104,
+    0.5848184425729026
+   ],
+   "excess": -0.35602362845286684,
+   "excess_simultaneous_ci": [
+    -0.47179703171021536,
+    -0.24952768218570145
+   ],
+   "interval_alpha": 0.005555555555555556
+  },
+  "full": {
+   "recovery": 0.2401367425918579,
+   "recovery_ci95": [
+    0.1739182010293007,
+    0.30256607234477995
+   ],
+   "null": 0.529200215080827,
+   "null_ci95": [
+    0.475894211465104,
+    0.5848184425729026
+   ],
+   "excess": -0.28906347248896913,
+   "excess_simultaneous_ci": [
+    -0.4088335218057375,
+    -0.17417468997139268
+   ],
+   "interval_alpha": 0.005555555555555556
+  },
+  "replace": {
+   "recovery": 0.0029925107955932617,
+   "recovery_ci95": [
+    -0.014211300015449523,
+    0.01972050070762633
+   ],
+   "null": 0.07317624876613282,
+   "null_ci95": [
+    0.05130650360605399,
+    0.09760718045174366
+   ],
+   "excess": -0.07018373797053956,
+   "excess_simultaneous_ci": [
+    -0.1124537095120739,
+    -0.03176025444892926
+   ],
+   "interval_alpha": 0.005555555555555556
+  }
+ },
+ "feature": {
+  "newest": {
+   "recovery": 0.10132449865341187,
+   "recovery_ci95": [
+    0.04433542788028717,
+    0.15394515246152876
+   ],
+   "null": 0.504918270528127,
+   "null_ci95": [
+    0.4484930245585617,
+    0.5665721310744702
+   ],
+   "excess": -0.4035937718747151,
+   "excess_simultaneous_ci": [
+    -0.5234746456188833,
+    -0.29203467278182066
+   ],
+   "interval_alpha": 0.005555555555555556
+  },
+  "full": {
+   "recovery": 0.18705928325653076,
+   "recovery_ci95": [
+    0.12954642474651337,
+    0.2434259995818138
+   ],
+   "null": 0.504918270528127,
+   "null_ci95": [
+    0.4484930245585617,
+    0.5665721310744702
+   ],
+   "excess": -0.3178589872715962,
+   "excess_simultaneous_ci": [
+    -0.437903281588605,
+    -0.20558851843345366
+   ],
+   "interval_alpha": 0.005555555555555556
+  },
+  "replace": {
+   "recovery": -0.0028657913208007812,
+   "recovery_ci95": [
+    -0.02340439260005951,
+    0.017100000381469714
+   ],
+   "null": 0.0692392402209937,
+   "null_ci95": [
+    0.04178544482130274,
+    0.09984055700574668
+   ],
+   "excess": -0.07210503154179448,
+   "excess_simultaneous_ci": [
+    -0.1238894763812483,
+    -0.024016310678306518
+   ],
+   "interval_alpha": 0.005555555555555556
+  }
+ }
+}
