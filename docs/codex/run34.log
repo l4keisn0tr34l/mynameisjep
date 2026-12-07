@@ -552,3 +552,135 @@ exec
 /usr/bin/zsh -lc "claude --model opus --print --no-session-persistence --tools '' --strict-mcp-config --setting-sources '' 'Act as a skeptical literature-audit reviewer using only the public facts in this prompt and your own knowledge. Do not invent references. In a stochastic action-conditioned latent diffusion world model, distinguish prior art from testable residual questions for action-recovery verifier/training (ACID, World Action Verifier, Cycle WAM), teacher-forced tangent-linear loss (SALT and Connected Self Forcing), comparing model and true perturbation gains (When Does Jacobian Fine-Tuning Stabilize Neural PDE Emulators?), temporally coupled noise (FreeNoise and PYoCo), and downstream-output-weighted allocation of denoiser evaluations (SCOPE, DiffusionRollout, adaptive diffusion solvers, goal-oriented time adaptivity). Critique the strongest two residual novelty claims, give a counterexample for each, and propose better compute-matched controls. Under 250 words.' </dev/null" in /tmp
 web search: 
 web search: "Tri-Partite Trajectory-Distribution" "3.2" TriTD pdf Jia Li ...
+web search: 
+web search: https://arxiv.org/html/2603.17808
+ succeeded in 18016ms:
+**Prior art (as you list it; I can't independently verify ACID, World Action Verifier, Cycle WAM, SALT, Connected Self Forcing, SCOPE, or DiffusionRollout)**
+- **Action-recovery verification and training:** covered by ACID, World Action Verifier, and Cycle WAM.
+- **Teacher-forced tangent-linear loss:** covered by SALT and Connected Self Forcing.
+- **Comparing model and true perturbation gains:** covered by the Jacobian fine-tuning PDE-emulator work.
+- **Temporally coupled noise:** FreeNoise (noise rescheduling) and PYoCo (correlated video noise priors).
+- **Output-weighted step allocation:** SCOPE, DiffusionRollout, adaptive solvers, and dual-weighted goal-oriented time adaptivity.
+
+**Residual questions worth testing**
+- Do perturbation gains stay meaningful when the per-step denoising noise in a stochastic rollout is held fixed across perturbed and unperturbed rollouts?
+- Does action recoverability survive latent compression?
+
+**Claim 1: "Noise-coupled gain matching is novel."**
+- **Counterexample:** in a chaotic or multimodal environment, fixed-noise gains measure how a single sample path diverges. A model can match those gains exactly while its distribution-level response is wrong, for example by collapsing modes.
+- **Better control:** add the same number of extra Jacobian-vector products per step to three baselines:
+  - a Jacobian penalty;
+  - Connected Self Forcing;
+  - independent noise.
+- **What to report:** distributional metrics such as maximum mean discrepancy (MMD) on rollout ensembles, not just a gain ratio.
+
+**Claim 2: "Weighting denoiser evaluations by downstream output is new for world models."**
+- **Counterexample:** a downstream quantity such as reward can be insensitive early in the rollout while early latent errors compound later. A greedy, output-weighted allocation then starves exactly the steps that matter. Dual-weighted goal-oriented adaptivity already handles this through the adjoint, so this is not novel.
+- **Better control:** give every method the same total denoiser evaluations, matched on FLOPs and wall-clock time:
+  - uniform allocation;
+  - random allocation;
+  - local-error adaptive solvers;
+  - an adjoint-weighted oracle.
+- **What to report:** results across several horizons and reward functions.
+
+**Cross-cutting control:** check whether actions can be recovered from the conditioning signal alone. If so, the verifier is rewarding action leakage rather than real control.
+
+web search: 
+web search: 
+web search: 
+web search: 
+web search: https://arxiv.cnoctave.top/pdf/2610.26165#page=4
+web search: '4.2 Policy'
+web search: 
+web search: 
+web search: 
+web search: 'preference optimization'
+web search: 
+web search: "Goal Oriented Time Adaptivity Using Local Error Estimates" Meisrimel Birken arxiv ...
+web search: 
+web search: 
+web search: 
+web search: stochastic video prediction global trajectory latent variable shared all timesteps persistent uncertainty action conditioned arxiv SVG SAVP SV2P ...
+web search: 'closed-loop'
+web search: https://arxiv.org/pdf/1805.03075
+web search: 
+web search: 
+web search: 
+web search: 'classifier guidance baseline'
+web search: 
+web search: https://arxiv.org/pdf/1710.11252
+web search: 
+web search: 
+web search: 'single latent'
+web search: '3.3'
+web search: 
+web search: 'shared across'
+codex
+I found two closer precedents that narrow the novelty claims. AVID already tests action-recovery guidance during denoising, and Clean Forcing trains a correction against the drift its current prediction causes in the next chunk. I’ll reflect both in the verdict table and specify the controls needed to test what remains open.
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/prior_art34.md
+exec
+/usr/bin/zsh -lc "git status --short; wc -w -l docs/codex/prior_art34.md; command -v pandoc; command -v weasyprint; command -v chromium; python -c 'import importlib.util as u; print({x: bool(u.find_spec(x)) for x in (\"markdown\", \"mistune\", \"weasyprint\", \"reportlab\")})'; pdftotext -layout JAM.pdf - | rg -n '"'^[A-G]'"\\. |"'^ *[A-G]'"\\.[1-9]\\. |Closed-loop forecasts'" in /home/paprika/jepresearch
+ succeeded in 104ms:
+ M docs/codex/run34.log
+?? docs/codex/prior_art34.md
+   51  2226 docs/codex/prior_art34.md
+/usr/bin/pandoc
+{'markdown': True, 'mistune': False, 'weasyprint': False, 'reportlab': False}
+741:A.1. Model and training configuration                                                 100
+912:B. Extended evaluation                                                  ceive the recorded controls and predict EEF displacement
+932:B.1. Extended encoder comparison                                        ture the physical effect of a change in control. We replay
+1029:B.3. Systems measurements                                             stacking, attention shifts toward the bowl held by the gripper
+1048:C. Representation visualizations                                        Figure 14 pairs the shortest and longest measured trans-
+1050:Closed-loop forecasts. Figure 9 extends the qualitative
+
+exec
+/usr/bin/zsh -lc 'for x in pdflatex xelatex lualatex tectonic wkhtmltopdf typst libreoffice; do command -v "$x"; done; pandoc --version | head -3; git diff --check' in /home/paprika/jepresearch
+ exited 2 in 0ms:
+/usr/bin/pdflatex
+/usr/bin/lualatex
+/usr/bin/libreoffice
+pandoc 3.1.3
+Features: -server +lua
+Scripting engine: Lua 5.4
+docs/codex/run34.log:555: trailing whitespace.
++web search: 
+docs/codex/run34.log:588: trailing whitespace.
++web search: 
+docs/codex/run34.log:589: trailing whitespace.
++web search: 
+docs/codex/run34.log:590: trailing whitespace.
++web search: 
+docs/codex/run34.log:591: trailing whitespace.
++web search: 
+docs/codex/run34.log:594: trailing whitespace.
++web search: 
+docs/codex/run34.log:595: trailing whitespace.
++web search: 
+docs/codex/run34.log:596: trailing whitespace.
++web search: 
+docs/codex/run34.log:598: trailing whitespace.
++web search: 
+docs/codex/run34.log:600: trailing whitespace.
++web search: 
+docs/codex/run34.log:601: trailing whitespace.
++web search: 
+docs/codex/run34.log:602: trailing whitespace.
++web search: 
+docs/codex/run34.log:606: trailing whitespace.
++web search: 
+docs/codex/run34.log:607: trailing whitespace.
++web search: 
+docs/codex/run34.log:608: trailing whitespace.
++web search: 
+docs/codex/run34.log:610: trailing whitespace.
++web search: 
+docs/codex/run34.log:612: trailing whitespace.
++web search: 
+docs/codex/run34.log:613: trailing whitespace.
++web search: 
+docs/codex/run34.log:616: trailing whitespace.
++web search: 
+
+web search: 

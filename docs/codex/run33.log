@@ -43,3 +43,13 @@ mcp: node_repl/js started
 mcp: node_repl/js (completed)
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "ls -l venv/bin/python venv_gpu/bin/python && git -C /home/paprika/ext_repos/foundations/diamond rev-parse HEAD && graphify query --help && CUDA_VISIBLE_DEVICES='' venv/bin/python -B -c 'import numpy, torch; print(numpy.__version__, torch.__version__)'" in /home/paprika/jepresearch
+ exited 1 in 180ms:
+lrwxrwxrwx 1 paprika paprika 7 Dec  6 20:00 venv/bin/python -> python3
+lrwxrwxrwx 1 paprika paprika 7 Dec  6 22:19 venv_gpu/bin/python -> python3
+5bcd1599755b4f2fae8e5e079e02f0728e174965
+error: graph file not found: /home/paprika/jepresearch/graphify-out/graph.json
+
+exec
+/usr/bin/zsh -lc "CUDA_VISIBLE_DEVICES='' venv/bin/python -B -c 'import numpy, torch; print(numpy.__version__, torch.__version__)'" in /home/paprika/jepresearch
