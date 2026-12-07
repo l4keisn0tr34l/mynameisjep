@@ -3850,3 +3850,6 @@ drwxrwxr-x 4 paprika paprika  4096 Dec  7 18:18 ..
 -rw-rw-r-- 1 paprika paprika 20441 Dec  7 18:33 JOB_4b_prereg.md
 -rw-rw-r-- 1 paprika paprika 27899 Dec  7 16:13 METHOD_prereg.md
 
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/diamond_probe.py
