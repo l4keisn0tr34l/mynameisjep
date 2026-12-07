@@ -7,3 +7,4 @@
 >     global ROOT_SEED
 >     ROOT_SEED = args.root_seed
 ```
+2. src/diamond_probe_v2.py `Tracker`: an object's palette entry may now be a LIST of sub-rules (each with its own crop/colours/tolerance/area); accepted components from all sub-rules are pooled and the unique-component rule applies to the pool. A single-dict rule behaves exactly as before. Reason: Breakout v2 ball needs grey colours in the gap above the bricks and red colours below the top brick row (the ball takes the colour of the band it is in). Only used for the Breakout v2 retry.

@@ -1,7 +1,7 @@
 # Tuning diagnostics on calibration games 1-16 ONLY (JOB_4b). Run with the DIAMOND venv python.
 import sys, json, glob, numpy as np, importlib.util
 sys.path.insert(0, '/home/aarnav/ext_repos/diamond_job/diamond/src')
-spec = importlib.util.spec_from_file_location('dp', 'src/diamond_probe.py'); dp = importlib.util.module_from_spec(spec); spec.loader.exec_module(dp)
+import os; spec = importlib.util.spec_from_file_location('dp', os.environ.get('PROBE', 'src/diamond_probe.py')); dp = importlib.util.module_from_spec(spec); spec.loader.exec_module(dp)
 def ramp(bg, fg, f0, f1, step):
     bg, fg = np.array(bg, float), np.array(fg, float)
     return [[int(round(v)) for v in bg + f*(fg-bg)] for f in np.arange(f0, f1+1e-9, step)]

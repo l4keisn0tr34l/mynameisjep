@@ -291,8 +291,9 @@ class Tracker:
             raise ValueError(f"Tracker needs exactly {OBJECTS[game]}")
         self.cv2 = cv2
         self.names = OBJECTS[game]
-        self.rules = [palette[name] for name in self.names]
-        for rule in self.rules:
+        # AMENDMENT 1: an object's rule may be a list of sub-rules (own crop/colours/area); their accepted components are pooled
+        self.rules = [palette[name] if isinstance(palette[name], list) else [palette[name]] for name in self.names]
+        for rule in [r for group in self.rules for r in group]:
             x0, y0, x1, y1 = rule["crop"]
             colors = np.asarray(rule["colors"])
             lo, hi = rule["area"]
@@ -304,16 +305,19 @@ class Tracker:
 
     def points(self, frame):
         result = np.full((len(self.rules), 2), np.nan)
-        for i, rule in enumerate(self.rules):
-            x0, y0, x1, y1 = rule["crop"]
-            rgb = frame[y0:y1, x0:x1].astype(np.float32)
-            diff = rgb[:, :, None] - np.asarray(rule["colors"], dtype=np.float32)
-            mask = (np.square(diff).sum(-1).min(-1) <= rule["tolerance"]**2).astype("uint8")
-            _, _, stats, centers = self.cv2.connectedComponentsWithStats(mask, connectivity=8)
-            lo, hi = rule["area"]
-            accepted = np.flatnonzero((stats[1:, 4] >= lo) & (stats[1:, 4] <= hi)) + 1
-            if accepted.size == 1:
-                result[i] = centers[accepted[0]] + (x0, y0)
+        for i, group in enumerate(self.rules):
+            found = []
+            for rule in group:
+                x0, y0, x1, y1 = rule["crop"]
+                rgb = frame[y0:y1, x0:x1].astype(np.float32)
+                diff = rgb[:, :, None] - np.asarray(rule["colors"], dtype=np.float32)
+                mask = (np.square(diff).sum(-1).min(-1) <= rule["tolerance"]**2).astype("uint8")
+                _, _, stats, centers = self.cv2.connectedComponentsWithStats(mask, connectivity=8)
+                lo, hi = rule["area"]
+                accepted = np.flatnonzero((stats[1:, 4] >= lo) & (stats[1:, 4] <= hi)) + 1
+                found += [centers[j] + (x0, y0) for j in accepted]
+            if len(found) == 1:
+                result[i] = found[0]
         return result
 
     def encode(self, points):
