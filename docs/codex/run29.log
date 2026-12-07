@@ -24,3 +24,23 @@ exec
 Lessons that must shape the design: (1) any comparison between a stochastic ensemble and a deterministic forecast must compare against an EQUAL-SIZE DETERMINISTIC ENSEMBLE (MC dropout) and report per-member and ensemble-mean scores (our G5 'win' was ensemble averaging); (2) on frozen-LeWM PushT the flow head drifted off-support ~2x more than DET at similar one-step error, K=32 members were worse than K=1 at h15, and the flow's spread was below the encoder noise floor: methods must keep calibrated spread WITHOUT raising drift; (3) linearized/adjoint losses were undermined (D2/D9); (4) predictions must be two-sided where possible.
 Pre-register with numeric criteria and controls: (A) POSITIVE CONTROL: on the stochastic pool, the flow head (K=32, M=16) must recover the KNOWN conditional spread of the data-generating law (exact 243-tape enumeration from JOB_2 G-stoch at selected anchors gives the true conditional endpoint distribution): define metrics (spread ratio, energy-score vs the exact law, Wasserstein/MMD on the 243 endpoints), pass thresholds, and what failing means (head cannot do the job => no method test is interpretable). (B) TEST D, trajectory-coherent noise, two-sided: arms: independent per-step noise vs coherent noise (a persistent latent code / shared noise seed across rollout steps, and a principled persistent-latent-variable formulation if you can state one precisely) on (i) the transient-duration arm (i.i.d. durations) and (ii) a persistent arm (per-episode duration bias; see the added option in docs/codex/audit_stoch_pusht.md when it exists, else specify it yourself). Prediction stated up front: coherent sampling improves trajectory-level scores (variogram or path energy score over whole 15-step trajectories, per-member and ensemble) when uncertainty is PERSISTENT and does not (or hurts) when TRANSIENT. Controls: equal-size deterministic MC-dropout ensemble; shuffled-noise-assignment control. (C) CALIBRATION-vs-DRIFT: metrics (spread/error, CRPS/ES skill, 1-NN drift ratio to the pool bank, norm quantiles) and the rule that a method counts as an improvement only if it improves ES skill at h=10/15 over the best equal-size deterministic ensemble AND does not raise drift ratio by more than a stated margin; include the training-time options to test (e.g. DreamerV4-style noise-level augmentation on context, a trajectory-level energy-score term, K=5 BPTT self-rollout) with matched updates, in priority order by expected information, each with its falsifier. (D) sample-size/power: number of anchors and episodes needed for the CIs you require, and seeds. All criteria fixed before any run; state what is UNVERIFIED. Also state the exact heads.py code changes needed (as a TODO list) to train/evaluate on a pool in the new location without breaking the PushT-mirror path.
 
+exec
+/usr/bin/zsh -lc "ls -a && rg --files --hidden -g AGENTS.md -g '"'!.git'"' -g '"'!node_modules'"' -g '"'!vendor'"' && ls docs/pc_jobs" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+.
+..
+ckpt
+CLAUDE.md
+data
+docs
+.git
+.gitignore
+JAM.pdf
+papers
+README.md
+results
+results_v0_flawed
+src
+venv
+venv_gpu
+

@@ -19,3 +19,7 @@ codex
 I’ll read BRIEF28 and the repository instructions first, then work through the deliverables and verification steps they require.
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+codex
+BRIEF28 calls for a static audit, with findings written to a single Markdown file. I’ll use the Graphify and Ponytail skills for the review and keep verification to source inspection and hand calculations.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)

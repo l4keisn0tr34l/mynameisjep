@@ -1,5 +1,21 @@
 # Long-horizon consistency in latent (diffusion) world models: research log
 
+**Status (2026-12-07, benchmark stage): no method claimed yet. The toy phase is FROZEN (Brief 18 competence gate failed). The work now runs on the official LeWM PushT checkpoint (frozen encoder) with a competent baseline. Full numbers, caveats and corrections: `docs/05_report.md` (end). Handoff: `docs/HANDOFF.md`; project rules: `CLAUDE.md`. Single-seed unless stated; most runs were executed by Codex or by me and are not independently replicated.**
+
+## What is established on the competent benchmark (frozen official LeWM PushT latents, JPEG-reencoded mirror, 256 test anchors)
+- Competent: free-running latent skill +82..+95% vs persistence through 15 model transitions (75 raw steps); a from-scratch head on the frozen latents reproduces it (G1). A strong MLP probe decodes pose to 5 px / 3 deg (the registered ridge probe gate FAILED as a capacity artefact; verdict kept).
+- Error structure (inference-only, D1-D9): teacher-forced error flat, free-running MSE grows ~40x; 2-4x super-additive over independent injection, but SUB-additive relative to linear superposition of single-defect responses beyond h~8 (errors saturate); perturbations along local motion directions amplify ~linearly while isotropic ones contract; heavy-tailed across anchors; observation-scale perturbation ensembles do not reduce error; off-support drift 1.3-1.9x does not predict error.
+- On PushT a diffusion head has no demonstrated job (G2: flow spread is <10% of the one-step error and below encoder noise); flow members drift ~2x more off-support than the deterministic head; K=5 BPTT rollout training did not beat a compute-matched control (G3 not met); apparent flow-vs-deterministic gains were ensemble averaging (an equal-size MC-dropout ensemble of the deterministic head is better).
+- Linearized/adjoint-weighted losses are undermined (Jacobian reconstruction fails in the error tail; singleton defect responses overshoot at long horizon).
+## Where it goes next
+A benchmark with real conditional randomness is required for the diffusion thesis: random-duration PushT (pilot written, PC job `docs/pc_jobs/JOB_2.md`), then persistent-parameter variants; method tests (coherent vs independent noise, calibration vs drift) are being pre-registered. Seeds are replicated on a second machine (JOB_1/JOB_3).
+
+## Honest limits
+Single seed on the laptop (replication running), 256 test anchors from 32 episodes, mirror data JPEG-reencoded (not bit-exact; paper dataset size unexplained), several analyses by Codex not independently re-run, novelty not established for any method.
+
+---
+# (Frozen) toy phase log, kept for the record
+
 **Status: PARTIAL. One mechanism result with real support; no new method yet.** Full numbers and caveats: `docs/05_report.md`. Everything here is on small CPU toy testbeds (exact-position latents or small learned encoders), 3 seeds, one toy domain. Transfer to learned latents / real data is untested. Most experiment write-ups were produced by Codex and are not independently re-run by me; the claims below are labelled accordingly.
 
 ## Claims with evidence (strongest first)
