@@ -3331,3 +3331,522 @@ web search: '3.2 Switching'
 web search: Farama ALE v0.9.0 source cloneState m_random restoreState sticky ALEInterface setRAM
 web search: 
 web search: ALE Pong minimal actions NOOP FIRE RIGHT LEFT Atari Gymnasium Pong Breakout Boxing ALE action space
+codex
+The source confirms the four-frame context, three-step Euler sampler, and fixed four-frame Atari repeat. I’ll separate the K sweep from the mechanism decision and compare each intervention with the recovery expected from deleting accumulated error.
+exec
+/usr/bin/zsh -lc "curl -fsSL 'https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1' | python3 -c 'import json,sys; print(*(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if any(y in x[\"path\"] for y in (\"ale_interface\", \"ale_python\", \"ale_state\", \"gym.py\", \"stella_environment\"))),sep=\"\\n\")'" in /home/paprika/jepresearch
+web search: 
+web search: 
+ succeeded in 1161ms:
+src/ale_interface.cpp
+src/ale_interface.hpp
+src/environment/ale_state.cpp
+src/environment/ale_state.hpp
+src/environment/stella_environment.cpp
+src/environment/stella_environment.hpp
+src/environment/stella_environment_wrapper.cpp
+src/environment/stella_environment_wrapper.hpp
+src/python/ale_python_interface.cpp
+src/python/ale_python_interface.hpp
+
+exec
+/usr/bin/zsh -lc "for f in src/ale_interface.cpp src/environment/stella_environment.cpp src/environment/ale_state.cpp src/python/ale_python_interface.cpp; do printf '%s\\n' \""'$f"; curl -fsSL "https://raw.githubusercontent.com/Farama-Foundation/Arcade-Learning-Environment/v0.9.0/$f" | rg -n -C 4 '"'cloneState|cloneSystemState|restoreState|restoreSystemState|setRAM|m_random|m_rng|repeat_action_probability|processScreen'; done" in /home/paprika/jepresearch
+ exited 1 in 4438ms:
+src/ale_interface.cpp
+361-// Returns the current RAM content
+362-const ALERAM& ALEInterface::getRAM() const { return environment->getRAM(); }
+363-
+364-// Set byte at memory address
+365:void ALEInterface::setRAM(size_t memory_index, byte_t value) {
+366-  if (memory_index < 0 || memory_index >= 128){
+367:      throw std::runtime_error("setRAM index out of bounds.");
+368-  }
+369:  return environment->setRAM(memory_index, value);
+370-}
+371-
+372:ALEState ALEInterface::cloneState(bool include_rng) {
+373:  return environment->cloneState(include_rng);
+374-}
+375-
+376:void ALEInterface::restoreState(const ALEState& state) {
+377:  return environment->restoreState(state);
+378-}
+379-
+380:ALEState ALEInterface::cloneSystemState() {
+381:  return cloneState(true);
+382-}
+383-
+384:void ALEInterface::restoreSystemState(const ALEState& state) {
+385:  return restoreState(state);
+386-}
+387-
+388-void ALEInterface::saveScreenPNG(const std::string& filename) {
+389-  ScreenExporter exporter(theOSystem->colourPalette());
+src/environment/stella_environment.cpp
+53-  // Initialize RNG
+54-  int32_t seed;
+55-  if (m_osystem->settings().getInt("random_seed") == -1) {
+56-    seed = time(NULL);
+57:    m_random.seed((uint32_t)seed);
+58-  } else {
+59-    seed = m_osystem->settings().getInt("random_seed");
+60-    assert(seed >= 0);
+61:    m_random.seed((uint32_t)seed);
+62-  }
+63-  Logger::Info << "Random seed is " << seed << std::endl;
+64-
+65-  // Set current mode to the ROM's default mode
+--
+73-
+74-  m_reward_min = m_osystem->settings().getInt("reward_min");
+75-  m_reward_max = m_osystem->settings().getInt("reward_max");
+76-
+77:  m_repeat_action_probability =
+78:      m_osystem->settings().getFloat("repeat_action_probability");
+79-
+80-  m_frame_skip = m_osystem->settings().getInt("frame_skip");
+81-  if (m_frame_skip < 1) {
+82-    Logger::Warning << "Warning: frame skip set to < 1. Setting to 1.\n";
+--
+125-    emulate(startingActions[i], PLAYER_B_NOOP);
+126-  }
+127-}
+128-
+129:ALEState StellaEnvironment::cloneState(bool include_rng) {
+130:  std::optional<Random*> rng = include_rng ? std::make_optional(&m_random) : std::nullopt;
+131-  return m_state.save(m_osystem, m_settings, rng, m_cartridge_md5);
+132-}
+133-
+134:void StellaEnvironment::restoreState(const ALEState& target_state) {
+135:  m_state.load(m_osystem, m_settings, &m_random, m_cartridge_md5, target_state);
+136-}
+137-
+138-void StellaEnvironment::noopIllegalActions(Action& player_a_action,
+139-                                           Action& player_b_action) {
+--
+161-
+162-  // Apply the same action for a given number of times... note that act() will refuse to emulate
+163-  //  past the terminal state
+164-  for (size_t i = 0; i < m_frame_skip; i++) {
+165:    // Stochastically drop actions, according to m_repeat_action_probability
+166:    if (rng.nextDouble() >= m_repeat_action_probability)
+167-      m_player_a_action = player_a_action;
+168-    // @todo Possibly optimize by avoiding call to rand() when player B is "off" ?
+169:    if (rng.nextDouble() >= m_repeat_action_probability)
+170-      m_player_b_action = player_b_action;
+171-
+172-    // If so desired, request one frame's worth of sound (this does nothing if recording
+173-    // is not enabled)
+--
+243-  m_state.pressSelect(m_osystem->event());
+244-  for (size_t t = 0; t < num_steps; t++) {
+245-    m_osystem->console().mediaSource().update();
+246-  }
+247:  processScreen();
+248-  processRAM();
+249-  emulate(PLAYER_A_NOOP, PLAYER_B_NOOP);
+250-  m_state.incrementFrame();
+251-}
+--
+282-    }
+283-  }
+284-
+285-  // Parse screen and RAM into their respective data structures
+286:  processScreen();
+287-  processRAM();
+288-}
+289-
+290-/** Accessor methods for the environment state. */
+--
+296-  return std::unique_ptr<StellaEnvironmentWrapper>(
+297-      new StellaEnvironmentWrapper(*this));
+298-}
+299-
+300:void StellaEnvironment::processScreen() {
+301-  if (m_colour_averaging) {
+302-    // Perform phosphor averaging; the blender stores its result in the given screen
+303-    m_phosphor_blend.process(m_screen);
+304-  } else {
+--
+314-  for (size_t i = 0; i < m_ram.size(); i++)
+315-    *m_ram.byte(i) = m_osystem->console().system().peek(i + 0x80);
+316-}
+317-
+318:void StellaEnvironment::setRAM(size_t memory_index, byte_t value) {
+319-  m_osystem->console().system().poke(memory_index + 0x80, value);
+320-  *m_ram.byte(memory_index) = value;
+321-}
+322-
+src/environment/ale_state.cpp
+src/python/ale_python_interface.cpp
+
+exec
+/usr/bin/zsh -lc "curl -fsSL https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1 | python3 -c 'import json,sys; print(*(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if x[\"path\"].endswith(\".py\") or \"pybind\" in x[\"path\"]),sep=\"\\n\")'; for f in src/environment/ale_state.cpp src/python/ale_python_interface.cpp src/environment/stella_environment.cpp; do curl -fsSL \"https://raw.githubusercontent.com/Farama-Foundation/Arcade-Learning-Environment/v0.9.0/"'$f" | rg -n '"'rng|m_player_[ab]_action|last.action|clone|Random'; done" in /home/paprika/jepresearch
+ succeeded in 746ms:
+zsh:1: no matches found: https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+24:#include "emucore/Random.hxx"
+29:using namespace stella;   // System, Event, Deserializer, Serializer, Random
+67:void ALEState::load(OSystem* osystem, RomSettings* settings, Random* rng, std::string md5,
+76:  bool rng_included = deser.getBool();
+77:  if (rng_included) {
+78:    rng->loadState(deser);
+92:ALEState ALEState::save(OSystem* osystem, RomSettings* settings, std::optional<Random*> rng,
+99:  ser.putBool(rng.has_value());
+100:  if (rng.has_value()) {
+101:    rng.value()->saveState(ser);
+28:using namespace stella;   // OSystem, Random
+36:      m_player_a_action(PLAYER_A_NOOP),
+37:      m_player_b_action(PLAYER_B_NOOP) {
+63:  Logger::Info << "Random seed is " << seed << std::endl;
+129:ALEState StellaEnvironment::cloneState(bool include_rng) {
+130:  std::optional<Random*> rng = include_rng ? std::make_optional(&m_random) : std::nullopt;
+131:  return m_state.save(m_osystem, m_settings, rng, m_cartridge_md5);
+160:  Random& rng = getEnvironmentRNG();
+166:    if (rng.nextDouble() >= m_repeat_action_probability)
+167:      m_player_a_action = player_a_action;
+169:    if (rng.nextDouble() >= m_repeat_action_probability)
+170:      m_player_b_action = player_b_action;
+184:    sum_rewards += oneStepAct(m_player_a_action, m_player_b_action);
+195:  m_player_a_action = PLAYER_A_NOOP;
+196:  m_player_b_action = PLAYER_B_NOOP;
+
+exec
+/usr/bin/zsh -lc "curl -fsSL 'https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1' | python3 -c 'import json,sys; print(*(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if x[\"path\"].endswith(\".py\") or \"pybind\" in x[\"path\"]),sep=\"\\n\")'; for f in docs/pc_jobs/JOB_4b_prereg.md docs/pc_jobs/JOB_4b.md src/diamond_probe.py docs/codex/matched_pair_spec.md; do test "'! -e "$f" || ls -l "$f"; done' in /home/paprika/jepresearch
+ succeeded in 449ms:
+examples/python-interface/python_example.py
+examples/python-interface/python_example_with_modes.py
+examples/python-rom-package/roms/__init__.py
+setup.py
+src/python/__init__.py
+src/python/env.py
+src/python/registration.py
+src/python/roms/__init__.py
+tests/python/test_atari_env.py
+tests/python/test_legacy_registration.py
+tests/python/test_python_interface.py
+tests/python/utils.py
+
+exec
+/usr/bin/zsh -lc 'for f in src/python/env.py src/environment/ale_state.cpp; do curl -fsSL "https://raw.githubusercontent.com/Farama-Foundation/Arcade-Learning-Environment/v0.9.0/$f" | rg -n -C 3 '"'setInt|clone_state|restore_state|_get_obs|reset\\(|rng_included|m_left|loadROM|_seed'; done; curl -fsSL 'https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1' | python3 -c 'import json,sys; print(*(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if \"binding\" in x[\"path\"] or x[\"path\"].endswith(\"breakout.cpp\") or x[\"path\"].endswith(\"pong.cpp\")),sep=\"\\n\")'" in /home/paprika/jepresearch
+ succeeded in 1370ms:
+138-        self.ale.setFloat("repeat_action_probability", repeat_action_probability)
+139-
+140-        if max_num_frames_per_episode is not None:
+141:            self.ale.setInt("max_num_frames_per_episode", max_num_frames_per_episode)
+142-
+143-        # If render mode is human we can display screen and sound
+144-        if render_mode == "human":
+--
+179-    def seed_game(self, seed: int | None = None) -> tuple[int, int]:
+180-        """Seeds the internal and ALE RNG."""
+181-        ss = np.random.SeedSequence(seed)
+182:        np_seed, ale_seed = ss.generate_state(n_words=2)
+183:        self._np_random, seed = seeding.np_random(int(np_seed))
+184:        self.ale.setInt("random_seed", np.int32(ale_seed))
+185:        return np_seed, ale_seed
+186-
+187-    def load_game(self) -> None:
+188-        """This function initializes the ROM and sets the corresponding mode and difficulty."""
+189:        self.ale.loadROM(roms.get_rom_path(self._game))
+190-
+191-        if self._game_mode is not None:
+192-            self.ale.setMode(self._game_mode)
+193-        if self._game_difficulty is not None:
+194-            self.ale.setDifficulty(self._game_difficulty)
+195-
+196:    def reset(  # pyright: ignore[reportIncompatibleMethodOverride]
+197-        self,
+198-        *,
+199-        seed: int | None = None,
+200-        options: dict[str, Any] | None = None,
+201-    ) -> tuple[np.ndarray, AtariEnvStepMetadata]:
+202-        """Resets environment and returns initial observation."""
+203:        super().reset(seed=seed, options=options)
+204-
+205-        # sets the seeds if it's specified for both ALE and frameskip np
+206-        # we only want to do this when commanded to, so we don't reset all previous states, statistics, etc.
+--
+211-
+212-        self.ale.reset_game()
+213-
+214:        obs = self._get_obs()
+215-        info = self._get_info()
+216-        if seeded_with is not None:
+217-            info["seeds"] = seeded_with
+--
+251-        is_terminal = self.ale.game_over(with_truncation=False)
+252-        is_truncated = self.ale.game_truncated()
+253-
+254:        return self._get_obs(), reward, is_terminal, is_truncated, self._get_info()
+255-
+256-    def render(self) -> np.ndarray | None:
+257-        """
+--
+273-                "Supported modes: `human`, `rgb_array`."
+274-            )
+275-
+276:    def _get_obs(self) -> np.ndarray:
+277-        """
+278-        Retrieves the current observation.
+279-        This is dependent on `self._obs_type`.
+--
+345-        mapping = dict(zip(keys, values))
+346-        return [mapping[action] for action in self._action_set]
+347-
+348:    def clone_state(self, include_rng: bool = False) -> ale_py.ALEState:
+349-        """Clone emulator state w/o system state. Restoring this state will
+350-        *not* give an identical environment. For complete cloning and restoring
+351-        of the full state, see `{clone,restore}_full_state()`."""
+352-        return self.ale.cloneState(include_rng=include_rng)
+353-
+354:    def restore_state(self, state: ale_py.ALEState) -> None:
+355-        """Restore emulator state w/o system state."""
+356-        self.ale.restoreState(state)
+30-
+31-/** Default constructor - loads settings from system */
+32-ALEState::ALEState()
+33:    : m_left_paddle(PADDLE_DEFAULT_VALUE),
+34-      m_right_paddle(PADDLE_DEFAULT_VALUE),
+35-      m_paddle_min(PADDLE_MIN),
+36-      m_paddle_max(PADDLE_MAX),
+--
+40-      m_difficulty(0) {}
+41-
+42-ALEState::ALEState(const ALEState& rhs, const std::string& serialized)
+43:    : m_left_paddle(rhs.m_left_paddle),
+44-      m_right_paddle(rhs.m_right_paddle),
+45-      m_paddle_min(rhs.m_paddle_min),
+46-      m_paddle_max(rhs.m_paddle_max),
+--
+52-
+53-ALEState::ALEState(const std::string& serialized) {
+54-  Deserializer des(serialized);
+55:  this->m_left_paddle = des.getInt();
+56-  this->m_right_paddle = des.getInt();
+57-  this->m_frame_number = des.getInt();
+58-  this->m_episode_frame_number = des.getInt();
+--
+73-
+74-  osystem->console().system().loadState(md5, deser);
+75-  settings->loadState(deser);
+76:  bool rng_included = deser.getBool();
+77:  if (rng_included) {
+78-    rng->loadState(deser);
+79-  }
+80-
+81-  // Copy over other member variables
+82:  m_left_paddle = rhs.m_left_paddle;
+83-  m_right_paddle = rhs.m_right_paddle;
+84-  m_paddle_min = rhs.m_paddle_min;
+85-  m_paddle_max = rhs.m_paddle_max;
+--
+115-std::string ALEState::serialize() {
+116-  Serializer ser;
+117-
+118:  ser.putInt(this->m_left_paddle);
+119-  ser.putInt(this->m_right_paddle);
+120-  ser.putInt(this->m_frame_number);
+121-  ser.putInt(this->m_episode_frame_number);
+--
+141-}
+142-
+143-void ALEState::setPaddles(Event* event, int left, int right) {
+144:  m_left_paddle = left;
+145-  m_right_paddle = right;
+146-
+147-  // Compute the "resistance" (this is for vestigal clarity)
+148:  int left_resistance = calcPaddleResistance(m_left_paddle);
+149-  int right_resistance = calcPaddleResistance(m_right_paddle);
+150-
+151-  // Update the events with the new resistances
+--
+168-                                     int delta_right) {
+169-  // Cap paddle outputs
+170-
+171:  m_left_paddle += delta_left;
+172:  if (m_left_paddle < m_paddle_min) {
+173:    m_left_paddle = m_paddle_min;
+174-  }
+175:  if (m_left_paddle > m_paddle_max) {
+176:    m_left_paddle = m_paddle_max;
+177-  }
+178-
+179-  m_right_paddle += delta_right;
+--
+185-  }
+186-
+187-  // Now set the paddle to their new value
+188:  setPaddles(event, m_left_paddle, m_right_paddle);
+189-}
+190-
+191-void ALEState::applyActionPaddles(Event* event, int player_a_action,
+--
+526-
+527-bool ALEState::equals(ALEState& rhs) {
+528-  return (rhs.m_serialized_state == this->m_serialized_state &&
+529:          rhs.m_left_paddle == this->m_left_paddle &&
+530-          rhs.m_right_paddle == this->m_right_paddle &&
+531-          rhs.m_frame_number == this->m_frame_number &&
+532-          rhs.m_episode_frame_number == this->m_episode_frame_number &&
+
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/pc_jobs/JOB_4b_prereg.md
+exec
+/usr/bin/zsh -lc "curl -fsSL 'https://api.github.com/repos/Farama-Foundation/Arcade-Learning-Environment/git/trees/v0.9.0?recursive=1' | python3 -c 'import json,sys; print(*(x[\"path\"] for x in json.load(sys.stdin)[\"tree\"] if x[\"path\"].startswith(\"src/python\") or \"Breakout\" in x[\"path\"] or \"Pong\" in x[\"path\"]),sep=\"\\n\")'; ls -l docs/pc_jobs/JOB_4b_prereg.md" in /home/paprika/jepresearch
+ succeeded in 963ms:
+src/games/supported/Breakout.cpp
+src/games/supported/Breakout.hpp
+src/games/supported/Pong.cpp
+src/games/supported/Pong.hpp
+src/python
+src/python/CMakeLists.txt
+src/python/__init__.py
+src/python/__init__.pyi
+src/python/ale_python_interface.cpp
+src/python/ale_python_interface.hpp
+src/python/env.py
+src/python/py.typed
+src/python/registration.py
+src/python/roms
+src/python/roms/__init__.py
+src/python/roms/md5.json
+src/python/roms/tetris.bin
+-rw-rw-r-- 1 paprika paprika 20441 Dec  7 18:33 docs/pc_jobs/JOB_4b_prereg.md
+
+exec
+/usr/bin/zsh -lc "for f in src/python/__init__.pyi src/games/supported/Breakout.cpp src/games/supported/Pong.cpp; do printf '%s\\n' \""'$f"; curl -fsSL "https://raw.githubusercontent.com/Farama-Foundation/Arcade-Learning-Environment/v0.9.0/$f" | rg -n -C 2 '"'ALEState|serialize|setRAM|ScreenRGB|readRam'; done; ls -la docs/pc_jobs | head" in /home/paprika/jepresearch
+ succeeded in 1875ms:
+src/python/__init__.pyi
+9-    "Action",
+10-    "ALEInterface",
+11:    "ALEState",
+12-    "LoggerMode",
+13-    "SDL_SUPPORT",
+--
+81-    pass
+82-
+83:class ALEState:
+84:    def __eq__(self, other: ALEState) -> bool: ...
+85-    def __getstate__(self) -> tuple: ...
+86-    @overload
+87-    def __init__(self) -> None: ...
+88-    @overload
+89:    def __init__(self, state: ALEState, serialized: str) -> None: ...
+90-    @overload
+91:    def __init__(self, serialized: str) -> None: ...
+92-    def __setstate__(self, state: tuple) -> None: ...
+93:    def equals(self, other: ALEState) -> bool: ...
+94-    def getCurrentMode(self) -> int: ...
+95-    def getDifficulty(self) -> int: ...
+96-    def getEpisodeFrameNumber(self) -> int: ...
+97-    def getFrameNumber(self) -> int: ...
+98:    def serialize(self) -> str: ...
+99-    __hash__ = None  # type: ignore
+100-    pass
+--
+106-    @overload
+107-    def act(self, action: int) -> int: ...
+108:    def cloneState(self, *, include_rng: bool = False) -> ALEState: ...
+109:    def cloneSystemState(self) -> ALEState: ...
+110-    def game_over(self, *, with_truncation: bool = True) -> bool: ...
+111-    def game_truncated(self) -> bool: ...
+--
+134-    def getScreenGrayscale(self, array: npt.NDArray[np.uint8]) -> None: ...
+135-    @overload
+136:    def getScreenRGB(self) -> npt.NDArray[np.uint8]: ...
+137-    @overload
+138:    def getScreenRGB(self, array: npt.NDArray[np.uint8]) -> None: ...
+139-    def getString(self, key: str) -> str: ...
+140-    @staticmethod
+--
+150-    def loadROM(self, rom: str) -> None: ...
+151-    def reset_game(self) -> None: ...
+152:    def restoreState(self, state: ALEState) -> None: ...
+153:    def restoreSystemState(self, state: ALEState) -> None: ...
+154-    def saveScreenPNG(self, path: str) -> None: ...
+155-    def setBool(self, key: str, value: bool) -> None: ...
+--
+160-    def setLoggerMode(mode: LoggerMode) -> None: ...
+161-    def setMode(self, mode: int) -> None: ...
+162:    def setRAM(self, index: int, value: int) -> None: ...
+163-    def setString(self, key: str, value: str) -> None: ...
+164-    pass
+src/games/supported/Breakout.cpp
+43-void BreakoutSettings::step(const System& system) {
+44-  // update the reward
+45:  int x = readRam(&system, 77);
+46:  int y = readRam(&system, 76);
+47-  reward_t score =
+48-      1 * (x & 0x000F) + 10 * ((x & 0x00F0) >> 4) + 100 * (y & 0x000F);
+--
+51-
+52-  // update terminal status
+53:  int byte_val = readRam(&system, 57);
+54-  if (!m_started && byte_val == 5)
+55-    m_started = true;
+--
+96-
+97-// loads the state of the rom settings
+98:void BreakoutSettings::loadState(Deserializer& ser) {
+99-  m_reward = ser.getInt();
+100-  m_score = ser.getInt();
+--
+120-  if (m < getNumModes() * 4 && m % 4 == 0) {
+121-    // read the mode we are currently in
+122:    unsigned char mode = readRam(&system, 0xB2);
+123-    // press select until the correct mode is reached
+124-    while (mode != m) {
+125-      environment->pressSelect();
+126:      mode = readRam(&system, 0xB2);
+127-    }
+128-    //reset the environment to apply changes.
+src/games/supported/Pong.cpp
+28-void PongSettings::step(const System& system) {
+29-  // update the reward
+30:  int x = readRam(&system, 13); // cpu score
+31:  int y = readRam(&system, 14); // player score
+32-  reward_t score = y - x;
+33-  m_reward = score - m_score;
+--
+75-
+76-// loads the state of the rom settings
+77:void PongSettings::loadState(Deserializer& ser) {
+78-  m_reward = ser.getInt();
+79-  m_score = ser.getInt();
+--
+97-  if (m < getNumModes()) {
+98-    // read the mode we are currently in
+99:    unsigned char mode = readRam(&system, 0x96);
+100-    // press select until the correct mode is reached
+101-    while (mode != m) {
+102-      environment->pressSelect(2);
+103:      mode = readRam(&system, 0x96);
+104-    }
+105-    //reset the environment to apply changes.
+total 120
+drwxrwxr-x 2 paprika paprika  4096 Dec  7 18:33 .
+drwxrwxr-x 4 paprika paprika  4096 Dec  7 18:18 ..
+-rw-rw-r-- 1 paprika paprika  1903 Dec  7 16:05 JOB_1.md
+-rw-rw-r-- 1 paprika paprika 12558 Dec  7 16:40 JOB_2.md
+-rw-rw-r-- 1 paprika paprika 27603 Dec  7 16:40 JOB_2_prereg.md
+-rw-rw-r-- 1 paprika paprika  1210 Dec  7 16:05 JOB_3.md
+-rw-rw-r-- 1 paprika paprika  4188 Dec  7 17:41 JOB_4a.md
+-rw-rw-r-- 1 paprika paprika 20441 Dec  7 18:33 JOB_4b_prereg.md
+-rw-rw-r-- 1 paprika paprika 27899 Dec  7 16:13 METHOD_prereg.md
+
