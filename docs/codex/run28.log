@@ -15,3 +15,7 @@ Follow docs/codex/BRIEF28.md in the current directory exactly.
 warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
 deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
 Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read BRIEF28 and the repository instructions first, then work through the deliverables and verification steps they require.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
