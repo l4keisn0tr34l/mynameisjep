@@ -388,7 +388,8 @@ def main():
     device = torch.device(args.device)
     replay = Corpus(args.manifest, args.law)
     trainer = Trainer(args.architecture, args.law, args.seed, device, cfg, replay, args.diamond)
-    run_cell(trainer, args.output, args.until or (250 if args.profile else cfg.updates), args.resume, args.profile)
+    until = args.until if args.until is not None else (250 if args.profile else cfg.updates)
+    run_cell(trainer, args.output, until, args.resume, args.profile)
     print(f"completed {trainer.updates} updates, ordered window digest {trainer.batch_hash}", flush=True)
 
 
