@@ -9,3 +9,6 @@ Queue, in order:
 
 ## CORRECTION (coordinator, 2026-12-07 ~17:55, from the user): disk
 The `df` figure inside WSL (945 GB) is the virtual-disk ceiling, NOT real free space. The user says the PC has only about 70 GB really free on the Windows drive. Rules from now on: (1) check real free space on the Windows host drive (`df -h /mnt/c`, or PowerShell `Get-PSDrive C` if available) and write it into results/pc/STATUS.md; (2) never let real free space fall below 15 GB; (3) budget: DIAMOND venv + clone <= 10 GB, checkpoints for the 5 listed games ~0.3 GB (do NOT download the other games, the CS:GO model, or any dataset > 2 GB without asking); (4) delete caches you no longer need (pip cache: install with --no-cache-dir); (5) checkpoints of the earlier heads experiments in ~/ext_repos/lewm_cache/heads can be removed after JOB_3 finishes if space is needed (they are reproducible; keep the JSON results).
+
+## Update 2026-12-08 (coordinator)
+Pong and Breakout v2 reviewed: no change to plan or criteria. Continue JOB_4b with Boxing, the descriptive attribution, the decision stage and DONE_4b.md exactly as registered. The replace-arm gate failure is expected to recur; record it, do not alter it. Do NOT start further seeds or extra jobs. After DONE_4b, idle until the next job file appears. A matched-pair measurement job (src/matched_pair/) will be specified next.
