@@ -428,3 +428,42 @@ src/matched_pair/models.py
 src/matched_pair/train.py
 docs/codex/audit33_diamond_probe.md
 
+codex
+Completed BRIEF33 on CPU. The [audit](docs/codex/audit33_diamond_probe.md) traces Pong’s zero reference distances to identical tracker outputs. K=3 and K=20 produced different pixel scores on the same true contexts. The common initial noise was intentional. Both true and generated contexts failed the registered reference gate, so Pong’s replacement arm remains unassessed.
+
+The audit found no calibration/test leakage or error in the registered null, recovery, or simultaneous CI calculations. It identified one denominator check that would mishandle positive infinity, with no effect on the recorded Pong results.
+
+Added the offline trainer, corpus loader, model adapters, configuration, frozen-readout evaluator and analytic estimator under [`src/matched_pair/`](src/matched_pair/). The trainer reuses the local DIAMOND U-Net. The [README](src/matched_pair/README.md) records the JEDI adaptation choices and the PC measurements required before rental.
+
+**CPU smoke output**
+
+```text
+Pixel    20 updates, 5 auxiliary, final loss 1.094938
+Latent   20 updates, 5 auxiliary, 9 switched, final loss 0.857426
+Passed in 4.82 s. Both resumed at step 10 and sampled with K=3.
+Matched batch-order digest d237093e4239
+```
+
+A separate synthetic-corpus check verified bit-exact resume, boundary masking and the frozen readout with synthetic tracker labels. OpenCV was unavailable in the smoke environment.
+
+**Open questions.** Whether Breakout and Boxing clear the existing reference gate remains empirical. Real-corpus validation, PC VRAM fit and throughput remain unmeasured.
+tokens used
+1,27,661
+Completed BRIEF33 on CPU. The [audit](docs/codex/audit33_diamond_probe.md) traces Pong’s zero reference distances to identical tracker outputs. K=3 and K=20 produced different pixel scores on the same true contexts. The common initial noise was intentional. Both true and generated contexts failed the registered reference gate, so Pong’s replacement arm remains unassessed.
+
+The audit found no calibration/test leakage or error in the registered null, recovery, or simultaneous CI calculations. It identified one denominator check that would mishandle positive infinity, with no effect on the recorded Pong results.
+
+Added the offline trainer, corpus loader, model adapters, configuration, frozen-readout evaluator and analytic estimator under [`src/matched_pair/`](src/matched_pair/). The trainer reuses the local DIAMOND U-Net. The [README](src/matched_pair/README.md) records the JEDI adaptation choices and the PC measurements required before rental.
+
+**CPU smoke output**
+
+```text
+Pixel    20 updates, 5 auxiliary, final loss 1.094938
+Latent   20 updates, 5 auxiliary, 9 switched, final loss 0.857426
+Passed in 4.82 s. Both resumed at step 10 and sampled with K=3.
+Matched batch-order digest d237093e4239
+```
+
+A separate synthetic-corpus check verified bit-exact resume, boundary masking and the frozen readout with synthetic tracker labels. OpenCV was unavailable in the smoke environment.
+
+**Open questions.** Whether Breakout and Boxing clear the existing reference gate remains empirical. Real-corpus validation, PC VRAM fit and throughput remain unmeasured.
