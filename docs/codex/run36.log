@@ -2258,3 +2258,81 @@ Boxing 150 [37, 55, 76, 73] [[[42.0, 93.0, 21.0, 46.0, 388.0, 50.3, 115.7]], [[6
 
 codex
 Neither project venv contains ALE. I found the bundled ROMs in the ALE 0.9.0 wheel and installed DIAMOND’s pinned dependencies in `/tmp`. The pins matter here: with NumPy 2.x, ALE returned the same value for every RAM index. Under DIAMOND’s NumPy pin, the indices return distinct values.
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/ram_labels.py
+exec
+/usr/bin/zsh -lc "PYTHONPATH=/tmp/jep-brief36-deps venv/bin/python src/ram_labels.py --selftest > /tmp/brief36-selftest.json && venv/bin/python - <<'PY'
+import json
+r=json.load(open('/tmp/brief36-selftest.json'))
+print({k:v for k,v in r.items() if k"'!='"'games'})
+for game, result in r['games'].items():
+ print(game,result['rom_sha256'],result['fit_frames'],result['heldout_frames'])
+ for name,o in result['objects'].items():
+  print(name,o['ram_range'],o['nonzero_ram_y']); print({k:o[k] for k in ('pooled','last_frame')})
+PY" in /home/paprika/jepresearch
+ exited 1 in 1402ms:
+Traceback (most recent call last):
+  File "/home/paprika/jepresearch/src/ram_labels.py", line 187, in <module>
+    print(json.dumps(selftest(args.diamond, args.episodes, args.steps), indent=2, allow_nan=False))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/ram_labels.py", line 147, in selftest
+    from envs.atari_preprocessing import AtariPreprocessing
+  File "/home/paprika/ext_repos/foundations/diamond/src/envs/__init__.py", line 2, in <module>
+    from .world_model_env import WorldModelEnv, WorldModelEnvConfig
+  File "/home/paprika/ext_repos/foundations/diamond/src/envs/world_model_env.py", line 10, in <module>
+    from models.diffusion import Denoiser, DiffusionSampler, DiffusionSamplerConfig
+  File "/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/__init__.py", line 1, in <module>
+    from .denoiser import Denoiser, DenoiserConfig, SigmaDistributionConfig
+  File "/home/paprika/ext_repos/foundations/diamond/src/models/diffusion/denoiser.py", line 9, in <module>
+    from data import Batch
+  File "/home/paprika/ext_repos/foundations/diamond/src/data/__init__.py", line 2, in <module>
+    from .batch_sampler import BatchSampler
+  File "/home/paprika/ext_repos/foundations/diamond/src/data/batch_sampler.py", line 6, in <module>
+    from .dataset import Dataset
+  File "/home/paprika/ext_repos/foundations/diamond/src/data/dataset.py", line 13, in <module>
+    from utils import StateDictMixin
+  File "/home/paprika/ext_repos/foundations/diamond/src/utils.py", line 11, in <module>
+    from omegaconf import OmegaConf
+ModuleNotFoundError: No module named 'omegaconf'
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/ram_labels.py
+exec
+/usr/bin/zsh -lc "PYTHONPATH=/tmp/jep-brief36-deps venv/bin/python src/ram_labels.py --selftest > /tmp/brief36-selftest.json && venv/bin/python - <<'PY'
+import json
+r=json.load(open('/tmp/brief36-selftest.json'))
+print({k:v for k,v in r.items() if k"'!='"'games'})
+for game, result in r['games'].items():
+ print(game,result['rom_sha256'],result['fit_frames'],result['heldout_frames'])
+ for name,o in result['objects'].items():
+  print(name,o['ram_range'],o['nonzero_ram_y']); print({k:o[k] for k in ('pooled','last_frame')})
+PY" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "PYTHONPATH=/tmp/jep-brief36-deps venv/bin/python - <<'PY'
+import ale_py
+import gymnasium as gym
+for game in ('Pong','Breakout','Boxing'):
+ for spec in (f'{game}NoFrameskip-v4', f'ALE/{game}-v5'):
+  env=gym.make(spec,frameskip=1,full_action_space=False,render_mode='rgb_array',max_episode_steps=None)
+  print(spec, env.unwrapped._frameskip, env.unwrapped.ale.getFloat('repeat_action_probability'))
+  env.close()
+PY
+sha256sum /tmp/jepresearch-brief35.zRUvtrEJ/deps/ale_py/roms/{pong,breakout,boxing}.bin /tmp/jep-brief36-deps/ale_py/roms/{pong,breakout,boxing}.bin" in /home/paprika/jepresearch
+ succeeded in 984ms:
+A.L.E: Arcade Learning Environment (version 0.9.0+750d7f9)
+[Powered by Stella]
+PongNoFrameskip-v4 1 0.0
+ALE/Pong-v5 1 0.25
+BreakoutNoFrameskip-v4 1 0.0
+ALE/Breakout-v5 1 0.25
+BoxingNoFrameskip-v4 1 0.0
+ALE/Boxing-v5 1 0.25
+41623e3c26148f96cbe77d56512845d224a63c8fe5bf90e38527155e39ec96d3  /tmp/jepresearch-brief35.zRUvtrEJ/deps/ale_py/roms/pong.bin
+376323f051c3c373c887fd83abead39d87d844ff283d435f4addbfc1710c6fd5  /tmp/jepresearch-brief35.zRUvtrEJ/deps/ale_py/roms/breakout.bin
+462ab7dae012a175763c4ce88ac7a20d23e8fb68b7125e97c474e0696ed40d95  /tmp/jepresearch-brief35.zRUvtrEJ/deps/ale_py/roms/boxing.bin
+41623e3c26148f96cbe77d56512845d224a63c8fe5bf90e38527155e39ec96d3  /tmp/jep-brief36-deps/ale_py/roms/pong.bin
+376323f051c3c373c887fd83abead39d87d844ff283d435f4addbfc1710c6fd5  /tmp/jep-brief36-deps/ale_py/roms/breakout.bin
+462ab7dae012a175763c4ce88ac7a20d23e8fb68b7125e97c474e0696ed40d95  /tmp/jep-brief36-deps/ale_py/roms/boxing.bin
+
