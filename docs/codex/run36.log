@@ -2336,3 +2336,60 @@ ALE/Boxing-v5 1 0.25
 376323f051c3c373c887fd83abead39d87d844ff283d435f4addbfc1710c6fd5  /tmp/jep-brief36-deps/ale_py/roms/breakout.bin
 462ab7dae012a175763c4ce88ac7a20d23e8fb68b7125e97c474e0696ed40d95  /tmp/jep-brief36-deps/ale_py/roms/boxing.bin
 
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/attack36.md
+ succeeded in 49604ms:
+A.L.E: Arcade Learning Environment (version 0.9.0+750d7f9)
+[Powered by Stella]
+{'ale_py': '0.9.0', 'numpy': '1.26.0', 'opencv': '4.10.0', 'gymnasium': '0.29.1', 'fit_seeds': [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51], 'heldout_seeds': [52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67], 'max_steps_per_seed': 512, 'wrapper_sha256': '02c39d6b449c699d37b5c0335ce381600ebba426604634173841c6dc2c971728'}
+Pong 41623e3c26148f96cbe77d56512845d224a63c8fe5bf90e38527155e39ec96d3 8192 8192
+ball [[0, 206], [0, 207]] 5199
+{'pooled': {'fit_visible': 5382, 'heldout_visible': 5242, 'median_px': 0.6210887416649268, 'p90_px': 2.6491567094239437, 'passes_e1': False, 'slopes': [[0.3979599779574908, 0.018651607619854984], [0.0004338368664821182, 0.2750209431089418]], 'offset': [-19.573123160147816, -2.606513989402437], 'visible_with_nonzero_ram_y': 5188, 'visible_with_zero_ram_y': 54}, 'last_frame': {'fit_visible': 5339, 'heldout_visible': 5174, 'median_px': 0.11999698928251287, 'p90_px': 0.20447469584510858, 'passes_e1': True, 'slopes': [[0.39996692997412747, -0.0014167139725805007], [-1.450299410313195e-05, 0.3043319878669876]], 'offset': [-19.693285089479552, -3.9244129529791962], 'visible_with_nonzero_ram_y': 5174, 'visible_with_zero_ram_y': 0}}
+left_paddle [[64, 64], [0, 206]] None
+{'pooled': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 1.4062690793014205, 'p90_px': 4.118126142232197, 'passes_e1': False, 'slopes': [[0.0, 0.0], [0.0003458074711696201, 0.20481745213973546]], 'offset': [6.551414983965293, 5.51554149175815]}, 'last_frame': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 1.5582775003309468, 'p90_px': 4.024283236599089, 'passes_e1': False, 'slopes': [[0.0, 0.0], [0.00034332906753864207, 0.20140246196920836]], 'offset': [6.5499543845945185, 5.5732304821363705]}}
+right_paddle [[188, 188], [38, 203]] None
+{'pooled': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.46752613152631073, 'p90_px': 1.2965951045619757, 'passes_e1': False, 'slopes': [[0.0, 0.0], [-0.00010116500404312728, 0.29565873027963196]], 'offset': [56.21037014349284, -1.0700611622074838]}, 'last_frame': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.4133974430786157, 'p90_px': 0.6969271203101891, 'passes_e1': True, 'slopes': [[0.0, 0.0], [-9.280973416081404e-05, 0.295959276790071]], 'offset': [56.22313503558568, -1.1067024344741547]}}
+Breakout 376323f051c3c373c887fd83abead39d87d844ff283d435f4addbfc1710c6fd5 703 571
+ball [[0, 200], [0, 208]] 526
+{'pooled': {'fit_visible': 521, 'heldout_visible': 398, 'median_px': 0.23382056858705907, 'p90_px': 0.43813033537840834, 'passes_e1': True, 'slopes': [[0.400361618458843, 0.0010447490190395917], [-0.0021898691554574114, 0.3016054895128834]], 'offset': [-19.428168713198275, 3.0689372166657236], 'visible_with_nonzero_ram_y': 398, 'visible_with_zero_ram_y': 0}, 'last_frame': {'fit_visible': 518, 'heldout_visible': 394, 'median_px': 0.1011293911525625, 'p90_px': 0.13685857935607867, 'passes_e1': True, 'slopes': [[0.39995071248297837, -6.30194382233435e-05], [6.342795884423285e-05, 0.30349502166344344]], 'offset': [-19.702218539505427, 3.024825745578667], 'visible_with_nonzero_ram_y': 394, 'visible_with_zero_ram_y': 0}}
+paddle [[55, 191]] None
+{'pooled': {'fit_visible': 703, 'heldout_visible': 571, 'median_px': 0.24098939002859598, 'p90_px': 1.3557530858011144, 'passes_e1': False, 'slopes': [[0.2935804458806551, 0.00046303306616863395]], 'offset': [3.4037960881933245, 58.01256353174148]}, 'last_frame': {'fit_visible': 703, 'heldout_visible': 571, 'median_px': 0.1338968413296479, 'p90_px': 0.6203727254675512, 'passes_e1': True, 'slopes': [[0.2890886939919159, 0.0004111564233016408]], 'offset': [4.4522373980742245, 58.02528925437449]}}
+Boxing 462ab7dae012a175763c4ce88ac7a20d23e8fb68b7125e97c474e0696ed40d95 8192 8192
+white_player [[30, 109], [1, 89]] None
+{'pooled': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.6399320374982225, 'p90_px': 1.3168361571329772, 'passes_e1': False, 'slopes': [[0.38458753605255963, -0.002750700278486442], [-0.0014453564032325193, 0.30365700275318497]], 'offset': [5.391740298052618, 18.396755524045073]}, 'last_frame': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.5685821644841256, 'p90_px': 1.2652503724194648, 'passes_e1': False, 'slopes': [[0.3853395810717124, -0.0027316472290336343], [-0.00155981260039328, 0.3044157655531095]], 'offset': [5.351567410132564, 18.367409879631587]}}
+black_player [[44, 109], [1, 89]] None
+{'pooled': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.3756413131974043, 'p90_px': 1.1764328258972299, 'passes_e1': False, 'slopes': [[0.40000463138871195, -0.00013735732290536988], [0.0008109073444526045, 0.3049565295100996]], 'offset': [3.439010039820605, 17.951324229579917]}, 'last_frame': {'fit_visible': 8192, 'heldout_visible': 8192, 'median_px': 0.1867810585219874, 'p90_px': 0.8603107125699765, 'passes_e1': True, 'slopes': [[0.40071446457396964, -0.0002757198990447167], [0.0006514138245174667, 0.30446934108848617]], 'offset': [3.3763754641505344, 17.983768704737983]}}
+
+exec
+/usr/bin/zsh -lc "git status --short && git diff --check && wc -c /tmp/brief36-selftest.json && rg -n 'E1|passed|p90' docs/codex/attack36.md" in /home/paprika/jepresearch
+ exited 2 in 0ms:
+ M docs/codex/run36.log
+ M docs/codex/run37.log
+?? docs/codex/attack36.md
+?? src/ram_labels.py
+docs/codex/run37.log:32: trailing whitespace.
++web search: 
+docs/codex/run37.log:34: trailing whitespace.
++web search: 
+docs/codex/run37.log:37: trailing whitespace.
++web search: 
+docs/codex/run37.log:38: trailing whitespace.
++web search: 
+
+codex
+The first run showed that max pooling can shift centroids enough to miss the E1 gate. It also exposed a Pong left-paddle mask that picked up part of the court border. I’ll tighten that mask using the calibration frames and score it on fresh held-out seeds.
+apply patch
+patch: completed
+/home/paprika/jepresearch/src/ram_labels.py
+exec
+/usr/bin/zsh -lc "PYTHONPATH=/tmp/jep-brief36-deps venv/bin/python src/ram_labels.py --selftest > /tmp/brief36-selftest-final.json && venv/bin/python - <<'PY'
+import json
+r=json.load(open('/tmp/brief36-selftest-final.json'))
+print({k:v for k,v in r.items() if k"'!='"'games'})
+for game, result in r['games'].items():
+ print(game,result['rom_sha256'],result['fit_frames'],result['heldout_frames'])
+ for name,o in result['objects'].items():
+  print(name,o['ram_range'],o['nonzero_ram_y']); print({k:o[k] for k in ('pooled','last_frame','pooled_nonzero_ram_y') if k in o})
+PY" in /home/paprika/jepresearch
+Brief 36 stopped early (user: only pursue what is worth our time; Atari RAM-label work is gated on Atari staying the testbed).

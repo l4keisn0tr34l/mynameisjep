@@ -13,3 +13,217 @@ session id: 01a2524b-57c0-7042-a7ee-c718e02cbc6a
 user
 Follow docs/codex/BRIEF37.md exactly.
 warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `BRIEF37.md` and the repository instructions first, then verify the requested result.
+exec
+/usr/bin/zsh -lc "cat docs/codex/BRIEF37.md; git status --short --branch; rg --files --hidden -g AGENTS.md -g '"'!.git'"' -g '"'!node_modules'"'" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+# BRIEF 37 (web + CPU only; no GPU; no git commits; write only under docs/codex/ ; do not download >2 GB; datasets under /tmp/jep-brief37)
+Goal: find an EXISTING public benchmark/dataset (not one we invent) for long-horizon consistency of action-conditioned latent (diffusion/JEPA) world models, usable on one RTX 3060 Ti 8 GB (~70 GB free disk on the PC) with: (a) exact simulator STATE labels (not just frames) or a way to regenerate them, (b) action conditioning, (c) horizons >=64 steps, (d) ideally built-in stochasticity or hidden parameters, (e) a competent public pretrained model or small enough to train.
+1. ACWM-Phys (arXiv 2605.08567; HF t1an/ACWM-Phys; GitHub xavihart/ACWM-Phys-dev): inspect via the HF API / repo listing WITHOUT bulk download: file structure, per-trajectory fields (are simulator states stored?), license, sizes, whether simulators/generation scripts are included, pretrained ACWM-DiT weights, per-task horizon. Read its Appendix A.2/A.3/A.4 for horizons and evaluation labels.
+2. Scout others with the same checklist (open each source; UNVERIFIED if not opened): MMBench2 (nicklashansen/mmbench2), WildWorld (2603.23497), WMBench, Memory Maze, Kubric/MOVi, LeRobot PushT variants, DMC/Dreamer datasets, The Well (PDE), any 2026 benchmark that scores long-horizon drift in latent WMs; also anything with released JEDI/DIAMOND/Dreamer4-style checkpoints.
+3. Write docs/codex/benchmarks37.md: a table (name, state labels?, stochastic?, horizon, size, license, checkpoints, fits 8 GB?, verdict) and a recommendation ranking with the cheapest first test for the top 2. Be adversarial: say why each could fail for our objective.
+## main...origin/main
+ M docs/codex/run37.log
+?? src/ram_labels.py
+
+web search: 
+web search: https://arxiv.org/html/2605.08567v1
+web search: 
+exec
+/usr/bin/zsh -lc 'for path in /home/AGENTS.md /home/paprika/AGENTS.md AGENTS.md docs/AGENTS.md docs/codex/AGENTS.md; do if test -f "$path"; then cat "$path"; fi; done' in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://huggingface.co/datasets/t1an/ACWM-Phys/tree/main
+ succeeded in 0ms:
+web search: WMBench world model benchmark github action horizon benchmark WMBench ...
+web search: DIAMOND Atari world model github Hugging Face checkpoints Atari ALE save state RAM JEDI JEPA action world model checkpoint ...
+web search: 
+web search: 
+web search: 
+web search: RL unplugged dm control github dataset physics state how to dm control replay TD-MPC2 datasets checkpoints ...
+web search: WMBench World Model Benchmark GitHub action WMBench 2026 ...
+web search: LeRobot PushT lerobot pusht Hugging Face episode state block pose gym pusht info ...
+web search: 
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,collections
+for typ, repo in [('datasets','t1an/ACWM-Phys'),('models','t1an/ACWM-Phys-checkpoints'),('datasets','nicklashansen/mmbench2'),('models','nicklashansen/mmbench2'),('models','eloialonso/diamond')]:
+ u=f'https://huggingface.co/api/{typ}/{repo}'
+ try:
+  with urllib.request.urlopen(u,timeout=10) as r: d=json.load(r)
+  print(repo,d.get('cardData'),d.get('usedStorage'),len(d.get('siblings',[])))
+  for s in d.get('siblings',[])[:12]: print(s)
+ except Exception as e: print(repo,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: GigaWorld-1 WMBench official horizon action GigaBrain ...
+web search: https://github.com/eloialonso/diamond
+web search: 
+ succeeded in 3655ms:
+t1an/ACWM-Phys {'license': 'cc-by-4.0', 'task_categories': ['text-to-video', 'robotics'], 'tags': ['world-model', 'physics-simulation', 'action-conditioned', 'video-prediction', 'robotics'], 'pretty_name': 'ACWM-Phys', 'size_categories': ['10K<n<100K']} 5184560960 28576
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00000.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00001.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00002.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00003.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00004.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00005.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00006.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00007.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00008.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00009.mp4'}
+t1an/ACWM-Phys-checkpoints {'license': 'cc-by-4.0', 'tags': ['world-model', 'video-generation', 'robotics', 'diffusion', 'flow-matching']} 82467248627 11
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'VideoDiT_S_clothmove_240x240_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_pour_water_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_cube_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_rope_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_sand_240x400/latest.pt'}
+{'rfilename': 'VideoDiT_S_reacher_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_robot_arm_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_stack_cube_240x240/latest.pt'}
+{'rfilename': 'Wan2.1_VAE.pth'}
+nicklashansen/mmbench2 {'license': 'cc-by-4.0', 'task_categories': ['reinforcement-learning', 'robotics'], 'tags': ['world-models', 'continuous-control', 'video-prediction', 'robotics', 'dreamer'], 'pretty_name': 'MMBench2', 'size_categories': ['10K<n<100K'], 'viewer': False} 113843638697 7658
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-0.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-1.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-2.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-3.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-4.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-5.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-6.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-0.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-1.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-2.png'}
+nicklashansen/mmbench2 None 4274495466 8
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'base/dynamics.pt'}
+{'rfilename': 'base/tokenizer.pt'}
+{'rfilename': 'combined/dynamics.pt'}
+{'rfilename': 'combined/tokenizer.pt'}
+{'rfilename': 'uu_star/dynamics.pt'}
+{'rfilename': 'uu_star/tokenizer.pt'}
+eloialonso/diamond {'tags': ['diffusion', 'world-models'], 'pipeline_tag': 'reinforcement-learning'} 2943246166 68
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'atari_100k/config/agent/default.yaml'}
+{'rfilename': 'atari_100k/config/env/atari.yaml'}
+{'rfilename': 'atari_100k/models/Alien.pt'}
+{'rfilename': 'atari_100k/models/Amidar.pt'}
+{'rfilename': 'atari_100k/models/Assault.pt'}
+{'rfilename': 'atari_100k/models/Asterix.pt'}
+{'rfilename': 'atari_100k/models/BankHeist.pt'}
+{'rfilename': 'atari_100k/models/BattleZone.pt'}
+{'rfilename': 'atari_100k/models/Boxing.pt'}
+{'rfilename': 'atari_100k/models/Breakout.pt'}
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,collections
+def get(u):
+ with urllib.request.urlopen(u,timeout=15) as r: return json.load(r)
+for typ,repo in [('datasets','t1an/ACWM-Phys'),('models','t1an/ACWM-Phys-checkpoints'),('models','nicklashansen/mmbench2'),('models','eloialonso/diamond'),('datasets','lerobot/pusht'),('datasets','lerobot/pusht_keypoints'),('models','quentinll/lewm-pusht'),('datasets','nicklashansen/dreamer4')]:
+ try:
+  d=get(f'https://huggingface.co/api/{typ}/{repo}?blobs=true')
+  files=d.get('siblings',[])
+  print(repo, d.get('sha'), (d.get('cardData') or {}).get('license'), 'listed bytes',sum(s.get('size',0) for s in files))
+  if repo=='t1an/ACWM-Phys':
+   c=collections.defaultdict(lambda:[0,0,0])
+   for s in files:
+    p=s['rfilename']; parent=p.rsplit('/',1)[0]
+    if '/' not in p: continue
+    x=c[parent]; x[0]+=p.endswith('.mp4'); x[1]+=p.endswith('metadata.pt'); x[2]+=s.get('size',0)
+   for k,v in sorted(c.items()): print(k,*v)
+   print('other files:',[s['rfilename'] for s in files if not s['rfilename'].endswith(('.mp4','/metadata.pt'))][:100])
+  else:
+   for s in files:
+    if (repo=='eloialonso/diamond' and ('Breakout.pt' not in s['rfilename'] and 'Pong.pt' not in s['rfilename'])) or typ=='datasets': continue
+    print(s['rfilename'],s.get('size'))
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://github.com/Mengarr/lewm
+web search: GigaWorld-1 WMBench official GigaBrain benchmark real robot github huggingface ...
+ succeeded in 4685ms:
+t1an/ACWM-Phys 4017e5f5900a7a8590d4e944b6a84f55df75a0c1 cc-by-4.0 listed bytes 5177694502
+deformable 0 0 2874
+deformable/clothmove/ind_test 100 1 9103687
+deformable/clothmove/ind_train 2000 1 181032272
+deformable/clothmove/ood_test 100 1 9458360
+deformable/clothmove_lessaction/ind_test 100 1 9408139
+deformable/clothmove_lessaction/ind_train 2000 1 182576710
+deformable/clothmove_lessaction/ood_test_larger 50 1 6999342
+deformable/clothmove_lessaction/ood_test_smaller 50 1 2542061
+deformable/push_rope/ind_test 50 1 4966402
+deformable/push_rope/ind_train 1500 1 149389645
+deformable/push_rope/ood_test 50 1 5449460
+kinematics/reacher/ind_test 100 1 1564332
+kinematics/reacher/ind_train 9993 1 193288702
+kinematics/reacher/ood_test 100 1 1731828
+kinematics/robot_arm/ind_test 105 1 41152425
+kinematics/robot_arm/ind_train 2002 1 784593621
+kinematics/robot_arm/ood_test 105 1 43732038
+kinematics/robot_arm_64/ind_test 105 1 20564145
+kinematics/robot_arm_64/ind_train 2002 1 392449816
+kinematics/robot_arm_64/ood_test 105 1 22086678
+particle/pour_water/ind_test 50 1 39066341
+particle/pour_water/ind_train 1000 1 813198453
+particle/pour_water/ood_test 50 1 46256861
+particle/push_sand/ind_test 100 1 25827041
+particle/push_sand/ind_train 1784 1 471694949
+particle/push_sand/ood_test 100 1 51161436
+rigid_dynamics/push_block/ind_test 50 1 3676198
+rigid_dynamics/push_block/ind_train 1500 1 110557335
+rigid_dynamics/push_block/ood_test 50 1 4114864
+rigid_dynamics/pushcube_2 0 0 807
+rigid_dynamics/pushcube_2/ind_test 50 1 15510116
+rigid_dynamics/pushcube_2/ind_train 1410 1 441434137
+rigid_dynamics/pushcube_2/ood_test 50 1 21402376
+rigid_dynamics/stack_cube/ind_test 67 1 41837806
+rigid_dynamics/stack_cube/ind_train 1373 1 860292500
+rigid_dynamics/stack_cube/ood_test 271 1 169027905
+other files: ['.gitattributes', 'README.md', 'deformable/transform_cloth_lessaction.py', 'hf_upload.log', 'kinematics/reacher/ind_train/metadata_part_0.pt', 'kinematics/reacher/ind_train/metadata_part_1.pt', 'kinematics/reacher/ind_train/metadata_part_2.pt', 'kinematics/reacher/ind_train/metadata_part_3.pt', 'kinematics/reacher/ind_train/metadata_part_4.pt', 'particle/push_sand/ind_train/metadata_part_0.pt.pt', 'particle/push_sand/ind_train/metadata_part_1000.pt.pt', 'particle/push_sand/ind_train/metadata_part_1200.pt.pt', 'particle/push_sand/ind_train/metadata_part_1400.pt.pt', 'particle/push_sand/ind_train/metadata_part_1800.pt.pt', 'particle/push_sand/ind_train/metadata_part_200.pt.pt', 'particle/push_sand/ind_train/metadata_part_400.pt.pt', 'particle/push_sand/ind_train/metadata_part_600.pt.pt', 'particle/push_sand/ind_train/metadata_part_800.pt.pt', 'rigid_dynamics/pushcube_2/merge_4618699.log', 'upload_to_hf.py']
+t1an/ACWM-Phys-checkpoints f24a2a2af19b915ba69c5aa309146d35be4080f4 cc-by-4.0 listed bytes 25625135494
+.gitattributes 1519
+README.md 2569
+VideoDiT_S_clothmove_240x240_240x240/latest.pt 3139716813
+VideoDiT_S_pour_water_240x240/latest.pt 3139697371
+VideoDiT_S_push_cube_240x240/latest.pt 3139661517
+VideoDiT_S_push_rope_240x240/latest.pt 3139661517
+VideoDiT_S_push_sand_240x400/latest.pt 3139707597
+VideoDiT_S_reacher_240x240/latest.pt 3139661517
+VideoDiT_S_robot_arm_240x240/latest.pt 3139707597
+VideoDiT_S_stack_cube_240x240/latest.pt 3139707597
+Wan2.1_VAE.pth 507609880
+nicklashansen/mmbench2 00417326f41b364ec49c623e0adc2c6933187821 None listed bytes 4274497084
+.gitattributes 1519
+README.md 99
+base/dynamics.pt 1017873219
+base/tokenizer.pt 406958219
+combined/dynamics.pt 1017873795
+combined/tokenizer.pt 406958667
+uu_star/dynamics.pt 1017873219
+uu_star/tokenizer.pt 406958347
+eloialonso/diamond 5d4abca9af6ab1b3ab1c6fc228cacb7281130f7f None listed bytes 2943250841
+atari_100k/models/Breakout.pt 54309405
+atari_100k/models/Pong.pt 54315037
+lerobot/pusht 7628202a2180972f291ba1bc6723834921e72c19 mit listed bytes 7686801
+lerobot/pusht_keypoints ace8c161a68bc025c21a5f29f85b86a9a2c5e64b apache-2.0 listed bytes 2253085
+quentinll/lewm-pusht 22b330c28c27ead4bfd1888615af1340e3fe9052 mit listed bytes 72293731
+.gitattributes 1519
+README.md 178
+config.json 1313
+weights.pt 72290721
+nicklashansen/dreamer4 7dceb0507e7a828029617a6e707a4f81ffcbf96c mit listed bytes 30909503452
+
+codex
+The ACWM-Phys release has eight task checkpoints, but each checkpoint file exceeds the brief’s 2 GB download cap. I’ll check the trajectory metadata and simulator code to see which tasks can supply exact state labels.
