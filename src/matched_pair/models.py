@@ -1,6 +1,7 @@
 """Offline EDM objectives built from the local DIAMOND model blocks."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import hashlib
 import importlib
 import sys
@@ -195,7 +196,8 @@ class RewardEnd(nn.Module):
             x, _ = blocks(down(x), cond)
         x, _ = self.mid(x, cond)
         # Keep the recurrent operation FP32 in both precision policies.
-        with torch.autocast(device_type=x.device.type, enabled=False):
+        recurrent_precision = torch.autocast("cuda", enabled=False) if x.is_cuda else nullcontext()
+        with recurrent_precision:
             x, _ = self.lstm(x.float().reshape(*actions.shape, -1))
         return self.head(x).float()
 
