@@ -1,2 +1,2 @@
-# PC status 2026-12-07T15:18:06+00:00
-JOB_4b: amendment 1 read and logged. Pong: tracker PASSED validation on first attempt; scoring running now (~1-1.5 h). Next: Breakout v2 (fresh root results/pc/job4b_v2, seed 32104) then Boxing. Breakout v1 remains failed on record.
+# PC status 2026-12-07T16:50:04+00:00
+JOB_4b: Pong scored (summary pushed; competent, newest/full assessed, replace not assessed). Breakout v2: fresh collection done (root job4b_v2, seed 32104), tracker v2 PASSED one-shot validation on fresh blind labels (ball P .986 R .972 med .32px; paddle P=R=1), sticky check done, scoring running now (~70 min). Next: Boxing (collect, tracker, sticky, score), descriptive pixel/feature attribution for evaluator-passing games, decision stage, DONE_4b.md.
