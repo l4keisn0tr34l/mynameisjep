@@ -75,3 +75,78 @@ smoke pixel: 20 steps, 5 aux, 0 switched, final loss 1.094938, resumed at 10, K=
 smoke latent: 20 steps, 5 aux, 9 switched, final loss 0.857426, resumed at 10, K=3 sample (1, 16, 8, 8), 0.91s
 smoke passed on CPU in 5.08s, matched batch order d237093e4239
 
+exec
+/usr/bin/zsh -lc "venv/bin/python -B - <<'PY'
+import hashlib
+from collections import Counter
+
+def seed(*key):
+    return int.from_bytes(hashlib.blake2b(repr((32004, *key)).encode(), digest_size=8).digest(), 'little') % 2**31
+
+for game in ('Breakout', 'Pong', 'Boxing'):
+    for purpose in ('ale', 'policy', 'lattice', 'anchor'):
+        all_seeds = [seed(game, split, attempt, purpose) for split in ('cal', 'test') for attempt in range(512)]
+        print(game, purpose, 'duplicate seeds', sum(n - 1 for n in Counter(all_seeds).values()))
+    print(game, 'distinct bootstrap seeds:', seed(game, 'summary', 'test-bootstrap') "'!= seed(game, '"'summary', 'null-bootstrap'))
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+Breakout ale duplicate seeds 0
+Breakout policy duplicate seeds 0
+Breakout lattice duplicate seeds 0
+Breakout anchor duplicate seeds 0
+Breakout distinct bootstrap seeds: True
+Pong ale duplicate seeds 0
+Pong policy duplicate seeds 0
+Pong lattice duplicate seeds 0
+Pong anchor duplicate seeds 0
+Pong distinct bootstrap seeds: True
+Boxing ale duplicate seeds 0
+Boxing policy duplicate seeds 0
+Boxing lattice duplicate seeds 0
+Boxing anchor duplicate seeds 0
+Boxing distinct bootstrap seeds: True
+
+codex
+Both trainers passed the first CPU smoke run in about five seconds total. Each resumed at update 10 and completed 20 updates with five auxiliary updates. I’m adding the frozen readout, validation selection and compute estimates so the later PC measurements can use the same training code.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "CUDA_VISIBLE_DEVICES='' venv/bin/python -B -m src.matched_pair.estimate" in /home/paprika/jepresearch
+ exited 1 in 2571ms:
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/paprika/jepresearch/src/matched_pair/estimate.py", line 124, in <module>
+    main()
+  File "/home/paprika/jepresearch/src/matched_pair/estimate.py", line 102, in main
+    p, dyn, auxiliary = counts(architecture, config, blocks, inner)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/matched_pair/estimate.py", line 63, in counts
+    head(model.encode(tensor(n, 20, 3, 64, 64)), tensor(n, 19, dtype=torch.long))
+  File "/home/paprika/jepresearch/venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1893, in _call_impl
+    return inner()
+           ^^^^^^^
+  File "/home/paprika/jepresearch/venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1841, in inner
+    result = forward_call(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/matched_pair/models.py", line 198, in forward
+    with torch.autocast(device_type=x.device.type, enabled=False):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv/lib/python3.12/site-packages/torch/amp/autocast_mode.py", line 234, in __init__
+    torch.get_autocast_dtype(device_type) if dtype is None else dtype
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: unsupported scalarType
+Analytic projection only. No hardware measurements.
+State bytes = 16P (FP32 weights, gradients, two Adam moments).
+Microbatch activation bytes A = activation_factor × dtype_bytes × forward values + 8 × attention matrix values.
+Peak GiB ≈ (16P + 4P scratch + max(A_dyn,A_aux)) / 2^30 + workspace_GiB.
+Training FLOP estimate F = 3 × counted forward FLOPs × effective_batch / microbatch.
+Traffic proxy B = 2 × activation bytes × effective_batch / microbatch + 28P.
+Seconds per update ≈ max(F / effective_FLOP/s, B / effective_byte/s).
+Plain steps/s = 1 / T_dyn. Mixed steps/s = 1 / (T_dyn + T_aux / aux_every).
+Cell hours = (updates × T_dyn + floor(updates / aux_every) × T_aux) / 3600 + validation and readout hours.
+Assumed 10 effective TFLOP/s, 200 GB/s, activation factor 3, workspace 1 GiB.
+

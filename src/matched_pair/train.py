@@ -128,7 +128,7 @@ def run_lock(directory):
 
 
 def grad_norm(gradients):
-    return torch.stack([grad.square().sum() for grad in gradients]).sum().sqrt().item()
+    return torch.stack([grad.square().sum() for grad in gradients]).sum().sqrt()
 
 
 class Trainer:
@@ -157,7 +157,7 @@ class Trainer:
     def indices(self, purpose, update, n, size):
         return np.random.default_rng(keyed_seed(self.seed, purpose, update)).integers(n, size=size)
 
-    def dynamics_backprop(self, batch, update, switched):
+    def dynamics_backprop(self, batch, update, switched, audit):
         cfg = self.config
         noise = tuple(noise_for(self.dynamics, cfg.windows, self.seed, update, self.device))
         loss_sum = torch.zeros((), device=self.device)
@@ -168,7 +168,7 @@ class Trainer:
             sampled_noise = tuple(tuple(tensor[take] for tensor in transition) for transition in noise)
             weight = len(frames) / cfg.windows
             with autocast(self.device, cfg):
-                loss, enc, den = self.dynamics.paired_loss(frames, actions, sampled_noise, switched, audit=self.smoke)
+                loss, enc, den = self.dynamics.paired_loss(frames, actions, sampled_noise, switched, audit=audit)
             (weight * loss).backward()
             loss_sum += weight * loss.detach()
             if self.dynamics.latent:
@@ -214,7 +214,7 @@ class Trainer:
         data_seconds = time.perf_counter() - started
 
         self.opt.zero_grad(set_to_none=True)
-        dynamics_loss, clamp_sums = self.dynamics_backprop(batch, update, switch)
+        dynamics_loss, clamp_sums = self.dynamics_backprop(batch, update, switch, audit=self.smoke or measure)
         dyn_grad = aux_grad = None
         if measure and self.encoder_params:
             before = [p.grad.detach().clone() for p in self.encoder_params]
@@ -250,7 +250,8 @@ class Trainer:
                 "step": update, "loss": dynamics_loss.item(), "aux_loss_reward_end": aux_values,
                 "switch": bool(switch), "switched_total": self.switches, "aux_updates": self.aux_updates,
                 "encoder_clamp_rms_and_denoiser_clamp_rms": clamp_sums.sqrt().tolist() if self.dynamics.latent else None,
-                "encoder_grad_norm_dynamics": dyn_grad, "encoder_grad_norm_aux": aux_grad,
+                "encoder_grad_norm_dynamics": dyn_grad.item() if dyn_grad is not None else None,
+                "encoder_grad_norm_aux": aux_grad.item() if aux_grad is not None else None,
                 "data_seconds": data_seconds, "step_seconds": elapsed, "aux_incremental_seconds": aux_seconds,
             }
 
@@ -315,6 +316,7 @@ def profile_report(trainer, timed):
         plain_transitions_per_second=2 * trainer.config.windows / mean(plain, "step_seconds"),
         transitions_per_second=2 * trainer.config.windows / mean(timed, "step_seconds"),
         switched_updates=sum(r["switch"] for r in timed),
+        latent_stop_grad_checked_transitions=2 * trainer.config.windows * len(timed) if trainer.encoder_params else 0,
         first_middle_last=[timed[i] for i in (0, len(timed) // 2, -1)],
     )
     if trainer.encoder_params:

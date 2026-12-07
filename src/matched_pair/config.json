@@ -1,0 +1,15 @@
+{
+  "updates": 400000,
+  "windows": 16,
+  "micro_windows": 2,
+  "aux_sequences": 32,
+  "micro_aux": 2,
+  "aux_every": 4,
+  "warmup": 1000,
+  "aux_warmup": 100,
+  "checkpoint_every": 50000,
+  "latest_every": 1000,
+  "log_every": 100,
+  "precision": "bf16",
+  "cpu_threads": 2
+}
