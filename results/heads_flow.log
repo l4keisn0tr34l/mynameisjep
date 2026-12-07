@@ -1,2 +1,6 @@
-train rows 218268 val rows 11628
-flow it 1000 loss 0.2056 val 0.2138 43s
+train rows 225868 val rows 12028
+flow it 1000 loss 0.2858 val 0.2662 56s
+flow it 2000 loss 0.1951 val 0.1779 119s
+flow it 3000 loss 0.1732 val 0.1390 179s
+flow it 4000 loss 0.1377 val 0.1184 237s
+flow it 5000 loss 0.1535 val 0.1041 310s

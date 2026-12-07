@@ -7,7 +7,7 @@ import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]; POOL = Path.home() / "ext_repos/lewm_cache/pool"; CK = Path.home() / "ext_repos/lewm_cache/heads"; GATE = Path.home() / "ext_repos/lewm_cache/gate21"
 sys.path.insert(0, str(Path.home() / "ext_repos/LeWorldModel"))
 from module import ARPredictor, Embedder, MLP   # read-only external code, imported only for the architecture
-dev = torch.device("cuda"); S = 5; D = 192
+dev = torch.device("cuda" if torch.cuda.is_available() else "cpu"); S = 5; D = 192
 def load(name):
     s = importlib.util.spec_from_file_location(name, ROOT / f"src/{name}.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 class Data:
@@ -24,10 +24,10 @@ class Data:
         if not zs:
             assert split == "val" and not _retry, "empty split"
             print("WARNING: pool val episodes not encoded yet; SMOKE ONLY: val := train", flush=True); self.__init__("train", True); return
-        self.Z = torch.as_tensor(np.concatenate(zs).astype(np.float32), device=dev); self.A = torch.as_tensor(np.concatenate(acts), device=dev)
-        rows = [np.arange(o, o + L - 3 * S - 4) for o, L in starts if L - 3 * S - 4 > 0]   # need r+15 and actions up to r+14 -> L-15 > r; conservative
+        self.spans = starts; self.Z = torch.as_tensor(np.concatenate(zs).astype(np.float32), device=dev); self.A = torch.as_tensor(np.concatenate(acts), device=dev)
+        rows = [np.arange(o, o + L - 3 * S) for o, L in starts if L - 3 * S > 0]   # need r+15 and actions up to r+14 -> L-15 > r; conservative
         self.rows = torch.as_tensor(np.concatenate(rows), device=dev)
-        self.rows_long = torch.as_tensor(np.concatenate([np.arange(o, o + L - 8 * S - 4) for o, L in starts if L - 8 * S - 4 > 0]), device=dev)
+        self.rows_long = torch.as_tensor(np.concatenate([np.arange(o, o + L - 7 * S) for o, L in starts if L - 7 * S > 0]), device=dev)
     def batch(self, B, g=None):
         r = self.rows[torch.randint(len(self.rows), (B,), device=dev, generator=g)]
         fr = r[:, None] + S * torch.arange(4, device=dev); z = self.Z[fr]                          # (B,4,192)
@@ -54,7 +54,7 @@ class Flow(nn.Module):
         self.register_buffer("scale", scale)
         self.pred = ARPredictor(num_frames=3, input_dim=D, hidden_dim=D, output_dim=D, depth=6, heads=16, mlp_dim=2048, dim_head=64, dropout=0.1)
         self.act = Embedder(input_dim=10, emb_dim=D); self.rin = nn.Linear(D, D); self.tau = nn.Sequential(nn.Linear(16, D), nn.SiLU(), nn.Linear(D, D))
-        self.out = MLP(input_dim=D, output_dim=D, hidden_dim=2048, norm_fn=nn.LayerNorm)
+        self.out = MLP(input_dim=D, output_dim=D, hidden_dim=2048, norm_fn=nn.BatchNorm1d)
     def temb(self, t):                              # t (B,3) in [0,1]
         f = torch.arange(8, device=t.device) ; ang = t[..., None] * (2 ** f) * np.pi
         return self.tau(torch.cat((ang.sin(), ang.cos()), -1))
@@ -71,7 +71,7 @@ class Flow(nn.Module):
             tau = torch.full((len(x),), i / K, device=x.device); xh = self(zc, a, x, tau); x = x + (xh - x) / (K - i)
         return zc[:, -1] + x * self.scale
 def residual_scale(data):
-    z = data.Z; return (z[S:] - z[:-S]).std(0).clamp_min(1e-3)       # crude global per-dim std (cross-episode pairs rare)
+    z = data.Z; d = torch.cat([z[o + S:o + L] - z[o:o + L - S] for o, L in data.spans]); return d.std(0).clamp_min(1e-3)   # within-episode 5-step differences only (audit fix #1)
 def train(kind, updates, out, init=None, seed=0, lr=5e-5, K=5):
     torch.manual_seed(seed); g = torch.Generator(device=dev).manual_seed(seed + 1)
     tr, va = Data("train"), Data("val"); print("train rows", len(tr.rows), "val rows", len(va.rows), flush=True)
@@ -112,74 +112,128 @@ if __name__ == "__main__" and sys.argv[1] == "train":
     a = ap.parse_args()
     if a.cmd == "train": train(a.kind, a.updates, a.out, a.init, a.seed)
 
-# ---------------------------------------------------------------- evaluation
-HZ = (1, 2, 5, 8, 10, 15)
+# ---------------------------------------------------------------- evaluation (rewritten after docs/codex/audit_heads.md)
+HZ = (1, 2, 5, 8, 10, 15); NB = 2000
 def load_model(name):
-    ck = torch.load(CK / f"{name}.pt"); 
+    ck = torch.load(CK / f"{name}.pt", map_location=dev)
     if ck["kind"] == "flow":
-        m = Flow(torch.ones(D)); m.load_state_dict(ck["model"])
+        m = Flow(ck["model"]["scale"].cpu())
     else:
-        m = Det(); m.load_state_dict(ck["model"])
-    return m.to(dev).eval(), ck
+        m = Det()
+    m.load_state_dict(ck["model"]); return m.to(dev).eval(), ck
 def test_set(all_windows=False):
     g21 = load("codex_gate21"); man = json.loads((GATE / "manifest.json").read_text()); ent = []
     for ep in man["episodes"]:
         if ep["split"] != "test": continue
         with np.load(GATE / "episodes" / f"{ep['id']}.npz", allow_pickle=False) as d: ent.append((ep, dict(d.items())))
     z, a, st, epi, _ = g21.contexts(ent, all_windows=all_windows); return torch.as_tensor(z, device=dev), torch.as_tensor(a, device=dev), epi
+def ranks(x):
+    x = np.asarray(x); u, inv, cnt = np.unique(x, return_inverse=True, return_counts=True); cs = np.cumsum(cnt) - (cnt - 1) / 2; return cs[inv]
+def spearman(a, b):
+    ra, rb = ranks(a), ranks(b)
+    if ra.std() == 0 or rb.std() == 0: return None
+    return float(np.corrcoef(ra, rb)[0, 1])
+def climatology_refs():
+    r = json.loads((ROOT / "results/gate21.json").read_text())["climatology"]; out = {}
+    for h in HZ:
+        out[h] = torch.stack([torch.as_tensor(np.load(GATE / "episodes" / f"{i}.npz")["z"][t].astype(np.float32)) for i, t in r[str(h)]]).to(dev)   # (16,192): Brief 21's fixed endpoints
+    return out
+class Boot:
+    """paired episode bootstrap with shared resamples"""
+    def __init__(self, epi, seed=0):
+        self.ids = np.unique(epi); self.members = [np.flatnonzero(epi == i) for i in self.ids]; self.idx = np.random.default_rng(seed).integers(0, len(self.ids), (NB, len(self.ids)))
+    def means(self, x): return np.array([x[m].mean() for m in self.members])
+    def stat(self, f, *arrs):
+        em = [self.means(a) for a in arrs]; point = f(*[e.mean() for e in em]); bs = np.array([f(*[e[ix].mean() for e in em]) for ix in self.idx])
+        return {"est": float(point), "ci": [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]}
+def sample_noise(N, M, seed=11): return torch.randn(N, M, 15, D, device=dev, generator=torch.Generator(device=dev).manual_seed(seed))
 @torch.no_grad()
-def rollout(m, z, a, K=None, M=1, key=0):
-    """free-run 15 transitions. returns (N,M,15,192)."""
-    N = len(z); H = 15; g = torch.Generator(device=dev).manual_seed(1000 + key)
-    cur = z[:, None, :3].expand(N, M, 3, D).reshape(N * M, 3, D).clone(); out = []
-    for t in range(H):
+def rollout(m, z, a, K=None, M=1, noise=None):
+    N = len(z); cur = z[:, None, :3].expand(N, M, 3, D).reshape(N * M, 3, D).clone(); out = []
+    for t in range(15):
         ac = a[:, None, t:t + 3].expand(N, M, 3, 10).reshape(N * M, 3, 10)
-        if isinstance(m, Flow): nxt = m.sample(cur, ac, K, torch.randn(N * M, D, device=dev, generator=g))
-        else: nxt = m(cur, ac)[:, -1]
+        nxt = m.sample(cur, ac, K, noise[:, :, t].reshape(N * M, D)) if isinstance(m, Flow) else m(cur, ac)[:, -1]
         out.append(nxt.reshape(N, M, D)); cur = torch.cat((cur[:, 1:], nxt[:, None]), 1)
+    return torch.stack(out, 2)                                  # (N,M,15,192)
+@torch.no_grad()
+def teacher(m, z, a, K=None, M=1, noise=None):
+    N = len(z); out = []
+    for t in range(15):
+        zc = z[:, None, t:t + 3].expand(N, M, 3, D).reshape(N * M, 3, D); ac = a[:, None, t:t + 3].expand(N, M, 3, 10).reshape(N * M, 3, 10)
+        nxt = m.sample(zc, ac, K, noise[:, :, t].reshape(N * M, D)) if isinstance(m, Flow) else m(zc, ac)[:, -1]
+        out.append(nxt.reshape(N, M, D))
     return torch.stack(out, 2)
-def boot_skill(err_model, err_ref, epi, n=2000, seed=0):
-    r = np.random.default_rng(seed); ids = np.unique(epi); mm = np.array([[err_model[epi == i].mean(), err_ref[epi == i].mean()] for i in ids]); out = []
-    for _ in range(n):
-        s = mm[r.integers(0, len(ids), len(ids))].mean(0); out.append(100 * (1 - s[0] / s[1]))
-    return float(100 * (1 - mm[:, 0].mean() / mm[:, 1].mean())), [float(np.percentile(out, 2.5)), float(np.percentile(out, 97.5))]
+def es_of(fc, y):            # fc (N,M,D) y (N,D) -> per-anchor ES (fair); M=1 -> distance
+    M = fc.shape[1]; d = (fc - y[:, None]).norm(dim=-1).mean(1)
+    if M == 1: return d
+    return d - torch.cdist(fc, fc).sum((1, 2)) / (2 * M * (M - 1))
 @torch.no_grad()
 def evaluate(det_names, flow_name, Ks=(1, 2, 4, 8, 32), M=16, tag="eval"):
-    z, a, epi = test_set(); N = len(z); tr = Data("train"); mu, var = tr.Z.mean(0), tr.Z.var(0)
-    res = {"n_anchors": N}; truth = {h: z[:, 2 + h] for h in HZ}
-    pers = {h: ((z[:, 2] - truth[h]) ** 2).mean(-1).cpu().numpy() for h in HZ}
-    clim = {h: (((truth[h] - mu) ** 2 + var).mean(-1)).cpu().numpy() for h in HZ}
-    def summarize(name, fc):                         # fc: (N,M,15,192)
-        mean = fc.mean(1); r = {}
+    z, a, epi = test_set(); N = len(z); B = Boot(epi); trn = Data("train"); bank = trn.Z
+    refs = climatology_refs(); truth = {h: z[:, 2 + h] for h in HZ}
+    pers_mse = {h: ((z[:, 2] - truth[h]) ** 2).mean(-1).cpu().numpy() for h in HZ}; pers_es = {h: (z[:, 2] - truth[h]).norm(dim=-1).cpu().numpy() for h in HZ}
+    clim_mse = {h: ((truth[h][:, None] - refs[h][None]) ** 2).mean((1, 2)).cpu().numpy() for h in HZ}
+    cd = {h: torch.cdist(refs[h], refs[h]).sum().item() / (2 * 16 * 15) for h in HZ}; clim_es = {h: ((truth[h][:, None] - refs[h][None]).norm(dim=-1).mean(1) - cd[h]).cpu().numpy() for h in HZ}
+    res = {"n_anchors": N, "bootstrap": NB, "refs": {h: {"persistence_mse": float(pers_mse[h].mean()), "climatology_mse": float(clim_mse[h].mean())} for h in HZ}}
+    store = {}      # name -> {"mse":{h:arr}, "es":{h:arr}}
+    def nn_ratio(x, h):
+        f = torch.cat([torch.cdist(x[i:i + 512], bank).min(1).values for i in range(0, len(x), 512)]); t = torch.cat([torch.cdist(truth[h][i:i + 512], bank).min(1).values for i in range(0, N, 512)])
+        return float(f.median() / t.median())
+    def summarize(name, fc, tfc):
+        mean = fc.mean(1); st = {"mse": {}, "es": {}}; r = {}
         for h in HZ:
-            mse = ((mean[:, h - 1] - truth[h]) ** 2).mean(-1).cpu().numpy()
-            r[h] = {"mse": float(mse.mean()), "skill_vs_persistence": boot_skill(mse, pers[h], epi), "skill_vs_climatology": boot_skill(mse, clim[h], epi)}
-            if fc.shape[1] > 1:
-                es = ((fc[:, :, h - 1] - truth[h][:, None]).norm(dim=-1).mean(1) - torch.cdist(fc[:, :, h - 1], fc[:, :, h - 1]).sum((1, 2)) / (2 * fc.shape[1] * (fc.shape[1] - 1))).cpu().numpy()
-                r[h]["energy_score"] = float(es.mean()); r[h]["spread_rms"] = float(((fc[:, :, h - 1] - mean[:, h - 1][:, None]) ** 2).sum(-1).mean(1).sqrt().mean())
-        res[name] = r; print(name, {h: (round(v["mse"], 4), round(v["skill_vs_persistence"][0], 1)) for h, v in r.items()}, flush=True)
-    refs = {h: {"persistence_mse": float(pers[h].mean()), "climatology_mse": float(clim[h].mean())} for h in HZ}; res["refs"] = refs
+            mse = ((mean[:, h - 1] - truth[h]) ** 2).mean(-1).cpu().numpy(); es = es_of(fc[:, :, h - 1], truth[h]).cpu().numpy(); st["mse"][h] = mse; st["es"][h] = es
+            tm = ((tfc.mean(1)[:, h - 1] - truth[h]) ** 2).mean(-1).cpu().numpy()
+            norms = fc[:, 0, h - 1].norm(dim=-1)
+            r[h] = {"mse": float(mse.mean()), "teacher_forced_mse": float(tm.mean()), "es": float(es.mean()),
+                    "mse_skill_vs_persistence": B.stat(lambda a, b: 100 * (1 - a / b), mse, pers_mse[h]), "mse_skill_vs_climatology": B.stat(lambda a, b: 100 * (1 - a / b), mse, clim_mse[h]),
+                    "es_skill_vs_persistence": B.stat(lambda a, b: 100 * (1 - a / b), es, pers_es[h]), "es_skill_vs_climatology": B.stat(lambda a, b: 100 * (1 - a / b), es, clim_es[h]),
+                    "norm_q05_50_95": [float(norms.quantile(q)) for q in (0.05, 0.5, 0.95)], "true_norm_q05_50_95": [float(truth[h].norm(dim=-1).quantile(q)) for q in (0.05, 0.5, 0.95)]}
+            if fc.shape[1] > 1: r[h]["spread_rms"] = float(((fc[:, :, h - 1] - mean[:, h - 1][:, None]) ** 2).sum(-1).sum(1).div(fc.shape[1] - 1).mean().sqrt())
+            if h in (5, 10, 15): r[h]["nn_drift_ratio"] = nn_ratio(fc[:, 0, h - 1], h)
+        res[name] = r; store[name] = st; print(name, {h: (round(v["mse"], 4), round(v["mse_skill_vs_persistence"]["est"], 1)) for h, v in r.items()}, flush=True)
+    g21 = load("codex_gate21"); tA0, fA0 = g21.forecasts(z.cpu().numpy(), a.cpu().numpy())      # A0 official predictor (Brief 21 code path)
+    summarize("A0_official", torch.as_tensor(fA0, device=dev)[:, None], torch.as_tensor(tA0, device=dev)[:, None])
     for nm in det_names:
-        m, ck = load_model(nm); fc = rollout(m, z, a); summarize(nm, fc)
-        tfm = torch.stack([m(z[:, t:t + 3], a[:, t:t + 3])[:, -1] for t in range(15)], 1); res[nm]["teacher_forced_mse"] = {h: float(((tfm[:, h - 1] - z[:, 2 + h]) ** 2).mean()) for h in HZ}
+        m, _ = load_model(nm); summarize(nm, rollout(m, z, a), teacher(m, z, a))
     if flow_name:
-        m, ck = load_model(flow_name); sc = torch.load(CK / f"{flow_name}.pt")["model"]["scale"]; m.scale.copy_(sc)
-        for K in Ks: summarize(f"{flow_name}_K{K}", rollout(m, z, a, K=K, M=M, key=7))
-    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); return res
+        m, _ = load_model(flow_name); noise = sample_noise(N, M)
+        for K in Ks: summarize(f"{flow_name}_K{K}", rollout(m, z, a, K=K, M=M, noise=noise), teacher(m, z, a, K=K, M=M, noise=noise))
+    # paired contrasts (G3, G4)
+    res["contrasts"] = {}
+    for h in (10, 15):
+        if "detr_last" in store and "detc_last" in store: res["contrasts"][f"G3_detr_over_detc_mse_h{h}"] = B.stat(lambda a, b: a / b, store["detr_last"]["mse"][h], store["detc_last"]["mse"][h])
+        if flow_name:
+            for K in Ks[:-1]:
+                n1, n2 = f"{flow_name}_K{K}", f"{flow_name}_K{Ks[-1]}"
+                res["contrasts"][f"G4_{n1}_over_K{Ks[-1]}_mse_h{h}"] = B.stat(lambda a, b: a / b, store[n1]["mse"][h], store[n2]["mse"][h])
+                res["contrasts"][f"G4_{n1}_minus_K{Ks[-1]}_es_h{h}"] = B.stat(lambda a, b: a - b, store[n1]["es"][h], store[n2]["es"][h])
+    (ROOT / f"results/heads_{tag}.json").write_text(json.dumps(res, indent=1)); print(json.dumps(res["contrasts"], indent=1)); return res
 @torch.no_grad()
 def aleatoric(det_name, flow_name, K=32, M=16):
-    z, a, epi = test_set(all_windows=True); z = z[:, :4]; a = a[:, :3]; n = len(z)
-    d, _ = load_model(det_name); f, ck = load_model(flow_name); f.scale.copy_(torch.load(CK / f"{flow_name}.pt")["model"]["scale"])
-    ed = (d(z[:, :3], a)[:, -1] - z[:, 3]); det_rmse = float(ed.pow(2).sum(-1).mean().sqrt())
-    def ens(acts, key):
-        g = torch.Generator(device=dev).manual_seed(key); zc = z[:, None, :3].expand(n, M, 3, D).reshape(n * M, 3, D); ac = acts[:, None].expand(n, M, 3, 10).reshape(n * M, 3, 10)
-        return f.sample(zc, ac, K, torch.randn(n * M, D, device=dev, generator=g)).reshape(n, M, D)
-    x = ens(a, 5); mean = x.mean(1); spread = ((x - mean[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt(); em = (mean - z[:, 3]).norm(dim=-1)
-    sh = ens(a[torch.randperm(n, generator=torch.Generator().manual_seed(0)).to(dev)], 5); sh_spread = ((sh - sh.mean(1)[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt()
-    r = {"n_windows": n, "det_rmse": det_rmse, "flow_mean_rmse": float(em.pow(2).mean().sqrt()), "flow_spread_rms": float(spread.pow(2).mean().sqrt()), "R_spread_over_det_rmse": float(spread.pow(2).mean().sqrt() / det_rmse),
-         "spread_error_ratio": float(spread.pow(2).mean().sqrt() / em.pow(2).mean().sqrt()), "shuffled_action_spread_rms": float(sh_spread.pow(2).mean().sqrt())}
-    a_, b_ = np.argsort(np.argsort(spread.cpu().numpy())), np.argsort(np.argsort(em.cpu().numpy())); r["spearman_spread_error"] = float(np.corrcoef(a_, b_)[0, 1])
-    print("ALEATORIC", r); (ROOT / "results/heads_aleatoric.json").write_text(json.dumps(r, indent=1)); return r
+    zA, aA, epiA = test_set(all_windows=True); zA, aA = zA[:, :4], aA[:, :3]
+    z0, a0, ep0 = test_set(); out = {}
+    d, _ = load_model(det_name); f, _ = load_model(flow_name)
+    for label, (z, a, ep) in {"all_crop_windows": (zA, aA, epiA), "registered_anchors": (z0[:, 2:6] if False else None, None, None)}.items():
+        pass
+    sets = {"all_crop_windows": (zA, aA)}
+    # registered anchors: one-step windows ending at each anchor: context z[:,0:3] -> target z[:,3]; actions a[:,0:3]
+    sets["registered_anchors"] = (z0[:, :4], a0[:, :3])
+    g = torch.Generator().manual_seed(0)
+    for label, (z, a) in sets.items():
+        n = len(z); noise = torch.randn(n, M, D, device=dev, generator=torch.Generator(device=dev).manual_seed(5))
+        ed = (d(z[:, :3], a)[:, -1] - z[:, 3]); det_rmse = float(ed.pow(2).sum(-1).mean().sqrt())
+        def ens(acts):
+            zc = z[:, None, :3].expand(n, M, 3, D).reshape(n * M, 3, D); ac = acts[:, None].expand(n, M, 3, 10).reshape(n * M, 3, 10)
+            return f.sample(zc, ac, K, noise.reshape(n * M, D)).reshape(n, M, D)
+        x = ens(a); mean = x.mean(1); spread = ((x - mean[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt(); em = (mean - z[:, 3]).norm(dim=-1)
+        perm = torch.randperm(n, generator=g).to(dev); a_sh = a.clone(); a_sh[:, 2] = a[perm, 2]            # replace ONLY the final action block (audit fix #8)
+        sh = ens(a_sh); sh_spread = ((sh - sh.mean(1)[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt()
+        r = {"n_windows": n, "det_rmse": det_rmse, "flow_mean_rmse": float(em.pow(2).mean().sqrt()), "flow_spread_rms": float(spread.pow(2).mean().sqrt()),
+             "R_spread_over_det_rmse": float(spread.pow(2).mean().sqrt() / det_rmse), "spread_error_ratio": float(spread.pow(2).mean().sqrt() / em.pow(2).mean().sqrt()),
+             "shuffled_final_block_spread_rms": float(sh_spread.pow(2).mean().sqrt()), "spearman_spread_error": spearman(spread.cpu().numpy(), em.cpu().numpy())}
+        out[label] = r; print("ALEATORIC", label, r, flush=True)
+    (ROOT / "results/heads_aleatoric.json").write_text(json.dumps(out, indent=1)); return out
 if __name__ == "__main__" and sys.argv[1] in ("eval", "aleatoric"):
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--det", nargs="*", default=[]); ap.add_argument("--flow"); ap.add_argument("--tag", default="eval")
     a = ap.parse_args()

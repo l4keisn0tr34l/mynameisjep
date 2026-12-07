@@ -1,0 +1,5 @@
+Wrote the [Brief 24 audit](/home/paprika/jepresearch/docs/codex/audit_heads.md) with 14 numbered findings, each with severity, source lines, and a concrete fix.
+
+Cross-episode pairs inflated Flow’s residual scale by 16.2% at the median. The evaluator also substitutes a different climatology and omits the paired comparisons required for G3 and G4. CPU checks confirmed all 256 Brief 21 anchors and verified the archived official MSE table.
+
+The report was the only file I wrote. Verification used CPU only. I ran a read-only `git status` before reading the brief’s no-Git instruction.
