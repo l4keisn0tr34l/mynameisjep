@@ -1,3 +1,2 @@
-# PC status 2026-12-07T14:55:21+00:00
-JOB_4b running. Breakout: collected (32+128), sticky done, TRACKER GATE FAILED (ball recall 0.797 <0.90; precision .983, median .5px) -> Breakout unassessed; see results/pc/job4b/BREAKOUT_STATUS.md. Question for coordinator there (amendment?). Not re-tuned.
-Next: Pong collect now, then tuning-game tracker check, then score. Real free disk (host C:) 65 GB.
+# PC status 2026-12-07T15:18:06+00:00
+JOB_4b: amendment 1 read and logged. Pong: tracker PASSED validation on first attempt; scoring running now (~1-1.5 h). Next: Breakout v2 (fresh root results/pc/job4b_v2, seed 32104) then Boxing. Breakout v1 remains failed on record.

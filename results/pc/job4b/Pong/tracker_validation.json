@@ -1,0 +1,26 @@
+{
+  "ball": {
+    "label_visible": 64,
+    "precision": 1.0,
+    "recall": 1.0,
+    "median_px": 0.5,
+    "p90_px": 0.7071067811865476,
+    "pass": true
+  },
+  "left_paddle": {
+    "label_visible": 78,
+    "precision": 1.0,
+    "recall": 1.0,
+    "median_px": 0.5,
+    "p90_px": 1.0,
+    "pass": true
+  },
+  "right_paddle": {
+    "label_visible": 80,
+    "precision": 1.0,
+    "recall": 1.0,
+    "median_px": 0.5,
+    "p90_px": 0.7740630166330189,
+    "pass": true
+  }
+}
