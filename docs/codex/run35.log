@@ -4967,3 +4967,405 @@ venv/bin/python -B \""'$scratch/synthetic_cli_input.py"
 input="$scratch/synthetic-cli"
 venv/bin/python -B -m src.matched_pair.evaluate sampler-check --device cpu --law fixed --manifest "$input/manifest.json" --checkpoint "$input/model.pt" --readout "$input/readout.pt" --anchors "$input/anchors.json" --palette "$scratch/synthetic-input.json" --output "$input/results.json"
 venv/bin/python -B -c '"'import json,sys; d=json.load(open(sys.argv[1])); assert d[\"anchors\"] == 32 and d[\"nfe_per_anchor\"] == 268; assert all(x[\"latent_rms\"] > 0 for x in d[\"scores\"].values()); print(d[\"scores\"])' \""'$input/results.json"' in /home/paprika/jepresearch
+ succeeded in 28549ms:
+{'truth': {'physical_rms': 0.0, 'pixel_rms': 0.0007153016049414873, 'latent_rms': 0.09256035606183055, 'visibility_by_k': [[0.0, 0.0], [0.0, 0.0]]}, 'generated': {'physical_rms': 0.0, 'pixel_rms': 0.0007153016049414873, 'latent_rms': 0.09256035606183055, 'visibility_by_k': [[0.0, 0.0], [0.0, 0.0]]}}
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/audit35_matched_pair.md
+exec
+/usr/bin/zsh -lc "git -C /home/paprika/ext_repos/foundations/diamond rev-parse HEAD
+GIT_OPTIONAL_LOCKS=0 git status --short && git diff --check && git diff --stat
+nl -ba src/matched_pair/evaluate.py | sed -n '145,345p'
+sed -n '12,39p' docs/pc_jobs/JOB_5_measure_draft.md" in /home/paprika/jepresearch
+ succeeded in 0ms:
+5bcd1599755b4f2fae8e5e079e02f0728e174965
+ M docs/codex/run35.log
+?? docs/codex/audit35_matched_pair.md
+ docs/codex/run35.log | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+   145	        if stop > len(data["actions"]):
+   146	            raise ValueError(f"Invalid validation anchor: {row}")
+   147	        for boundary in ("terminated", "truncated", "life_loss"):
+   148	            if data[boundary][max(0, start - 1):stop].any():
+   149	                raise ValueError(f"Validation window touches a boundary: {row}")
+   150	        yield data["rgb"][start:stop + 1], data["actions"][start:stop]
+   151	
+   152	
+   153	def sample_transition(model, history, commands, index, lead, start, device, *, steps=3, churn=0.0):
+   154	    offset = lead - 1
+   155	    actions = commands[offset:offset + CONTEXT].expand(len(history), -1).contiguous()
+   156	    rng = torch_stream(32050, f"validation/{index}/{start}", lead, device)
+   157	    return model.sample(history, actions, rng, steps=steps, churn=churn)
+   158	
+   159	
+   160	@torch.inference_mode()
+   161	def fixed_rollout(model, decoder, frames, actions, index, device, leads=LEADS, members=8, chunk=4, churn=0.0):
+   162	    history = model.encode(rgb_tensor(np.array(frames[:CONTEXT]))[None].to(device))
+   163	    commands = torch.from_numpy(np.array(actions, dtype=np.int64)).to(device)
+   164	    members_rgb = []
+   165	    for start in range(0, members, chunk):
+   166	        count = min(chunk, members - start)
+   167	        current = history.expand(count, -1, -1, -1, -1).contiguous()
+   168	        predictions = []
+   169	        for lead in range(1, max(leads) + 1):
+   170	            nxt = sample_transition(model, current, commands, index, lead, start, device, churn=churn)
+   171	            if lead in leads:
+   172	                predictions.append((decoder(nxt) if decoder is not None else nxt).cpu().numpy())
+   173	            current = torch.cat((current[:, 1:], nxt[:, None]), dim=1)
+   174	        members_rgb.append(np.stack(predictions, axis=1))
+   175	    return np.concatenate(members_rgb)
+   176	
+   177	
+   178	@torch.inference_mode()
+   179	def validation_score(corpus, path, law, model, readouts, tracker, device):
+   180	    rows, floor_rows, growth_rows, coordinate_rows = [], [], [], []
+   181	    decoder, objects = readouts if readouts is not None else (None, None)
+   182	    for index, (frames, actions) in enumerate(validation_windows(corpus, path, law)):
+   183	        predicted = fixed_rollout(model, decoder, frames, actions, index, device)
+   184	        target_rgb = np.array(frames[np.asarray(LEADS) + CONTEXT - 1])
+   185	        truth = rgb_tensor(target_rgb)
+   186	        scored = endpoint(predicted, truth.numpy(), tracker)
+   187	        physical = scored["obj_member"].mean(0)
+   188	        rows.append([physical, scored["pixel_member"].mean(0)])
+   189	        if decoder is not None:
+   190	            latent_truth = model.encode(truth[None].to(device))[0]
+   191	            oracle = decoder(latent_truth).cpu().numpy()
+   192	            scored = endpoint(oracle[None], truth.numpy(), tracker)
+   193	            floor_physical = scored["obj_member"][0]
+   194	            floor_rows.append([floor_physical, scored["pixel_member"][0]])
+   195	            growth_rows.append(physical - floor_physical)
+   196	            coords = objects(latent_truth).reshape(len(LEADS), len(tracker.names), 3).cpu().numpy()
+   197	            found = np.where(coords[..., 2, None] >= 0, 32 + 32 * coords[..., :2], np.nan)
+   198	            expected = np.stack([tracker.points(frame) for frame in target_rgb])
+   199	            coordinate_rows.append(np.square(tracker.encode(found) - tracker.encode(expected)).sum(-1))
+   200	    physical, pixel = np.mean(rows, axis=0).tolist()
+   201	    result = dict(leads=LEADS, nfe_per_anchor=max(LEADS) * 8 * 3, anchors=len(rows),
+   202	                  physical_member_mean=physical, pixel_member_mean=pixel, selection_score=sum(physical))
+   203	    if floor_rows:
+   204	        floor_physical, floor_pixel = np.mean(floor_rows, axis=0).tolist()
+   205	        growth = np.mean(growth_rows, axis=0)
+   206	        result.update(readout_floor_physical_mean=floor_physical, readout_floor_pixel_mean=floor_pixel,
+   207	                      physical_growth_over_floor=growth.tolist(),
+   208	                      physical_growth_over_floor_h16_minus_h8=float(growth[1] - growth[0]),
+   209	                      oracle_physical_member_mean=floor_physical, oracle_pixel_member_mean=floor_pixel)
+   210	        result["coordinate_oracle_physical_mean"] = np.mean(coordinate_rows, axis=0).tolist()
+   211	    return result
+   212	
+   213	
+   214	@torch.inference_mode()
+   215	def sampler_disagreement(model, decoder, frames, actions, tracker, index, device, members):
+   216	    real = model.encode(rgb_tensor(np.array(frames[:RESET_LEAD + CONTEXT - 1]))[None].to(device))
+   217	    commands = torch.from_numpy(np.array(actions, dtype=np.int64)).to(device)
+   218	    generated = real[:, :CONTEXT].expand(members, -1, -1, -1, -1).contiguous()
+   219	    for lead in range(1, RESET_LEAD):
+   220	        nxt = sample_transition(model, generated, commands, index, lead, 0, device)
+   221	        generated = torch.cat((generated[:, 1:], nxt[:, None]), dim=1)
+   222	    real = real[:, -CONTEXT:].expand_as(generated).contiguous()
+   223	    scores = {}
+   224	    for name, history in (("truth", real), ("generated", generated)):
+   225	        # Recreate the stream on each call so both Euler grids start from identical noise.
+   226	        k3 = sample_transition(model, history, commands, index, RESET_LEAD, 0, device)
+   227	        k20 = sample_transition(model, history, commands, index, RESET_LEAD, 0, device, steps=20)
+   228	        rgb = torch.stack((decoder(k3), decoder(k20))).cpu().numpy()
+   229	        coords = track_stack(model_rgb(rgb), tracker)
+   230	        points = tracker.encode(coords)
+   231	        scores[name] = dict(
+   232	            latent_mse=(k3 - k20).square().mean().item(),
+   233	            pixel_mse=np.square((rgb[0] - rgb[1]) * 0.5).mean(),
+   234	            physical_mse=np.square(points[0] - points[1]).sum(-1).mean(),
+   235	            visibility=np.isfinite(coords).all(-1).mean(axis=1),
+   236	        )
+   237	    return scores
+   238	
+   239	
+   240	def sampler_check(args, corpus, tracker, device):
+   241	    model, _, step = load_dynamics(args.checkpoint, corpus, args.law, args.diamond, device)
+   242	    if not model.latent:
+   243	        raise ValueError("Sampler check requires a latent checkpoint")
+   244	    decoder, _ = load_readouts(args.readout, args.checkpoint, corpus, args.palette, tracker, device)
+   245	    members = 4
+   246	    windows = islice(validation_windows(corpus, args.anchors, args.law), 32)
+   247	    rows = [sampler_disagreement(model, decoder, frames, actions, tracker, index, device, members)
+   248	            for index, (frames, actions) in enumerate(windows)]
+   249	    scores = {}
+   250	    for context in ("truth", "generated"):
+   251	        scores[context] = {f"{metric}_rms": float(np.sqrt(np.mean([row[context][f"{metric}_mse"] for row in rows])))
+   252	                           for metric in ("physical", "pixel", "latent")}
+   253	        scores[context]["visibility_by_k"] = np.mean([row[context]["visibility"] for row in rows], axis=0).tolist()
+   254	    result = dict(law=args.law, step=step, lead=RESET_LEAD, anchors=len(rows), members=members, order="Euler",
+   255	                  k=[3, 20], rho=7, churn=0, same_initial_noise=True, object_order=tracker.names, scores=scores,
+   256	                  nfe_per_anchor=members * (3 * (RESET_LEAD - 1) + 2 * (3 + 20)),
+   257	                  corpus_sha256=corpus.digest, anchors_sha256=file_hash(args.anchors),
+   258	                  checkpoint_sha256=file_hash(args.checkpoint), readout_sha256=file_hash(args.readout),
+   259	                  palette_sha256=file_hash(args.palette))
+   260	    with args.output.open("x") as file:
+   261	        json.dump(result, file, indent=2, allow_nan=False)
+   262	        file.write("\n")
+   263	
+   264	
+   265	def select(args, corpus, tracker, device):
+   266	    candidates = json.loads(args.candidates.read_text())
+   267	    if len(candidates) != 8:
+   268	        raise ValueError("Expected all eight scheduled checkpoint candidates")
+   269	    if args.output.exists():
+   270	        raise ValueError("Choose a new selection output file")
+   271	    records, identity = [], None
+   272	    for candidate in candidates:
+   273	        root = args.candidates.resolve().parent
+   274	        path = root / candidate["checkpoint"]
+   275	        dynamics, run, step = load_dynamics(path, corpus, args.law, args.diamond, device)
+   276	        if identity is None:
+   277	            identity = run
+   278	        if run != identity or step not in range(50_000, 400_001, 50_000) or any(r["step"] == step for r in records):
+   279	            raise ValueError("Candidates must be the eight scheduled snapshots from one training cell")
+   280	        readouts = None
+   281	        if dynamics.latent:
+   282	            readouts = load_readouts(root / candidate["readout"], path, corpus, args.palette, tracker, device)
+   283	        started = time.perf_counter()
+   284	        stats = validation_score(corpus, args.anchors, args.law, dynamics, readouts, tracker, device)
+   285	        records.append(dict(checkpoint=str(path), step=step, seconds=time.perf_counter() - started, **stats))
+   286	        print(json.dumps(records[-1], allow_nan=False), flush=True)
+   287	    best = min(records, key=lambda record: (record["selection_score"], record["step"]))
+   288	    result = dict(selected=best["checkpoint"], selected_step=best["step"], candidates=sorted(records, key=lambda r: r["step"]),
+   289	                  law=args.law, corpus_sha256=corpus.digest, anchors_sha256=file_hash(args.anchors),
+   290	                  palette_sha256=file_hash(args.palette), sampler=dict(steps=3, order="Euler", rho=7, churn=0))
+   291	    with args.output.open("x") as file:
+   292	        json.dump(result, file, indent=2, allow_nan=False)
+   293	        file.write("\n")
+   294	
+   295	
+   296	def profile(args, corpus, tracker, dynamics, device, checkpoint_hash):
+   297	    episode, start = corpus.dynamics_starts[0]
+   298	    data = corpus.episode(int(episode))
+   299	    frames, actions = data["rgb"][start:start + 6], data["actions"][start:start + 5]
+   300	    fixed_rollout(dynamics, None, frames, actions, 0, device, leads=(2,))
+   301	    synchronize(device)
+   302	    started = time.perf_counter()
+   303	    fixed_rollout(dynamics, None, frames, actions, 0, device, leads=(2,))
+   304	    synchronize(device)
+   305	    result = dict(rollout_seconds=time.perf_counter() - started, rollout_nfe=2 * 8 * 3, rollout_members=8, rollout_leads=2)
+   306	    if dynamics.latent:
+   307	        result.update(fit_readouts(args, corpus, tracker, dynamics, device, checkpoint_hash, profile=True))
+   308	    print(json.dumps(result, allow_nan=False))
+   309	
+   310	
+   311	def main():
+   312	    parser = argparse.ArgumentParser(description=__doc__)
+   313	    parser.add_argument("stage", choices=("readout", "select", "profile", "sampler-check"))
+   314	    parser.add_argument("--manifest", type=Path, required=True)
+   315	    parser.add_argument("--law", choices=LAWS, required=True)
+   316	    parser.add_argument("--palette", type=Path, required=True)
+   317	    parser.add_argument("--device", default="cpu")
+   318	    parser.add_argument("--diamond", type=Path, default=DEFAULT_DIAMOND)
+   319	    parser.add_argument("--checkpoint", type=Path)
+   320	    parser.add_argument("--readout", type=Path)
+   321	    parser.add_argument("--output", type=Path)
+   322	    parser.add_argument("--anchors", type=Path)
+   323	    parser.add_argument("--candidates", type=Path)
+   324	    parser.add_argument("--resume", action="store_true")
+   325	    args = parser.parse_args()
+   326	    if args.stage == "select" and not all((args.anchors, args.candidates, args.output)):
+   327	        parser.error("select requires --anchors, --candidates and --output")
+   328	    if args.stage == "sampler-check" and not all((args.checkpoint, args.readout, args.anchors, args.output)):
+   329	        parser.error("sampler-check requires --checkpoint, --readout, --anchors and --output")
+   330	    if args.stage != "select" and not args.checkpoint:
+   331	        parser.error("readout and profile require --checkpoint")
+   332	    if args.stage == "readout" and not args.output:
+   333	        parser.error("readout requires --output")
+   334	    device = torch.device(args.device)
+   335	    tracker = Tracker(json.loads(args.palette.read_text()), "Breakout")
+   336	    setup(device, READOUT_SEED, Config(precision="fp32"))
+   337	    corpus = Corpus(args.manifest, args.law, "validation" if args.stage in ("select", "sampler-check") else "train")
+   338	    if args.stage == "select":
+   339	        select(args, corpus, tracker, device)
+   340	    elif args.stage == "sampler-check":
+   341	        sampler_check(args, corpus, tracker, device)
+   342	    else:
+   343	        dynamics, _, _ = load_dynamics(args.checkpoint, corpus, args.law, args.diamond, device)
+   344	        entry = fit_readouts if args.stage == "readout" else profile
+   345	        entry(args, corpus, tracker, dynamics, device, file_hash(args.checkpoint))
+
+1. Start one 45-minute watchdog for the full job. Budget up to 20 minutes per arm including any OOM retry, leaving up to five minutes for the short evaluator profiles and final reporting. Stop on the deadline. Keep the completed measurements and mark any timed block that did not finish.
+2. Profile pixel, then latent. Start each in a fresh scratch checkpoint directory. Save stdout, stderr and the exit status per attempt under `results/pc/job5/`. The trainer uses 50 warmup updates and 200 timed updates, resetting CUDA peak counters at the start of the timed block.
+
+   ```sh
+   python -m src.matched_pair.train --architecture "$arm" --law fixed --seed 0 \
+     --device cuda:0 --config "$config" --manifest "$manifest" \
+     --output "$scratch/$arm" --profile
+   ```
+
+3. On CUDA OOM, retain the exact error and retry that arm once in a fresh process and output directory, setting both microbatch sizes to **one** while retaining the effective batches and common replay order. Record the fallback config and timings separately. A second OOM ends that arm.
+4. Within the remaining budget, use the same manifest and validated Breakout palette to profile the K=3 fixed-action rollout for each completed arm and the latent train-only readout minibatch. Use each arm's actual profile checkpoint, including the fallback checkpoint if applicable. Capture JSON and errors under `results/pc/job5/`.
+
+   ```sh
+   python -m src.matched_pair.evaluate profile --law fixed --device cuda:0 \
+     --manifest "$manifest" --palette "$palette" --checkpoint "$profile_dir/latest.pt"
+   ```
+
+## Report
+
+- Record actual warmup and timed update counts, fit status at the planned sizes, peak allocated and reserved VRAM in bytes and GiB, actual microbatch sizes, precision and restart count. Include incomplete attempts and elapsed wall time.
+- Report synchronized plain and auxiliary-inclusive update times, incremental auxiliary time and mean data stall. Convert the emitted plain and mixed transitions per second to optimizer updates per second by dividing by 32. Report both rates and verify equal ordered dynamics-window digests for completed arms.
+- Retain first, middle and final timed losses, auxiliary reward/end losses, latent dynamics and auxiliary encoder gradient norms, the stop-gradient assertion count and the realized switch count.
+- Report rollout wall time, members, leads and NFE for each arm. Record the latent readout batch size, seconds and loss. Project train-only GPU hours per cell as `(400000 × plain update seconds + 100000 × incremental auxiliary seconds) / 3600`. Budget validation and readout separately from that projection.
+- Save a compact summary and raw logs in `results/pc/job5/`. Keep checkpoints in scratch. This job measures cost and fit before any rental decision.
+
+exec
+/usr/bin/zsh -lc "git log -6 --oneline --decorate && GIT_OPTIONAL_LOCKS=0 git status --porcelain=v1 && git diff --cached --stat && git ls-files docs/pc_jobs/JOB_5_measure_draft.md
+rg -n 'DRAFT|45 minutes|DONE_4b|results/pc/job5' docs/pc_jobs/JOB_5_measure_draft.md
+rg -n 'first|last' /tmp/jepresearch-brief35.zRUvtrEJ/estimate.log | head -5" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "set -e
+scratch=/tmp/jepresearch-brief35.zRUvtrEJ
+if CUDA_VISIBLE_DEVICES='' venv/bin/python -B -m src.matched_pair.train --architecture latent --law fixed --device cpu --manifest \""'$scratch/synthetic-cli/manifest.json" --config "$scratch/smoke.json" --output "$scratch/until-zero" --until 0 > "$scratch/until-zero.log" 2>&1; then
+  exit 1
+fi
+rg -n '"'End update must follow' \""'$scratch/until-zero.log"
+test ! -e "$scratch/until-zero/latest.pt"
+venv/bin/python -B -c '"'from pathlib import Path; files=sorted(Path(\"src/matched_pair\").glob(\"*.py\")); [compile(p.read_text(), str(p), \"exec\") for p in files]; print(f\"Compiled {len(files)} source files\")'" in /home/paprika/jepresearch
+ succeeded in 0ms:
+3ed0d01 (HEAD -> main, origin/main) autosave: in-progress Codex/agent outputs
+c87598b autosave: in-progress Codex/agent outputs
+f13d402 autosave: in-progress Codex/agent outputs
+3e20db7 JOB_4b interpretation pre-commitment before Boxing
+58ba0e0 Record Pong/Breakout v2 interim, Codex audit and prior-art outputs, matched-pair scaffold; PC plan update
+5001d23 autosave: in-progress Codex/agent outputs
+ M docs/codex/run35.log
+?? docs/codex/audit35_matched_pair.md
+docs/pc_jobs/JOB_5_measure_draft.md
+3:**DRAFT. Hold until `docs/pc_jobs/DONE_4b.md` exists and the coordinator releases this job.** The release can follow an inconclusive JOB 4b. Use one PC GPU job, run the two arms serially on one device, and cap total wall time at **45 minutes**, including fallback attempts and the short evaluator profile. Write measurements to `results/pc/job5/`. [JOB 4b interpretation](JOB_4b_INTERPRETATION_NOTE.md) · [Matched-pair specification](../codex/matched_pair_spec.md)
+14:2. Profile pixel, then latent. Start each in a fresh scratch checkpoint directory. Save stdout, stderr and the exit status per attempt under `results/pc/job5/`. The trainer uses 50 warmup updates and 200 timed updates, resetting CUDA peak counters at the start of the timed block.
+23:4. Within the remaining budget, use the same manifest and validated Breakout palette to profile the K=3 fixed-action rollout for each completed arm and the latent train-only readout minibatch. Use each arm's actual profile checkpoint, including the fallback checkpoint if applicable. Capture JSON and errors under `results/pc/job5/`.
+36:- Save a compact summary and raw logs in `results/pc/job5/`. Keep checkpoints in scratch. This job measures cost and fit before any rental decision.
+
+ succeeded in 2432ms:
+9:    raise ValueError("End update must follow the checkpoint and be within the configured budget.")
+10:ValueError: End update must follow the checkpoint and be within the configured budget.
+Compiled 6 source files
+
+codex
+The synthetic evaluator checks passed, including signed growth above the floor and identical initial noise for both Euler grids. The real-data smoke showed lower late training loss in both arms, and both step-100 resumes reproduced the final model and optimizer tensors exactly.
+exec
+/usr/bin/zsh -lc "set -e
+export CUDA_VISIBLE_DEVICES=''
+export PYTHONPATH=/home/paprika/jepresearch
+scratch=/tmp/jepresearch-brief35.zRUvtrEJ
+cat > \""'$scratch/test_training_boundaries.py" <<'"'PY'
+from dataclasses import replace
+
+import torch
+
+from src.matched_pair.data import RandomReplay
+from src.matched_pair.models import DEFAULT_DIAMOND
+from src.matched_pair.train import Config, Trainer, noise_for
+
+device = torch.device(\"cpu\")
+cfg = Config(precision=\"fp32\", windows=3, aux_sequences=3, micro_windows=2, micro_aux=2)
+replay = RandomReplay()
+trainer = Trainer(\"latent\", \"fixed\", 35, device, cfg, replay, DEFAULT_DIAMOND, smoke=True)
+model = trainer.dynamics
+with torch.no_grad():
+    model.net.conv_out.weight.normal_(std=0.003)
+batch = replay.dynamics([1, 4, 6])
+frames, actions = batch
+assert model.encode(frames[:, :4]).shape == (3, 4, 16, 8, 8)
+noise = tuple(noise_for(model, 3, 35, 1, device))
+aux_batch = replay.auxiliary([1, 2, 3])
+
+def norm_for_frame(grad, i):
+    return grad[:, i].norm().item()
+
+def parameter_gradients(parameters):
+    return [p.grad.detach().clone() for p in parameters]
+
+for switched in (False, True):
+    watched = frames.detach().clone().requires_grad_()
+    call_actions = []
+    def watch_actions(module, args):
+        call_actions.append(args[-1])
+    hook = model.net.register_forward_pre_hook(watch_actions)
+    loss, enc, den = model.paired_loss(watched, actions, noise, switched, audit=True)
+    hook.remove()
+    assert torch.equal(call_actions[0], actions[:, :4])
+    assert torch.equal(call_actions[1], actions[:, 1:])
+    grad, = torch.autograd.grad(loss, watched)
+    assert all(norm_for_frame(grad, i) > 0 for i in range(4))
+    assert norm_for_frame(grad, 5) == 0
+    assert (norm_for_frame(grad, 4) == 0) == switched
+    trainer.opt.zero_grad(set_to_none=True)
+    trainer.config = cfg
+    micro_loss, micro_stats = trainer.dynamics_backprop(batch, 1, switched, audit=True)
+    micro_grads = parameter_gradients(model.parameters())
+    trainer.opt.zero_grad(set_to_none=True)
+    trainer.config = replace(cfg, micro_windows=3)
+    full_loss, full_stats = trainer.dynamics_backprop(batch, 1, switched, audit=True)
+    torch.testing.assert_close(micro_loss, full_loss)
+    torch.testing.assert_close(micro_stats, full_stats)
+    torch.testing.assert_close(full_stats[0], sum(mean * count for mean, count in enc) / sum(n for _, n in enc))
+    torch.testing.assert_close(parameter_gradients(model.parameters()), micro_grads, atol=5e-7, rtol=2e-4)
+
+trainer.opt.zero_grad(set_to_none=True)
+trainer.aux_opt.zero_grad(set_to_none=True)
+trainer.config = cfg
+micro_loss = trainer.aux_backprop(aux_batch)
+parameters = [*trainer.encoder_params, *trainer.aux.parameters()]
+micro_grads = parameter_gradients(parameters)
+assert any(p.grad.norm().item() > 0 for p in trainer.encoder_params)
+trainer.opt.zero_grad(set_to_none=True)
+trainer.aux_opt.zero_grad(set_to_none=True)
+trainer.config = replace(cfg, micro_aux=3)
+full_loss = trainer.aux_backprop(aux_batch)
+torch.testing.assert_close(micro_loss, full_loss)
+torch.testing.assert_close(parameter_gradients(parameters), micro_grads, atol=5e-7, rtol=2e-4)
+print(\"CPU training checks passed for target detachment, action windows, shared encoder gradients and uneven microbatch weighting\")
+PY
+venv/bin/python -B \""'$scratch/test_training_boundaries.py"' in /home/paprika/jepresearch
+ succeeded in 2654ms:
+CPU training checks passed for target detachment, action windows, shared encoder gradients and uneven microbatch weighting
+
+apply patch
+patch: completed
+/home/paprika/jepresearch/docs/codex/audit35_matched_pair.md
+exec
+/usr/bin/zsh -lc "set -e
+GIT_OPTIONAL_LOCKS=0 git status --short
+git diff --check 3e20db7 -- src/matched_pair docs/codex/audit35_matched_pair.md docs/pc_jobs/JOB_5_measure_draft.md
+git log --format='%h %s' 3e20db7..HEAD
+git diff --name-only 3e20db7 -- results/pc
+python3 -B - <<'PY'
+from pathlib import Path
+for name in ('docs/codex/audit35_matched_pair.md', 'docs/pc_jobs/JOB_5_measure_draft.md'):
+    text = Path(name).read_text()
+    assert text.endswith(\"\\n\")
+    assert all(line == line.rstrip() for line in text.splitlines())
+    print(name, len(text.splitlines()), \"lines\")
+PY" in /home/paprika/jepresearch
+ succeeded in 0ms:
+ M docs/codex/run35.log
+?? docs/codex/audit35_matched_pair.md
+3ed0d01 autosave: in-progress Codex/agent outputs
+c87598b autosave: in-progress Codex/agent outputs
+f13d402 autosave: in-progress Codex/agent outputs
+docs/codex/audit35_matched_pair.md 61 lines
+docs/pc_jobs/JOB_5_measure_draft.md 36 lines
+
+codex
+Completed Brief 35. All testing ran on CPU.
+
+- The [JEDI audit](/home/paprika/jepresearch/docs/codex/audit35_matched_pair.md) records deviations, severity, and source lines. Fixed encoder clamp telemetry in [models.py](/home/paprika/jepresearch/src/matched_pair/models.py) and [train.py](/home/paprika/jepresearch/src/matched_pair/train.py), and added guards for zero-step sampling and zero-update training.
+- [evaluate.py](/home/paprika/jepresearch/src/matched_pair/evaluate.py) now reports the frozen true-frame readout floor and signed object-coordinate error above it at leads 8 and 16. The same-noise latent K=3/K=20 check passed synthetic CPU tests and is documented in the [README](/home/paprika/jepresearch/src/matched_pair/README.md).
+- Collected 300 fixed-law Breakout frames using `ale-py` 0.9.0. Both production-width arms completed 200 updates at reduced CPU batch sizes. Repeating the step-100 resume reproduced model and optimizer tensors exactly. Early-to-late mean residual loss fell from **0.920 to 0.317** for pixel and **0.744 to 0.356** for latent. At step 200, latent feature SD was **0.0252** and effective rank was **26.60**. [Smoke report](/tmp/jepresearch-brief35.zRUvtrEJ/smoke-report.json)
+- The [JOB 5 draft](/home/paprika/jepresearch/docs/pc_jobs/JOB_5_measure_draft.md) specifies one GPU job, a 45-minute cap, and release after `DONE_4b`.
+
+GPU fit, held-out competence, and sampler agreement with a trained readout remain open. `results/pc` was untouched. Workspace autosave created three commits during the task. I used Git only for inspection.
+tokens used
+1,68,085
+Completed Brief 35. All testing ran on CPU.
+
+- The [JEDI audit](/home/paprika/jepresearch/docs/codex/audit35_matched_pair.md) records deviations, severity, and source lines. Fixed encoder clamp telemetry in [models.py](/home/paprika/jepresearch/src/matched_pair/models.py) and [train.py](/home/paprika/jepresearch/src/matched_pair/train.py), and added guards for zero-step sampling and zero-update training.
+- [evaluate.py](/home/paprika/jepresearch/src/matched_pair/evaluate.py) now reports the frozen true-frame readout floor and signed object-coordinate error above it at leads 8 and 16. The same-noise latent K=3/K=20 check passed synthetic CPU tests and is documented in the [README](/home/paprika/jepresearch/src/matched_pair/README.md).
+- Collected 300 fixed-law Breakout frames using `ale-py` 0.9.0. Both production-width arms completed 200 updates at reduced CPU batch sizes. Repeating the step-100 resume reproduced model and optimizer tensors exactly. Early-to-late mean residual loss fell from **0.920 to 0.317** for pixel and **0.744 to 0.356** for latent. At step 200, latent feature SD was **0.0252** and effective rank was **26.60**. [Smoke report](/tmp/jepresearch-brief35.zRUvtrEJ/smoke-report.json)
+- The [JOB 5 draft](/home/paprika/jepresearch/docs/pc_jobs/JOB_5_measure_draft.md) specifies one GPU job, a 45-minute cap, and release after `DONE_4b`.
+
+GPU fit, held-out competence, and sampler agreement with a trained readout remain open. `results/pc` was untouched. Workspace autosave created three commits during the task. I used Git only for inspection.

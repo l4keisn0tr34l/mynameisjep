@@ -1,0 +1,8 @@
+Completed Brief 35. All testing ran on CPU.
+
+- The [JEDI audit](/home/paprika/jepresearch/docs/codex/audit35_matched_pair.md) records deviations, severity, and source lines. Fixed encoder clamp telemetry in [models.py](/home/paprika/jepresearch/src/matched_pair/models.py) and [train.py](/home/paprika/jepresearch/src/matched_pair/train.py), and added guards for zero-step sampling and zero-update training.
+- [evaluate.py](/home/paprika/jepresearch/src/matched_pair/evaluate.py) now reports the frozen true-frame readout floor and signed object-coordinate error above it at leads 8 and 16. The same-noise latent K=3/K=20 check passed synthetic CPU tests and is documented in the [README](/home/paprika/jepresearch/src/matched_pair/README.md).
+- Collected 300 fixed-law Breakout frames using `ale-py` 0.9.0. Both production-width arms completed 200 updates at reduced CPU batch sizes. Repeating the step-100 resume reproduced model and optimizer tensors exactly. Early-to-late mean residual loss fell from **0.920 to 0.317** for pixel and **0.744 to 0.356** for latent. At step 200, latent feature SD was **0.0252** and effective rank was **26.60**. [Smoke report](/tmp/jepresearch-brief35.zRUvtrEJ/smoke-report.json)
+- The [JOB 5 draft](/home/paprika/jepresearch/docs/pc_jobs/JOB_5_measure_draft.md) specifies one GPU job, a 45-minute cap, and release after `DONE_4b`.
+
+GPU fit, held-out competence, and sampler agreement with a trained readout remain open. `results/pc` was untouched. Workspace autosave created three commits during the task. I used Git only for inspection.
