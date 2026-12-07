@@ -1,4 +1,4 @@
-# STATUS: DRAFT
+# STATUS: READY   (reviewed and marked ready by the coordinator 2026-12-07 ~15:50). SEQUENCING: start only AFTER JOB_1 is finished (docs/pc_jobs/DONE_1.md exists) because both use the GPU; the venv setup (step 2) may be done earlier if it does not stress the machine.
 # JOB 2: random-duration PushT pilot
 
 Do exactly this in `~/jepresearch` on Ubuntu 24.04 under WSL2 after the coordinator marks this job READY and you pull main. Follow [the PC agent protocol](../PC_AGENT.md) and [the preregistration](JOB_2_prereg.md). The target PC has a Ryzen 7 3700X (8 cores, 16 threads), RTX 3060 Ti (8 GB) and at least 50 GB disk available at allocation. Keep the job in the Linux filesystem. Run one GPU job at a time. **UNVERIFIED** on the target host. The coordinator has performed a source review, with no smoke, rollout, benchmark rendering, encoding or probe fitting.
