@@ -1,0 +1,861 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a2524b-57c0-7042-a7ee-c718e02cbc6a
+--------
+user
+Follow docs/codex/BRIEF37.md exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+codex
+I’ll read `BRIEF37.md` and the repository instructions first, then verify the requested result.
+exec
+/usr/bin/zsh -lc "cat docs/codex/BRIEF37.md; git status --short --branch; rg --files --hidden -g AGENTS.md -g '"'!.git'"' -g '"'!node_modules'"'" in /home/paprika/jepresearch
+ exited 1 in 0ms:
+# BRIEF 37 (web + CPU only; no GPU; no git commits; write only under docs/codex/ ; do not download >2 GB; datasets under /tmp/jep-brief37)
+Goal: find an EXISTING public benchmark/dataset (not one we invent) for long-horizon consistency of action-conditioned latent (diffusion/JEPA) world models, usable on one RTX 3060 Ti 8 GB (~70 GB free disk on the PC) with: (a) exact simulator STATE labels (not just frames) or a way to regenerate them, (b) action conditioning, (c) horizons >=64 steps, (d) ideally built-in stochasticity or hidden parameters, (e) a competent public pretrained model or small enough to train.
+1. ACWM-Phys (arXiv 2605.08567; HF t1an/ACWM-Phys; GitHub xavihart/ACWM-Phys-dev): inspect via the HF API / repo listing WITHOUT bulk download: file structure, per-trajectory fields (are simulator states stored?), license, sizes, whether simulators/generation scripts are included, pretrained ACWM-DiT weights, per-task horizon. Read its Appendix A.2/A.3/A.4 for horizons and evaluation labels.
+2. Scout others with the same checklist (open each source; UNVERIFIED if not opened): MMBench2 (nicklashansen/mmbench2), WildWorld (2603.23497), WMBench, Memory Maze, Kubric/MOVi, LeRobot PushT variants, DMC/Dreamer datasets, The Well (PDE), any 2026 benchmark that scores long-horizon drift in latent WMs; also anything with released JEDI/DIAMOND/Dreamer4-style checkpoints.
+3. Write docs/codex/benchmarks37.md: a table (name, state labels?, stochastic?, horizon, size, license, checkpoints, fits 8 GB?, verdict) and a recommendation ranking with the cheapest first test for the top 2. Be adversarial: say why each could fail for our objective.
+## main...origin/main
+ M docs/codex/run37.log
+?? src/ram_labels.py
+
+web search: 
+web search: https://arxiv.org/html/2605.08567v1
+web search: 
+exec
+/usr/bin/zsh -lc 'for path in /home/AGENTS.md /home/paprika/AGENTS.md AGENTS.md docs/AGENTS.md docs/codex/AGENTS.md; do if test -f "$path"; then cat "$path"; fi; done' in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://huggingface.co/datasets/t1an/ACWM-Phys/tree/main
+ succeeded in 0ms:
+web search: WMBench world model benchmark github action horizon benchmark WMBench ...
+web search: DIAMOND Atari world model github Hugging Face checkpoints Atari ALE save state RAM JEDI JEPA action world model checkpoint ...
+web search: 
+web search: 
+web search: 
+web search: RL unplugged dm control github dataset physics state how to dm control replay TD-MPC2 datasets checkpoints ...
+web search: WMBench World Model Benchmark GitHub action WMBench 2026 ...
+web search: LeRobot PushT lerobot pusht Hugging Face episode state block pose gym pusht info ...
+web search: 
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,collections
+for typ, repo in [('datasets','t1an/ACWM-Phys'),('models','t1an/ACWM-Phys-checkpoints'),('datasets','nicklashansen/mmbench2'),('models','nicklashansen/mmbench2'),('models','eloialonso/diamond')]:
+ u=f'https://huggingface.co/api/{typ}/{repo}'
+ try:
+  with urllib.request.urlopen(u,timeout=10) as r: d=json.load(r)
+  print(repo,d.get('cardData'),d.get('usedStorage'),len(d.get('siblings',[])))
+  for s in d.get('siblings',[])[:12]: print(s)
+ except Exception as e: print(repo,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: GigaWorld-1 WMBench official horizon action GigaBrain ...
+web search: https://github.com/eloialonso/diamond
+web search: 
+ succeeded in 3655ms:
+t1an/ACWM-Phys {'license': 'cc-by-4.0', 'task_categories': ['text-to-video', 'robotics'], 'tags': ['world-model', 'physics-simulation', 'action-conditioned', 'video-prediction', 'robotics'], 'pretty_name': 'ACWM-Phys', 'size_categories': ['10K<n<100K']} 5184560960 28576
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00000.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00001.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00002.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00003.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00004.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00005.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00006.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00007.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00008.mp4'}
+{'rfilename': 'deformable/clothmove/ind_test/episode_00009.mp4'}
+t1an/ACWM-Phys-checkpoints {'license': 'cc-by-4.0', 'tags': ['world-model', 'video-generation', 'robotics', 'diffusion', 'flow-matching']} 82467248627 11
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'VideoDiT_S_clothmove_240x240_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_pour_water_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_cube_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_rope_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_push_sand_240x400/latest.pt'}
+{'rfilename': 'VideoDiT_S_reacher_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_robot_arm_240x240/latest.pt'}
+{'rfilename': 'VideoDiT_S_stack_cube_240x240/latest.pt'}
+{'rfilename': 'Wan2.1_VAE.pth'}
+nicklashansen/mmbench2 {'license': 'cc-by-4.0', 'task_categories': ['reinforcement-learning', 'robotics'], 'tags': ['world-models', 'continuous-control', 'video-prediction', 'robotics', 'dreamer'], 'pretty_name': 'MMBench2', 'size_categories': ['10K<n<100K'], 'viewer': False} 113843638697 7658
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-0.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-1.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-2.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-3.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-4.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-5.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-6.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-0.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-1.png'}
+{'rfilename': 'active_curiosity_u_r_norm/cup-catch-var1-2.png'}
+nicklashansen/mmbench2 None 4274495466 8
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'base/dynamics.pt'}
+{'rfilename': 'base/tokenizer.pt'}
+{'rfilename': 'combined/dynamics.pt'}
+{'rfilename': 'combined/tokenizer.pt'}
+{'rfilename': 'uu_star/dynamics.pt'}
+{'rfilename': 'uu_star/tokenizer.pt'}
+eloialonso/diamond {'tags': ['diffusion', 'world-models'], 'pipeline_tag': 'reinforcement-learning'} 2943246166 68
+{'rfilename': '.gitattributes'}
+{'rfilename': 'README.md'}
+{'rfilename': 'atari_100k/config/agent/default.yaml'}
+{'rfilename': 'atari_100k/config/env/atari.yaml'}
+{'rfilename': 'atari_100k/models/Alien.pt'}
+{'rfilename': 'atari_100k/models/Amidar.pt'}
+{'rfilename': 'atari_100k/models/Assault.pt'}
+{'rfilename': 'atari_100k/models/Asterix.pt'}
+{'rfilename': 'atari_100k/models/BankHeist.pt'}
+{'rfilename': 'atari_100k/models/BattleZone.pt'}
+{'rfilename': 'atari_100k/models/Boxing.pt'}
+{'rfilename': 'atari_100k/models/Breakout.pt'}
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,collections
+def get(u):
+ with urllib.request.urlopen(u,timeout=15) as r: return json.load(r)
+for typ,repo in [('datasets','t1an/ACWM-Phys'),('models','t1an/ACWM-Phys-checkpoints'),('models','nicklashansen/mmbench2'),('models','eloialonso/diamond'),('datasets','lerobot/pusht'),('datasets','lerobot/pusht_keypoints'),('models','quentinll/lewm-pusht'),('datasets','nicklashansen/dreamer4')]:
+ try:
+  d=get(f'https://huggingface.co/api/{typ}/{repo}?blobs=true')
+  files=d.get('siblings',[])
+  print(repo, d.get('sha'), (d.get('cardData') or {}).get('license'), 'listed bytes',sum(s.get('size',0) for s in files))
+  if repo=='t1an/ACWM-Phys':
+   c=collections.defaultdict(lambda:[0,0,0])
+   for s in files:
+    p=s['rfilename']; parent=p.rsplit('/',1)[0]
+    if '/' not in p: continue
+    x=c[parent]; x[0]+=p.endswith('.mp4'); x[1]+=p.endswith('metadata.pt'); x[2]+=s.get('size',0)
+   for k,v in sorted(c.items()): print(k,*v)
+   print('other files:',[s['rfilename'] for s in files if not s['rfilename'].endswith(('.mp4','/metadata.pt'))][:100])
+  else:
+   for s in files:
+    if (repo=='eloialonso/diamond' and ('Breakout.pt' not in s['rfilename'] and 'Pong.pt' not in s['rfilename'])) or typ=='datasets': continue
+    print(s['rfilename'],s.get('size'))
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://github.com/Mengarr/lewm
+web search: GigaWorld-1 WMBench official GigaBrain benchmark real robot github huggingface ...
+ succeeded in 4685ms:
+t1an/ACWM-Phys 4017e5f5900a7a8590d4e944b6a84f55df75a0c1 cc-by-4.0 listed bytes 5177694502
+deformable 0 0 2874
+deformable/clothmove/ind_test 100 1 9103687
+deformable/clothmove/ind_train 2000 1 181032272
+deformable/clothmove/ood_test 100 1 9458360
+deformable/clothmove_lessaction/ind_test 100 1 9408139
+deformable/clothmove_lessaction/ind_train 2000 1 182576710
+deformable/clothmove_lessaction/ood_test_larger 50 1 6999342
+deformable/clothmove_lessaction/ood_test_smaller 50 1 2542061
+deformable/push_rope/ind_test 50 1 4966402
+deformable/push_rope/ind_train 1500 1 149389645
+deformable/push_rope/ood_test 50 1 5449460
+kinematics/reacher/ind_test 100 1 1564332
+kinematics/reacher/ind_train 9993 1 193288702
+kinematics/reacher/ood_test 100 1 1731828
+kinematics/robot_arm/ind_test 105 1 41152425
+kinematics/robot_arm/ind_train 2002 1 784593621
+kinematics/robot_arm/ood_test 105 1 43732038
+kinematics/robot_arm_64/ind_test 105 1 20564145
+kinematics/robot_arm_64/ind_train 2002 1 392449816
+kinematics/robot_arm_64/ood_test 105 1 22086678
+particle/pour_water/ind_test 50 1 39066341
+particle/pour_water/ind_train 1000 1 813198453
+particle/pour_water/ood_test 50 1 46256861
+particle/push_sand/ind_test 100 1 25827041
+particle/push_sand/ind_train 1784 1 471694949
+particle/push_sand/ood_test 100 1 51161436
+rigid_dynamics/push_block/ind_test 50 1 3676198
+rigid_dynamics/push_block/ind_train 1500 1 110557335
+rigid_dynamics/push_block/ood_test 50 1 4114864
+rigid_dynamics/pushcube_2 0 0 807
+rigid_dynamics/pushcube_2/ind_test 50 1 15510116
+rigid_dynamics/pushcube_2/ind_train 1410 1 441434137
+rigid_dynamics/pushcube_2/ood_test 50 1 21402376
+rigid_dynamics/stack_cube/ind_test 67 1 41837806
+rigid_dynamics/stack_cube/ind_train 1373 1 860292500
+rigid_dynamics/stack_cube/ood_test 271 1 169027905
+other files: ['.gitattributes', 'README.md', 'deformable/transform_cloth_lessaction.py', 'hf_upload.log', 'kinematics/reacher/ind_train/metadata_part_0.pt', 'kinematics/reacher/ind_train/metadata_part_1.pt', 'kinematics/reacher/ind_train/metadata_part_2.pt', 'kinematics/reacher/ind_train/metadata_part_3.pt', 'kinematics/reacher/ind_train/metadata_part_4.pt', 'particle/push_sand/ind_train/metadata_part_0.pt.pt', 'particle/push_sand/ind_train/metadata_part_1000.pt.pt', 'particle/push_sand/ind_train/metadata_part_1200.pt.pt', 'particle/push_sand/ind_train/metadata_part_1400.pt.pt', 'particle/push_sand/ind_train/metadata_part_1800.pt.pt', 'particle/push_sand/ind_train/metadata_part_200.pt.pt', 'particle/push_sand/ind_train/metadata_part_400.pt.pt', 'particle/push_sand/ind_train/metadata_part_600.pt.pt', 'particle/push_sand/ind_train/metadata_part_800.pt.pt', 'rigid_dynamics/pushcube_2/merge_4618699.log', 'upload_to_hf.py']
+t1an/ACWM-Phys-checkpoints f24a2a2af19b915ba69c5aa309146d35be4080f4 cc-by-4.0 listed bytes 25625135494
+.gitattributes 1519
+README.md 2569
+VideoDiT_S_clothmove_240x240_240x240/latest.pt 3139716813
+VideoDiT_S_pour_water_240x240/latest.pt 3139697371
+VideoDiT_S_push_cube_240x240/latest.pt 3139661517
+VideoDiT_S_push_rope_240x240/latest.pt 3139661517
+VideoDiT_S_push_sand_240x400/latest.pt 3139707597
+VideoDiT_S_reacher_240x240/latest.pt 3139661517
+VideoDiT_S_robot_arm_240x240/latest.pt 3139707597
+VideoDiT_S_stack_cube_240x240/latest.pt 3139707597
+Wan2.1_VAE.pth 507609880
+nicklashansen/mmbench2 00417326f41b364ec49c623e0adc2c6933187821 None listed bytes 4274497084
+.gitattributes 1519
+README.md 99
+base/dynamics.pt 1017873219
+base/tokenizer.pt 406958219
+combined/dynamics.pt 1017873795
+combined/tokenizer.pt 406958667
+uu_star/dynamics.pt 1017873219
+uu_star/tokenizer.pt 406958347
+eloialonso/diamond 5d4abca9af6ab1b3ab1c6fc228cacb7281130f7f None listed bytes 2943250841
+atari_100k/models/Breakout.pt 54309405
+atari_100k/models/Pong.pt 54315037
+lerobot/pusht 7628202a2180972f291ba1bc6723834921e72c19 mit listed bytes 7686801
+lerobot/pusht_keypoints ace8c161a68bc025c21a5f29f85b86a9a2c5e64b apache-2.0 listed bytes 2253085
+quentinll/lewm-pusht 22b330c28c27ead4bfd1888615af1340e3fe9052 mit listed bytes 72293731
+.gitattributes 1519
+README.md 178
+config.json 1313
+weights.pt 72290721
+nicklashansen/dreamer4 7dceb0507e7a828029617a6e707a4f81ffcbf96c mit listed bytes 30909503452
+
+codex
+The ACWM-Phys release has eight task checkpoints, but each checkpoint file exceeds the brief’s 2 GB download cap. I’ll check the trajectory metadata and simulator code to see which tasks can supply exact state labels.
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json,io,pickletools,zipfile,concurrent.futures
+base='https://huggingface.co/datasets/t1an/ACWM-Phys/resolve/4017e5f5900a7a8590d4e944b6a84f55df75a0c1/'
+paths=['deformable/clothmove','deformable/clothmove_lessaction','deformable/push_rope','kinematics/reacher','kinematics/robot_arm','kinematics/robot_arm_64','particle/pour_water','particle/push_sand','rigid_dynamics/push_block','rigid_dynamics/pushcube_2','rigid_dynamics/stack_cube']
+def read(path):
+ with urllib.request.urlopen(base+path+'/ind_test/metadata.pt',timeout=20) as r: raw=r.read(8_000_001)
+ if len(raw)>8_000_000: return path,'over limit'
+ with zipfile.ZipFile(io.BytesIO(raw)) as z: payload=z.read(next(x for x in z.namelist() if x.endswith('/data.pkl')))
+ ops=list(pickletools.genops(payload)); cut=next((i for i,(op,val,_) in enumerate(ops) if op.name=='SETITEMS'),len(ops))
+ opvals=[(op.name,val) for op,val,_ in ops[:cut+1] if not op.name.startswith(('BINPUT','LONG_BINPUT','BINGET','LONG_BINGET'))]
+ return path,len(raw),opvals[:110]
+with concurrent.futures.ThreadPoolExecutor(max_workers=5) as p:
+ for row in p.map(read,paths): print(row)
+tree='https://api.github.com/repos/xavihart/ACWM-Phys-dev/git/trees/main?recursive=1'
+with urllib.request.urlopen(tree,timeout=10) as r:
+ for x in json.load(r)['tree']:
+  p=x['path']
+  if p.startswith(('src','scripts')) or 'licen' in p.lower(): print(p)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 
+web search: https://arxiv.org/html/2605.13013v1
+web search: https://huggingface.co/nicklashansen/mmbench2
+ succeeded in 5971ms:
+('deformable/clothmove', 237153, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_00000.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 512), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 8), ('TUPLE2', None), ('BININT1', 8), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 65), ('BINUNICODE', 'cloth_dimx'), ('BININT1', 124), ('BINUNICODE', 'cloth_dimy'), ('BININT1', 132), ('SETITEMS', None)])
+('deformable/clothmove_lessaction', 230753, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_00000.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 507), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 3), ('TUPLE2', None), ('BININT1', 8), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'cloth_dimx'), ('BININT1', 16), ('BINUNICODE', 'cloth_dimy'), ('BININT1', 16), ('SETITEMS', None)])
+('deformable/push_rope', 65042, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 128), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'seed'), ('BININT2', 20000), ('BINUNICODE', 'rope_length'), ('BINFLOAT', 2.4214315415846963), ('BINUNICODE', 'episode_seconds'), ('BINFLOAT', 13.570906476990785), ('BINUNICODE', 'macro_actions'), ('MARK', None), ('MARK', None), ('BINUNICODE', '1'), ('BININT1', 16), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 4), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('SETITEMS', None)])
+('kinematics/reacher', 57249, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 74), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 37), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 37), ('BINUNICODE', 'seed'), ('BININT2', 1000), ('SETITEMS', None)])
+('kinematics/robot_arm', 413581, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 896), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 128), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 128), ('SETITEMS', None)])
+('kinematics/robot_arm_64', 225820, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 448), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('SETITEMS', None)])
+('particle/pour_water', 256261, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 1200), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT2', 300), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT2', 300), ('BINUNICODE', 'episode_idx'), ('BININT1', 0), ('SETITEMS', None)])
+('particle/push_sand', 250990, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'episode_idx'), ('BININT1', 0), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 448), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 64), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 64), ('BINUNICODE', 'seed'), ('BININT1', 0), ('BINUNICODE', 'episode_seconds'), ('BINFLOAT', 6.953446814091876), ('BINUNICODE', 'macro_actions'), ('MARK', None), ('MARK', None), ('BINUNICODE', '1'), ('BININT1', 6), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 3), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('SETITEMS', None)])
+('rigid_dynamics/push_block', 43781, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT1', 132), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 66), ('BININT1', 2), ('TUPLE2', None), ('BININT1', 2), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 66), ('SETITEMS', None)])
+('rigid_dynamics/pushcube_2', 67397, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch FloatStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 264), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 66), ('BININT1', 4), ('TUPLE2', None), ('BININT1', 4), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 66), ('BINUNICODE', 'seed'), ('BININT2', 1000), ('SETITEMS', None)])
+('rigid_dynamics/stack_cube', 1861737, [('PROTO', 2), ('EMPTY_LIST', None), ('MARK', None), ('EMPTY_DICT', None), ('MARK', None), ('BINUNICODE', 'video_path'), ('BINUNICODE', 'episode_0.mp4'), ('BINUNICODE', 'actions'), ('GLOBAL', 'torch._utils _rebuild_tensor_v2'), ('MARK', None), ('MARK', None), ('BINUNICODE', 'storage'), ('GLOBAL', 'torch DoubleStorage'), ('BINUNICODE', '0'), ('BINUNICODE', 'cpu'), ('BININT2', 406), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('GLOBAL', 'collections OrderedDict'), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'length'), ('BININT1', 58), ('BINUNICODE', 'success'), ('NEWTRUE', None), ('BINUNICODE', 'ood_label'), ('NONE', None), ('BINUNICODE', 'demo_key'), ('BINUNICODE', 'demo_0'), ('BINUNICODE', 'original_h5'), ('BINUNICODE', '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_ID_test/stack_cube_ID_test.hdf5'), ('BINUNICODE', 'split'), ('BINUNICODE', 'ind_test'), ('BINUNICODE', 'src_demo_labels'), ('MARK', None), ('MARK', None), ('GLOBAL', 'torch LongStorage'), ('BINUNICODE', '1'), ('BININT1', 58), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 1), ('TUPLE2', None), ('BININT1', 1), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'actions_abs'), ('MARK', None), ('MARK', None), ('BINUNICODE', '2'), ('BININT2', 406), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 7), ('TUPLE2', None), ('BININT1', 7), ('BININT1', 1), ('TUPLE2', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'src_demo_inds'), ('MARK', None), ('MARK', None), ('BINUNICODE', '3'), ('BININT1', 2), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 2), ('TUPLE1', None), ('BININT1', 1), ('TUPLE1', None), ('NEWFALSE', None), ('EMPTY_TUPLE', None), ('REDUCE', None), ('TUPLE', None), ('REDUCE', None), ('BINUNICODE', 'states'), ('MARK', None), ('MARK', None), ('BINUNICODE', '4'), ('BININT2', 2610), ('TUPLE', None), ('BINPERSID', None), ('BININT1', 0), ('BININT1', 58), ('BININT1', 45), ('TUPLE2', None)])
+scripts
+scripts/eval_all.sh
+scripts/train_slurm.sh
+src
+src/simulations
+src/simulations/franka-reach-datagen
+src/simulations/franka-reach-datagen/.gitignore
+src/simulations/franka-reach-datagen/LICENSE
+src/simulations/franka-reach-datagen/README.md
+src/simulations/franka-reach-datagen/franka_reach_datagen
+src/simulations/franka-reach-datagen/franka_reach_datagen/__init__.py
+src/simulations/franka-reach-datagen/franka_reach_datagen/async_hdf5.py
+src/simulations/franka-reach-datagen/franka_reach_datagen/tasks.py
+src/simulations/franka-reach-datagen/patches
+src/simulations/franka-reach-datagen/patches/curobo_fixes.patch
+src/simulations/franka-reach-datagen/pyproject.toml
+src/simulations/franka-reach-datagen/scripts
+src/simulations/franka-reach-datagen/scripts/convert_to_mp4.py
+src/simulations/franka-reach-datagen/scripts/downsample.py
+src/simulations/franka-reach-datagen/scripts/generate_dataset.sh
+src/simulations/franka-reach-datagen/scripts/install_curobo.sh
+src/simulations/franka-reach-datagen/scripts/record.py
+src/simulations/franka-reach-datagen/scripts/smoke_test_env.py
+src/simulations/franka-reach-datagen/scripts/validate_dataset.py
+src/simulations/franka-reach-datagen/tests
+src/simulations/franka-reach-datagen/tests/test_pipeline.py
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request
+urls={
+'lewm_eval':'https://raw.githubusercontent.com/Mengarr/lewm/main/config/eval/pusht.yaml',
+'lewm_data':'https://raw.githubusercontent.com/Mengarr/lewm/main/config/train/data/pusht.yaml',
+'diamond':'https://raw.githubusercontent.com/eloialonso/diamond/main/config/env/atari.yaml',
+'franka':'https://raw.githubusercontent.com/xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/README.md',
+'rlu':'https://raw.githubusercontent.com/google-deepmind/deepmind-research/master/rl_unplugged/dm_control_suite.py',
+'memory':'https://raw.githubusercontent.com/jurgisp/memory-maze/main/README.md',
+'oc':'https://huggingface.co/api/datasets?search=wildworld',
+}
+for name,url in urls.items():
+ print('\\n',name)
+ try:
+  with urllib.request.urlopen(url,timeout=8) as r: lines=r.read(350_000).decode().splitlines()
+  for l in lines:
+   if name in {'lewm_eval','lewm_data','diamond','oc'} or any(k in l.lower() for k in ['physics','license','gb','tb','hdf5','state','cuda','mujoco','genesis','maze_layout','npz','frames']): print(l[:250])
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,io,pickle,zipfile,collections
+class Inspect(pickle.Unpickler):
+ def persistent_load(self, pid): return ('storage metadata',pid)
+ def find_class(self,module,name):
+  if module=='torch' and name.endswith('Storage'): return name
+  if module=='torch._utils' and name=='_rebuild_tensor_v2': return lambda storage,offset,shape,stride,*rest: ('tensor',shape)
+  if module=='collections' and name=='OrderedDict': return collections.OrderedDict
+  raise pickle.UnpicklingError(f'unsupported {module}.{name}')
+root='https://huggingface.co/datasets/t1an/ACWM-Phys/resolve/4017e5f5900a7a8590d4e944b6a84f55df75a0c1/'
+for path in ['rigid_dynamics/stack_cube/ind_test','rigid_dynamics/stack_cube/ood_test','rigid_dynamics/stack_cube/ind_train','rigid_dynamics/push_block/ood_test','kinematics/robot_arm_64/ood_test','kinematics/reacher/ood_test']:
+ try:
+  with urllib.request.urlopen(root+path+'/metadata.pt',timeout=15) as r:
+   n=int(r.headers.get('Content-Length',0))
+   if n>19_000_000:
+    print(path,n,'skipped');continue
+   raw=r.read(19_000_001)
+  if len(raw)>19_000_000: continue
+  with zipfile.ZipFile(io.BytesIO(raw)) as z: rows=Inspect(io.BytesIO(z.read(next(x for x in z.namelist() if x.endswith('/data.pkl'))))).load()
+  d=collections.Counter(tuple(sorted(row)) for row in rows)
+  print(path,len(raw),len(rows),d, 'length range', min(row['length'] for row in rows),max(row['length'] for row in rows),'65+',sum(row['length']>=65 for row in rows),'fields sample', {k:v for k,v in rows[0].items() if k"'!='"'model_file'})
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 'Code Availability'
+ succeeded in 2802ms:
+
+ lewm_eval
+defaults:
+  - launcher: local
+  - solver: cem
+  - _self_
+
+world:
+  env_name: swm/PushT-v1
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # make sure it's >= eval_budget
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    - action
+    - proprio
+    - state
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5 # frameskip
+
+# evaluation from dataset (replay expert trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 224
+  dataset_name: pusht_expert_train
+  callables:
+    # -- set state
+    - method: _set_state
+      args:
+        state:
+          value: state
+    # -- set goal state
+    - method: _set_goal_state
+      args:
+        goal_state:
+          value: goal_state
+          
+output:
+  filename: pusht_results.txt
+
+ lewm_data
+dataset:
+  num_steps: ${eval:'${num_preds} + ${history_size}'}
+  frameskip: 5
+  name: pusht_expert_train.h5
+  keys_to_load:
+    - pixels
+    - action
+    - proprio
+    - state
+  keys_to_cache:
+    - action
+    - proprio
+    - state
+
+ diamond
+train:
+  id: BreakoutNoFrameskip-v4
+  done_on_life_loss: True
+  size: 64
+  max_episode_steps: null
+  
+test:
+  id: ${..train.id}
+  done_on_life_loss: False
+  size: ${..train.size}
+  max_episode_steps: null
+
+keymap: atari/${.train.id}
+
+ franka
+   This needs CUDA toolkit 12.8 (`nvcc`). The script pins cuRobo to the commit Isaac Lab tests
+     --device cuda:0 --dataset_file data/smoke/2_curobo.hdf5
+   python scripts/validate_dataset.py data/smoke/2_curobo.hdf5
+Use `--device cuda:0`. On other GPUs, Isaac Sim logged an unsupported-GPU error and the run hung.
+# Raw HDF5: train (seed 42), test (seed 43), OOD test (seed 44)
+python scripts/validate_dataset.py data/raw/indist_train/2000_curobo.hdf5
+python scripts/validate_dataset.py data/raw/indist_test/100_curobo.hdf5
+python scripts/validate_dataset.py data/raw/ood_test/100_curobo.hdf5 --ood
+# Half the frames, like kinematics/robot_arm_64
+Raw HDF5, one file per split:
+    obs/side_rgb      (128, 480, 640, 3)  uint8
+| Dataset | Frames | Video | Actions |
+The full run took about 48 minutes on one RTX 5090 and wrote 50 GB of raw HDF5.
+- **File closing:** `record.py` closes the HDF5 file explicitly before exit, because the last
+## License
+[its own license](https://github.com/NVlabs/curobo/blob/main/LICENSE), and the patch in `patches/`
+
+ rlu
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# https://www.apache.org/licenses/LICENSE-2.0
+# distributed under the License is distributed on an "AS IS" BASIS,
+# See the License for the specific language governing permissions and
+# limitations under the License.
+      physics_timestep=0.001,
+          rgb1=(0, 0, 0.4),
+          rgb2=(0, 0, 0.7)),
+      physics_timestep=0.001)
+      physics_timestep=0.001,
+      physics_timestep=0.001,
+  wall_rgba = colors.RgbVariation(r=wall_r, g=wall_g, b=0, alpha=1)
+      wall_rgba=wall_rgba,
+      physics_timestep=0.005,
+      physics_timestep=0.005,
+      physics_timestep=0.005,
+class MujocoActionNormalizer(wrappers.EnvironmentWrapper):
+  """Rescale actions to [-1, 1] range for mujoco physics engine.
+    self._environment = MujocoActionNormalizer(
+    self._environment = MujocoActionNormalizer(
+
+ memory
+- Hidden state information for probe evaluation
+Memory Maze builds on the [`dm_control`](https://github.com/deepmind/dm_control) and [`mujoco`](https://github.com/deepmind/mujoco) packages, which are automatically installed as dependencies:
+There are 4 size variations of the maze. The largest maze 15x15 is designed to be challenging but solvable for humans (see benchmark results below), but out of reach for the state-of-the-art RL methods. The smaller sizes are provided as stepping ston
+#  os.environ['MUJOCO_GL'] = 'glfw'  
+**Troubleshooting:** if you are getting "Unable to load EGL library error", that is because we enable MuJoCo headless GPU rendering (`MUJOCO_GL=egl`) by default. If you are testing locally on your machine, you can enable windowed rendering instead (`
+    maze_layout: Box(0, 1, (9, 9), uint8),
+[**Dataset download here** (~100GB per dataset)](https://drive.google.com/drive/folders/1RcnkTZVwEHnAQeEuw7X8Y1RPSmrFLDFB)
+Each trajectory is saved as an NPZ file with the following entries available:
+| `maze_layout`  | (9, 9) or (15, 15) | binary | Maze layout (wall / no wall)                  |
+| `target_color` | (3)                | float  | Current target object color RGB               |
+episode = np.load('trajectory.npz')
+**Memory 9x9 - Dreamer (TBTT)**
+**Memory 15x15 - Dreamer (TBTT)**
+**Memory 9x9 Walls Objects - RSSM (TBTT)**
+**Memory 15x15 Walls Objects - RSSM (TBTT)**
+
+ oc
+[{"_id":"67e58b103f7d5c756942ca33","id":"Jashinz/WildWorld","author":"Jashinz","disabled":false,"gated":false,"lastModified":"2025-03-27T17:29:52.000Z","likes":0,"trendingScore":0,"private":false,"sha":"aa98588bc8cb282805d91a156edde0e90114af61","down
+
+ succeeded in 10348ms:
+rigid_dynamics/stack_cube/ind_test 1861737 67 Counter({('actions', 'actions_abs', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'src_demo_inds', 'src_demo_labels', 'states', 'success', 'video_path'): 50, ('actions', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'states', 'success', 'video_path'): 17}) length range 55 58 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (58, 7)), 'length': 58, 'success': True, 'ood_label': None, 'demo_key': 'demo_0', 'original_h5': '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_ID_test/stack_cube_ID_test.hdf5', 'split': 'ind_test', 'src_demo_labels': ('tensor', (58, 1)), 'actions_abs': ('tensor', (58, 7)), 'src_demo_inds': ('tensor', (2,)), 'states': ('tensor', (58, 45))}
+rigid_dynamics/stack_cube/ood_test 7468893 271 Counter({('actions', 'actions_abs', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'src_demo_inds', 'src_demo_labels', 'states', 'success', 'video_path'): 200, ('actions', 'demo_key', 'length', 'ood_label', 'original_h5', 'split', 'states', 'success', 'video_path'): 71}) length range 53 58 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (58, 7)), 'length': 58, 'success': True, 'ood_label': 'down', 'demo_key': 'demo_0', 'original_h5': '/storage/ice-shared/ae8803che/lma326/wm_data/stack_cube_OOD_down/stack_cube_OOD_down.hdf5', 'split': 'ood_test', 'src_demo_labels': ('tensor', (58, 1)), 'actions_abs': ('tensor', (58, 7)), 'src_demo_inds': ('tensor', (2,)), 'states': ('tensor', (58, 45))}
+rigid_dynamics/stack_cube/ind_train 38047453 skipped
+rigid_dynamics/push_block/ood_test 43781 50 Counter({('actions', 'length', 'video_path'): 50}) length range 66 66 65+ 50 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (66, 2)), 'length': 66}
+kinematics/robot_arm_64/ood_test 225820 105 Counter({('actions', 'length', 'video_path'): 105}) length range 64 64 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (64, 7)), 'length': 64}
+kinematics/reacher/ood_test 57249 100 Counter({('actions', 'length', 'seed', 'video_path'): 100}) length range 37 37 65+ 0 fields sample {'video_path': 'episode_0.mp4', 'actions': ('tensor', (37, 2)), 'length': 37, 'seed': 1000}
+
+web search: 
+web search: 
+web search: 
+web search: https://www.nicklashansen.com/mmbench2/
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+for u in [
+'https://huggingface.co/api/datasets/quentinll/lewm-pusht?blobs=true',
+'https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1',
+'https://api.github.com/repos/jurgisp/memory-maze/license',
+'https://api.github.com/repos/open-gigaai/giga-world-1/license',
+'https://api.github.com/repos/eloialonso/diamond/license',
+'https://huggingface.co/api/models/nicklashansen/dreamer4?blobs=true',
+'https://huggingface.co/api/models/open-gigaai/Giga-World-1?blobs=true']:
+ try:
+  with urllib.request.urlopen(u,timeout=6) as r: d=json.load(r)
+  print(u, d.get('license'),(d.get('cardData') or {}).get('license'),len(d.get('tree',[])))
+  for x in d.get('tree',[]):
+   if any(k in x['path'] for k in ['env','rollout','eval']): print(x['path'])
+  for x in d.get('siblings',[])[:20]: print(x['rfilename'],x.get('size'))
+ except Exception as e: print(u,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 'checkpoint'
+ succeeded in 3426ms:
+https://huggingface.co/api/datasets/quentinll/lewm-pusht?blobs=true None mit 0
+.gitattributes 2504
+README.md 136
+pusht_expert_train.h5.zst 13136247974
+https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1 None None 113
+environment.yaml
+src/env_wrapper.py
+src/envs
+src/envs/__init__.py
+src/envs/atari.py
+src/envs/box2d.py
+src/envs/dmcontrol.py
+src/envs/maniskill.py
+src/envs/metaworld.py
+src/envs/mujoco.py
+src/envs/ogbench.py
+src/envs/pygame.py
+src/envs/robodesk.py
+src/envs/tasks
+src/envs/tasks/bipedal_walker.py
+src/envs/tasks/dmcontrol
+src/envs/tasks/dmcontrol/ball_in_cup.py
+src/envs/tasks/dmcontrol/ball_in_cup.xml
+src/envs/tasks/dmcontrol/cartpole.py
+src/envs/tasks/dmcontrol/cartpole.xml
+src/envs/tasks/dmcontrol/cheetah.py
+src/envs/tasks/dmcontrol/cheetah.xml
+src/envs/tasks/dmcontrol/finger.py
+src/envs/tasks/dmcontrol/fish.py
+src/envs/tasks/dmcontrol/fish.xml
+src/envs/tasks/dmcontrol/giraffe.py
+src/envs/tasks/dmcontrol/giraffe.xml
+src/envs/tasks/dmcontrol/hopper.py
+src/envs/tasks/dmcontrol/hopper.xml
+src/envs/tasks/dmcontrol/jumper.py
+src/envs/tasks/dmcontrol/jumper.xml
+src/envs/tasks/dmcontrol/pendulum.py
+src/envs/tasks/dmcontrol/pendulum.xml
+src/envs/tasks/dmcontrol/reacher.py
+src/envs/tasks/dmcontrol/reacher_four_links.xml
+src/envs/tasks/dmcontrol/reacher_three_links.xml
+src/envs/tasks/dmcontrol/spinner.py
+src/envs/tasks/dmcontrol/spinner.xml
+src/envs/tasks/dmcontrol/spinner_four_arms.xml
+src/envs/tasks/dmcontrol/walker.py
+src/envs/tasks/dmcontrol/walker.xml
+src/envs/tasks/dmcontrol/walker_incline.xml
+src/envs/tasks/lunarlander.py
+src/envs/tasks/maniskill.py
+src/envs/tasks/ogbench_maze.py
+src/envs/tasks/pygame
+src/envs/tasks/pygame/__init__.py
+src/envs/tasks/pygame/air_hockey.py
+src/envs/tasks/pygame/bird_attack.py
+src/envs/tasks/pygame/cartpole.py
+src/envs/tasks/pygame/chase_evade.py
+src/envs/tasks/pygame/coconut_dodge.py
+src/envs/tasks/pygame/coinrun.py
+src/envs/tasks/pygame/cowboy.py
+src/envs/tasks/pygame/dungeon.py
+src/envs/tasks/pygame/firefly.py
+src/envs/tasks/pygame/foraging.py
+src/envs/tasks/pygame/frozen_lake.py
+src/envs/tasks/pygame/highway.py
+src/envs/tasks/pygame/landing.py
+src/envs/tasks/pygame/orchard_gardener.py
+src/envs/tasks/pygame/plankton.py
+src/envs/tasks/pygame/point_maze.py
+src/envs/tasks/pygame/pong.py
+src/envs/tasks/pygame/potion.py
+src/envs/tasks/pygame/reacher.py
+src/envs/tasks/pygame/rocket_collect.py
+src/envs/tasks/pygame/spaceship.py
+src/envs/tasks/pygame/whirlpool.py
+src/envs/wrappers
+src/envs/wrappers/__init__.py
+src/envs/wrappers/pixels.py
+src/envs/wrappers/render.py
+src/envs/wrappers/timeout.py
+src/envs/wrappers/vectorized_multitask.py
+https://api.github.com/repos/jurgisp/memory-maze/license {'key': 'mit', 'name': 'MIT License', 'spdx_id': 'MIT', 'url': 'https://api.github.com/licenses/mit', 'node_id': 'MDc6TGljZW5zZTEz'} None 0
+https://api.github.com/repos/open-gigaai/giga-world-1/license {'key': 'apache-2.0', 'name': 'Apache License 2.0', 'spdx_id': 'Apache-2.0', 'url': 'https://api.github.com/licenses/apache-2.0', 'node_id': 'MDc6TGljZW5zZTI='} None 0
+https://api.github.com/repos/eloialonso/diamond/license {'key': 'mit', 'name': 'MIT License', 'spdx_id': 'MIT', 'url': 'https://api.github.com/licenses/mit', 'node_id': 'MDc6TGljZW5zZTEz'} None 0
+https://huggingface.co/api/models/nicklashansen/dreamer4?blobs=true None mit 0
+.gitattributes 1519
+README.md 1178
+config.json 191
+dynamics.pt 511868041
+tokenizer.pt 256658341
+https://huggingface.co/api/models/open-gigaai/Giga-World-1?blobs=true None apache-2.0 0
+.gitattributes 2425
+README.md 7713
+assets/main_page.png 1546409
+assets/training_pipeline.svg 3899
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_encoder/config.json 479
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_encoder/model.safetensors 1261589472
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_processor/preprocessor_config.json 466
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/model_index.json 552
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/scheduler/scheduler_config.json 883
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/config.json 854
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00001-of-00005.safetensors 4972389712
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00002-of-00005.safetensors 4899225672
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00003-of-00005.safetensors 4966309504
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00004-of-00005.safetensors 4999880704
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00005-of-00005.safetensors 2885866152
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model.safetensors.index.json 22476
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/special_tokens_map.json 7079
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/spiece.model 4548313
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/tokenizer.json 16837459
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/tokenizer_config.json 61758
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+u='https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1'
+with urllib.request.urlopen(u,timeout=8) as r: files=[x['path'] for x in json.load(r)['tree']]
+print([p for p in files if p.count('/')<2 and p.endswith('.py')])
+for path in ('src/envs/dmcontrol.py','src/env_wrapper.py','src/download_checkpoints.py','src/model.py','src/envs/tasks/dmcontrol/ball_in_cup.py'):
+ try:
+  with urllib.request.urlopen('https://raw.githubusercontent.com/nicklashansen/mmbench2/main/'+path,timeout=8) as r: lines=r.read().decode().splitlines()
+  print(path)
+  for i,l in enumerate(lines,1):
+   if any(k in l for k in ['cup','1000','render','context','cuda','coverage','action_repeat','npz','action_dim','get_state','frame_skip']): print(i,l)
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: Dreamer 4 official danijar dreamer4 minecraft checkpoint released official code danijar.com ...
+ succeeded in 2434ms:
+['create_task_embeddings.py', 'src/__init__.py', 'src/collect_data.py', 'src/curiosity.py', 'src/download_checkpoints.py', 'src/download_dataset.py', 'src/env_wrapper.py', 'src/interactive.py', 'src/model.py', 'src/plan_cem.py', 'src/preprocess_dataset.py', 'src/sharded_frame_dataset.py', 'src/task_set.py', 'src/train_dynamics.py', 'src/train_tokenizer.py', 'src/uncertainty.py', 'src/wm_dataset.py']
+src/envs/dmcontrol.py
+4 from envs.tasks.dmcontrol import cartpole, cheetah, walker, hopper, reacher, ball_in_cup, pendulum, fish, giraffe, spinner, jumper, finger
+59 			'score': self._cumulative_reward/1000,
+78 	def render(self, width=224, height=224, camera_id=None):
+79 		return self.env.physics.render(height, width, camera_id or self.camera_id)
+91 	domain = dict(cup='ball_in_cup', pointmass='point_mass').get(domain, domain)
+src/env_wrapper.py
+12   - env.action_space.shape -> (action_dim,)
+39         self.render_size = img_size
+42         self.action_dim = None
+58     def __init__(self, task: str, img_size: int = 224, action_dim: int = 16, seed: int = 0,
+59                  render_size: int = 224):
+62         self.action_dim = action_dim
+64         # Render at render_size then downsample to img_size with bilinear if they differ,
+66         cfg = _EnvCfg(task, img_size=render_size, seed=seed)
+68         self._real_action_dim = cfg.action_dim
+92         # Resize to img_size using bilinear if the rendered frame doesn't already match,
+94         # configured render size, which can diverge from what the env actually returns.
+110         """Zero-pad action to universal action_dim."""
+111         if action.shape[0] == self.action_dim:
+113         padded = np.zeros(self.action_dim, dtype=np.float32)
+src/download_checkpoints.py
+9     coverage_aware  coverage-aware finetuned world model
+14     python download_checkpoints.py --variant coverage_aware
+24 VARIANTS = ["base", "coverage_aware", "combined"]
+src/model.py
+161     def __init__(self, dim: int, base: float = 10000.0):
+651     def __init__(self, d_model: int, action_dim: int = 16, hidden_mult: float = 2.0):
+654         self.action_dim = int(action_dim)
+660         self.fc1 = nn.Linear(self.action_dim, hidden)
+927         self.action_encoder = ActionEncoder(d_model=self.d_model, action_dim=16)
+1071     with torch.autocast(device_type="cuda", enabled=False):
+src/envs/tasks/dmcontrol/ball_in_cup.py
+7 from dm_control.suite import ball_in_cup
+24     return resources.GetResource(os.path.join(_TASKS_DIR, 'ball_in_cup.xml')), common.ASSETS
+27 @ball_in_cup.SUITE.add('custom')
+58 # cup are mounted on) is recolored to a complementary purple #6b578a.
+60 # stock colors so the cup, ball, finger, and target geometry look identical.
+90 @ball_in_cup.SUITE.add('custom')
+96   `ball_in_cup.catch` — only the skybox and floor textures differ.
+98   physics = ball_in_cup.Physics.from_xml_string(
+99       common.read_model('ball_in_cup.xml'), _var1_assets())
+100   task = ball_in_cup.BallInCup(random=random)
+124 class CustomBallInCup(ball_in_cup.BallInCup):
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+for url in ['https://huggingface.co/api/datasets/AlayaLab/WildWorld','https://huggingface.co/api/datasets/AlayaLab/WildWorld/tree/main','https://huggingface.co/api/models?author=AlayaLab&search=wild','https://huggingface.co/api/datasets?author=AlayaLab&search=wild','https://huggingface.co/datasets/lerobot/pusht/resolve/main/meta/info.json','https://huggingface.co/datasets/lerobot/pusht_keypoints/resolve/main/meta/info.json']:
+ try:
+  with urllib.request.urlopen(url,timeout=7) as r: d=json.load(r)
+  if isinstance(d,dict):
+   print(url,{k:d[k] for k in d if k in {'cardData','usedStorage','total_episodes','total_frames','features'}},len(d.get('siblings',[])),d.get('siblings',[])[:5])
+  else: print(url,str(d)[:1600])
+ except Exception as e: print(url,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: https://huggingface.co/datasets/AlayaLab/WildWorld
+ succeeded in 3509ms:
+https://huggingface.co/api/datasets/AlayaLab/WildWorld {'cardData': {'task_categories': ['text-to-video', 'image-to-video', 'video-to-video', 'keypoint-detection'], 'language': ['en'], 'license': 'other', 'license_name': 'license', 'license_link': 'https://github.com/AlayaLab/WildWorld/raw/refs/heads/main/LICENSE', 'arxiv': 2603.23497, 'extra_gated_heading': 'Before submitting your request, please make sure you have reviewed and acknowledged the WildWorld dataset license: https://github.com/AlayaLab/WildWorld/blob/main/LICENSE', 'extra_gated_description': 'Your submitted information will be used only to verify dataset access eligibility and will not be shared or used for any other purpose.', 'extra_gated_fields': {'First Name': 'text', 'Last Name': 'text', 'Country': 'country', 'Affiliation': 'text', 'By clicking Submit below, I accept the terms of the WildWorld dataset license': 'checkbox', 'geo': 'ip_location'}, 'extra_gated_button_content': 'Submit'}, 'usedStorage': 7997212819156} 13740 [{'rfilename': '.gitattributes'}, {'rfilename': 'README.md'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/depth.mkv'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/rgb.mp4'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/skeleton.npz'}]
+https://huggingface.co/api/datasets/AlayaLab/WildWorld/tree/main [{'type': 'directory', 'oid': '203d4eb2062351a013f6c1b9cbf9df080f542bd9', 'size': 0, 'path': 'data_part1'}, {'type': 'file', 'oid': 'c4ca7dd7d046df73db065f37ae06c96edd4ccfc1', 'size': 2587, 'path': '.gitattributes'}, {'type': 'file', 'oid': '0ac55dc89a609976644265193d3df4002296336e', 'size': 3737, 'path': 'README.md'}, {'type': 'file', 'oid': '2a24903d8a4eb22c37faafb51ea7962d2469f961', 'size': 62854, 'path': 'skeleton_edges.json'}]
+https://huggingface.co/api/models?author=AlayaLab&search=wild []
+https://huggingface.co/api/datasets?author=AlayaLab&search=wild [{'_id': '6a4006d8529730dd54fe5940', 'id': 'AlayaLab/WildWorld', 'author': 'AlayaLab', 'disabled': False, 'gated': 'manual', 'lastModified': '2026-07-27T05:21:16.000Z', 'likes': 15, 'trendingScore': 0, 'private': False, 'sha': '54e98414dc58579528a6e1933a56d0d640e442df', 'description': '\n\nWildWorld: A Large-Scale Dataset for Dynamic World Modelingwith Actions and Explicit State toward Generative ARPG\n\n\n  \n    \n  \n  \n    \n  \n  \n    \n  \n  \n    \n  \n  \n    \n  \n\n\n\n\nThis repo contains the dataset proposed in\n\nWildWorld: A Large-Scale Dataset for Dynamic World Modeling with Actions and Explicit State toward Generative ARPG\nZhen Li, Zian Meng, Shuwei Shi, Wenshuo Peng, Yuwei Wu, Bo Zheng, Chuanhao Li, Kaipeng Zhang\nAlaya Studio, Shanda AI Research Tokyo; Beijing Institute of… See the full description on the dataset page: https://huggingface.co/datasets/AlayaLab/WildWorld.', 'downloads': 2467, 'tags': ['task_categories:text-to-video', 'task_categories:image-to-video', 'task_categories:video-to-video', 'task_categories:keypoint-detection', 'language:en', 'license:other', 'modality:video', 'arxiv:2603.23497', 'region:us'], 'createdAt': '2026-06-27T17:22:32.000Z', 'key': ''}]
+https://huggingface.co/datasets/lerobot/pusht/resolve/main/meta/info.json {'total_episodes': 206, 'total_frames': 25650, 'features': {'observation.image': {'dtype': 'video', 'shape': [96, 96, 3], 'names': ['height', 'width', 'channel'], 'video_info': {'video.fps': 10.0, 'video.codec': 'av1', 'video.pix_fmt': 'yuv420p', 'video.is_depth_map': False, 'has_audio': False}}, 'observation.state': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10.0}, 'action': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10.0}, 'episode_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'frame_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'timestamp': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.reward': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.done': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.success': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10.0}, 'index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'task_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}}} 0 []
+https://huggingface.co/datasets/lerobot/pusht_keypoints/resolve/main/meta/info.json {'total_episodes': 206, 'total_frames': 25650, 'features': {'observation.state': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10}, 'observation.environment_state': {'dtype': 'float32', 'shape': [16], 'names': {'motors': ['motor_0', 'motor_1', 'motor_2', 'motor_3', 'motor_4', 'motor_5', 'motor_6', 'motor_7', 'motor_8', 'motor_9', 'motor_10', 'motor_11', 'motor_12', 'motor_13', 'motor_14', 'motor_15']}, 'fps': 10}, 'action': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10}, 'episode_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'frame_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'timestamp': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10}, 'next.reward': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10}, 'next.done': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10}, 'next.success': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10}, 'index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'task_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}}} 0 []
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request
+base='https://raw.githubusercontent.com/'
+for p in ['nicklashansen/mmbench2/main/src/interactive.py','nicklashansen/dreamer4/main/README.md','xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/scripts/record.py','galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py']:
+ print(p)
+ try:
+  with urllib.request.urlopen(base+p,timeout=7) as r: lines=r.read().decode().splitlines()
+  for i,l in enumerate(lines,1):
+   if any(k in l.lower() for k in ['max_episode_steps','context_len','history_len','deque','horizon','qpos','jacob','joint_pos','summar','fp16','bfloat16','dataset','_get_state','action_space','cuda','autocast','training step']):
+    print(i,l[:180])
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: https://github.com/AlayaLab/WildWorld
+ succeeded in 2092ms:
+nicklashansen/mmbench2/main/src/interactive.py
+56 torch.backends.cuda.matmul.allow_tf32 = True
+215         with torch.autocast(device_type=device.type, enabled=(use_amp and device.type == "cuda")):
+239         with torch.autocast(device_type=device.type, enabled=(use_amp and device.type == "cuda")):
+338     the preprocess_dataset.py recipe.
+385 def _get_state_dict(ckpt: dict) -> dict:
+453     tok.load_state_dict(_get_state_dict(ckpt), strict=True)
+552     dyn.load_state_dict(_get_state_dict(ckpt), strict=True)
+781         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+782         self.use_amp = (not bool(args.no_amp)) and (self.device.type == "cuda")
+789         # offline dataset is needed. MuJoCo's EGL contexts are thread-local, so
+899         with torch.autocast(device_type=self.device.type, enabled=self.use_amp):
+929         - UNSEEN tasks: prefer the live env's action_space when available;
+940                     act_dim = int(env.action_space.shape[0])
+nicklashansen/dreamer4/main/README.md
+11 **[June 2026] Our [Hallucination in World Models is Predictable and Preventable](https://github.com/nicklashansen/mmbench2) code repository is now available. It is a strictly bette
+29 ## Dataset
+33 Our dataset is available for download on [https://huggingface.co/datasets/nicklashansen/dreamer4](HuggingFace) and contains 7,200 mixed-quality trajectories (3.6M frames) spanning 
+37 | [expert](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/expert) | Expert demos | 20 | 600 |
+38 | [mixed-small](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/mixed-small) | Mixed quality |  20 | 600 |
+39 | [mixed-large](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/mixed-large) | Mixed quality |  200 | 6000 |
+41 The data generation pipeline used to generate this dataset is similar to that of our [Newt repository](https://github.com/nicklashansen/newt), except in the case of `mixed-small` a
+47 You will need a machine with at least one CUDA-enabled GPU for inference. If you wish to train the tokenizer or dynamics model yourself we recommend using a machine with >256 GB RA
+54 This should install all required packages. Dataset and model checkpoints are (depending on your use case) optional and can be downloaded separately. Our data is made available [her
+60 Our provided dataset needs to be preprocessed into a sharded data format to ensure efficient data loading during training. Please be aware that the full preprocessed dataset requir
+66 This will preprocess data located in the `FILEDIR` directory (see code comments in `preprocess_data.py` for details) and save the preprocessed shards to the `OUTDIR` directory. You
+118 We provide a simple web interface for interaction with the trained world model. The web server runs locally on your machine and requires a CUDA-enabled GPU with at least 2 GB memor
+xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/scripts/record.py
+24 parser.add_argument("--dataset_file", type=str, default=None)
+55     if args_cli.dataset_file is not None and hasattr(env_cfg, "recorders") and env_cfg.recorders is not None:
+56         dataset_path = os.path.abspath(args_cli.dataset_file)
+57         dataset_dir = os.path.dirname(dataset_path) or "."
+58         dataset_name = os.path.splitext(os.path.basename(dataset_path))[0]
+59         os.makedirs(dataset_dir, exist_ok=True)
+60         env_cfg.recorders.dataset_export_dir_path = dataset_dir
+61         env_cfg.recorders.dataset_filename = dataset_name
+161                     actions[i] = robot.data.joint_pos[i, arm_joint_ids]
+208     env.unwrapped.recorder_manager._dataset_file_handler.close()
+galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py
+79         self.action_space = spaces.Box(
+
+web search: 
+web search: '64-step'
+codex
+Stack Cube does include per-step simulator states. The two published test splits contain 338 trajectories, and all end within 58 recorded samples. MMBench2 and the smaller Dreamer 4 reproduction look more promising for a 64-step test with live simulator labels.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "git status --short
+python - <<'PY'
+from pathlib import Path
+p=Path('docs/codex/benchmarks37.md')
+s=p.read_text()
+tables=[]
+for line in s.splitlines():
+ if line.startswith('|'):
+  n=line.count('|')
+  if not tables or not tables[-1][2]:
+   tables.append([n,0,True])
+  assert n==tables[-1][0],(n,tables[-1][0],line)
+  tables[-1][1]+=1
+ elif tables:
+  tables[-1][2]=False
+assert [(i,j) for i,j,_ in tables]==[(10,17),(5,10)], tables
+for term in ('MMBench2','WildWorld','WMBench','Memory Maze','MOVi','LeRobot PushT','RL Unplugged','The Well','JEDI','DIAMOND','Dreamer 4','Appendix A.2','Appendix A.3','Appendix A.4','/tmp/jep-brief37'):
+ assert term in s,term
+print(p,len(s.splitlines()),p.stat().st_size,'bytes; both tables valid')
+PY" in /home/paprika/jepresearch
+ exited 1 in 15ms:
+ M docs/codex/run37.log
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: [[11, 18, False], [5, 10, False]]
+
+exec
+/usr/bin/zsh -lc "git status --short --untracked-files=all -- docs/codex
+git check-ignore -v docs/codex/benchmarks37.md
+python - <<'PY'
+from pathlib import Path
+p=Path('docs/codex/benchmarks37.md')
+s=p.read_text()
+groups=[]
+previous=False
+for line in s.splitlines():
+ current=line.startswith('|')
+ if current:
+  if not previous:
+   groups.append([])
+  groups[-1].append(line.count('|')-1)
+ previous=current
+assert groups==[[10]*18,[4]*10], [set(g) for g in groups]
+for term in ('MMBench2','WildWorld','WMBench','Memory Maze','MOVi','LeRobot PushT','RL Unplugged','The Well','JEDI','DIAMOND','Dreamer 4','Appendix A.2','Appendix A.3','Appendix A.4','/tmp/jep-brief37'):
+ assert term in s,term
+print(p,len(s.splitlines()),p.stat().st_size,'bytes; both tables valid')
+PY" in /home/paprika/jepresearch
+web search: 
+ succeeded in 0ms:
+ M docs/codex/run37.log
+docs/codex/benchmarks37.md 56 29832 bytes; both tables valid
+
+web search: https://raw.githubusercontent.com/nicklashansen/dreamer4/main/tasks.json
+exec
+/usr/bin/zsh -lc "git ls-files -v -- docs/codex/benchmarks37.md
+git log -1 --oneline
+git status --porcelain=v1 --untracked-files=all
+python - <<'PY'
+import urllib.request,json
+for repo in ('mmbench2','dreamer4'):
+ u=f'https://raw.githubusercontent.com/nicklashansen/{repo}/main/tasks.json'
+ with urllib.request.urlopen(u,timeout=8) as r:d=json.load(r)
+ print(repo,[(k,{n:v[n] for n in ('action_dim','max_episode_steps') if n in v}) for k,v in d.items() if 'cup-catch' in k or k in ['walker-walk','walker-stand']])
+PY" in /home/paprika/jepresearch
+ succeeded in 2041ms:
+H docs/codex/benchmarks37.md
+fa61ecc autosave: in-progress Codex/agent outputs
+ M docs/codex/run37.log
+mmbench2 [('walker-stand', {'action_dim': 6, 'max_episode_steps': 500}), ('walker-walk', {'action_dim': 6, 'max_episode_steps': 500}), ('cup-catch', {'action_dim': 2, 'max_episode_steps': 500}), ('cup-catch-var1', {'action_dim': 2, 'max_episode_steps': 500})]
+dreamer4 [('walker-stand', {'action_dim': 6, 'max_episode_steps': 500}), ('walker-walk', {'action_dim': 6, 'max_episode_steps': 500}), ('cup-catch', {'action_dim': 2, 'max_episode_steps': 500})]
+
+codex
+Completed [benchmarks37.md](/home/paprika/jepresearch/docs/codex/benchmarks37.md) with 16 benchmark comparisons and the cheapest first tests for the top two.
+
+**Start with MMBench2 on DMControl `cup-catch`.** The smaller Dreamer 4 reproduction is the fallback. Both have released checkpoints and can produce exact simulator labels on fresh runs. Peak VRAM for the proposed 64-step tests remains unverified.
+
+ACWM-Phys Stack Cube stores simulator states, but all 338 trajectories across its published test splits end within 58 recorded samples.
+
+The audit used web sources and CPU-only metadata inspection. I downloaded no videos or weights and ran no Git commit command. The workspace autosave captured the report.
+tokens used
+1,36,584
+Completed [benchmarks37.md](/home/paprika/jepresearch/docs/codex/benchmarks37.md) with 16 benchmark comparisons and the cheapest first tests for the top two.
+
+**Start with MMBench2 on DMControl `cup-catch`.** The smaller Dreamer 4 reproduction is the fallback. Both have released checkpoints and can produce exact simulator labels on fresh runs. Peak VRAM for the proposed 64-step tests remains unverified.
+
+ACWM-Phys Stack Cube stores simulator states, but all 338 trajectories across its published test splits end within 58 recorded samples.
+
+The audit used web sources and CPU-only metadata inspection. I downloaded no videos or weights and ran no Git commit command. The workspace autosave captured the report.

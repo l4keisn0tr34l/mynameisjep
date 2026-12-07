@@ -1,0 +1,7 @@
+# BRIEF 35 (CPU-only; no GPU; no git commits; do not touch results/pc)
+Read CLAUDE.md, docs/codex/matched_pair_spec.md, docs/pc_jobs/JOB_4b_INTERPRETATION_NOTE.md, src/matched_pair/*.
+A) Fresh adversarial audit of src/matched_pair/ against the JEDI paper (arXiv 2605.13013; open it) and the spec: switching probability, clamp 3*tanh, stop-grad targets, encoder architecture, collapse prevention, loss weights, context length, action conditioning, K=3 sampler. Write docs/codex/audit35_matched_pair.md listing each deviation with severity and file:line. Fix clear bugs in src/matched_pair (not design choices) and list what you changed.
+B) Add to src/matched_pair/evaluate.py: readout floor (frozen readout applied to encoded true frames), growth over floor in object coordinates, and a same-noise K=3 vs K=20 check for the latent arm. CPU synthetic test only.
+C) Real-frame CPU smoke: use ale-py (ROMs bundled; DIAMOND pins 0.9.0, use what is in venv if present) to collect ~300 Breakout frames with a random policy under ~/ext_repos or the scratchpad (not in git); run both arms ~200 steps; report loss trend, embedding std and effective rank for the latent arm, resume on real data. If ale-py is unavailable, say so and use synthetic frames.
+D) Write docs/pc_jobs/JOB_5_measure_draft.md (DRAFT, gated after DONE_4b): measure peak VRAM and steps/s for both arms at planned batch sizes, cap 45 min, one GPU job, results to results/pc/job5.
+Final message: files changed, outputs, open issues.

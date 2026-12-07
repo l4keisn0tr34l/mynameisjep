@@ -1,0 +1,7 @@
+Completed [benchmarks37.md](/home/paprika/jepresearch/docs/codex/benchmarks37.md) with 16 benchmark comparisons and the cheapest first tests for the top two.
+
+**Start with MMBench2 on DMControl `cup-catch`.** The smaller Dreamer 4 reproduction is the fallback. Both have released checkpoints and can produce exact simulator labels on fresh runs. Peak VRAM for the proposed 64-step tests remains unverified.
+
+ACWM-Phys Stack Cube stores simulator states, but all 338 trajectories across its published test splits end within 58 recorded samples.
+
+The audit used web sources and CPU-only metadata inspection. I downloaded no videos or weights and ran no Git commit command. The workspace autosave captured the report.

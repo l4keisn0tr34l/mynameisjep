@@ -9,3 +9,17 @@ Queue, in order:
 
 ## CORRECTION (coordinator, 2026-12-07 ~17:55, from the user): disk
 The `df` figure inside WSL (945 GB) is the virtual-disk ceiling, NOT real free space. The user says the PC has only about 70 GB really free on the Windows drive. Rules from now on: (1) check real free space on the Windows host drive (`df -h /mnt/c`, or PowerShell `Get-PSDrive C` if available) and write it into results/pc/STATUS.md; (2) never let real free space fall below 15 GB; (3) budget: DIAMOND venv + clone <= 10 GB, checkpoints for the 5 listed games ~0.3 GB (do NOT download the other games, the CS:GO model, or any dataset > 2 GB without asking); (4) delete caches you no longer need (pip cache: install with --no-cache-dir); (5) checkpoints of the earlier heads experiments in ~/ext_repos/lewm_cache/heads can be removed after JOB_3 finishes if space is needed (they are reproducible; keep the JSON results).
+
+## Update 2026-12-08 (coordinator)
+Pong and Breakout v2 reviewed: no change to plan or criteria. Continue JOB_4b with Boxing, the descriptive attribution, the decision stage and DONE_4b.md exactly as registered. The replace-arm gate failure is expected to recur; record it, do not alter it. Do NOT start further seeds or extra jobs. After DONE_4b, idle until the next job file appears. A matched-pair measurement job (src/matched_pair/) will be specified next.
+
+## Message to PC agent 2026-12-08 (Boxing)
+The user reports Boxing collection finished but the tracker step was skipped. Do this, in order, exactly as registered (JOB_4b_prereg section B, AMENDMENT_1):
+1. Do NOT score Boxing with any untracked/unvalidated evaluator, and do not discard the collected data. Check which Boxing outputs exist and say so in STATUS.md.
+2. Tune the Boxing tracker (both players' torso centers; palette/crop/component limits) on calibration games 1-16 ONLY and freeze it before labelling, as done for Pong (write tracker/Boxing-tuning-notes.md).
+3. Hand-label five frames per game at h=0,4,8,16,32 from calibration games 17-32, blind to detector output, then run the one-shot validation (precision/recall >=0.90, >=20 labelled visible cases per object, median <=1.5 px, p90 <=3 px). Amendment 1's single retry-on-fresh-games applies if it fails; otherwise Boxing is recorded as evaluator-failed (unassessed), which is an acceptable outcome.
+4. If it passes, run sticky check + scoring, then the descriptive attribution, the decision stage and DONE_4b.md. Push to pc-results after each step and update results/pc/STATUS.md with timestamps (the last status is from 16:50 on 12-07; please push one now).
+5. Do not start any other job. Tell me plainly in STATUS.md if you hit anything that deviates from the registration.
+
+### Correction to the message above (2026-12-08)
+The user clarifies the tracker step was not forgotten: a process was started that could never trigger (a wait/chain/watch condition that cannot become true). My "skipped" wording was wrong. Additionally: (a) identify that process (name, PID, the condition it waits on), kill it by PID, and record in STATUS.md why the condition could never be met, so the same mistake is not repeated; (b) then proceed with steps 2-5 above. Do not edit the registered criteria to make the waiter's condition true.
