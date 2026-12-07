@@ -1,0 +1,5 @@
+# BRIEF 36 (CPU-only, web allowed; no git commits; do not touch results/pc)
+Read docs/pc_jobs/EVAL_PLAN_prereg_DRAFT.md and CLAUDE.md.
+1) E1: open AtariARI (Anand et al. 2019, github mila-iqia/atari-representation-learning, atariari/benchmark/ram_annotations.py). For Pong, Breakout, Boxing list the RAM indices/meanings for object positions. Check against ale-py 0.9.0 ROMs bundled in ~/jepresearch/venv* (find them): run the emulator with a random policy, read RAM, render frames, and test whether RAM position tracks a simple colour-centroid of the object in the 64x64 DIAMOND-preprocessed view (replicate preprocessing from ~/ext_repos or src/diamond_probe.py). Report per-object affine fit median/p90 residual in 64x64 px. Write docs/codex/e1_ram_labels.md and src/ram_labels.py (usable, CPU, with a --selftest).
+2) Attack the plan in the draft: list its 5 most likely failure points (e.g. readout floor for JEPA latents, RAM position not equal to sprite centroid, sticky actions, long-horizon competence of DIAMOND beyond 32 steps, ceiling effects) with a concrete cheap check for each. Write docs/codex/attack36.md.
+Final message: what passed, what failed, open issues.
