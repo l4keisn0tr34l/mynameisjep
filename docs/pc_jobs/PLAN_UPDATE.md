@@ -12,3 +12,11 @@ The `df` figure inside WSL (945 GB) is the virtual-disk ceiling, NOT real free s
 
 ## Update 2026-12-08 (coordinator)
 Pong and Breakout v2 reviewed: no change to plan or criteria. Continue JOB_4b with Boxing, the descriptive attribution, the decision stage and DONE_4b.md exactly as registered. The replace-arm gate failure is expected to recur; record it, do not alter it. Do NOT start further seeds or extra jobs. After DONE_4b, idle until the next job file appears. A matched-pair measurement job (src/matched_pair/) will be specified next.
+
+## Message to PC agent 2026-12-08 (Boxing)
+The user reports Boxing collection finished but the tracker step was skipped. Do this, in order, exactly as registered (JOB_4b_prereg section B, AMENDMENT_1):
+1. Do NOT score Boxing with any untracked/unvalidated evaluator, and do not discard the collected data. Check which Boxing outputs exist and say so in STATUS.md.
+2. Tune the Boxing tracker (both players' torso centers; palette/crop/component limits) on calibration games 1-16 ONLY and freeze it before labelling, as done for Pong (write tracker/Boxing-tuning-notes.md).
+3. Hand-label five frames per game at h=0,4,8,16,32 from calibration games 17-32, blind to detector output, then run the one-shot validation (precision/recall >=0.90, >=20 labelled visible cases per object, median <=1.5 px, p90 <=3 px). Amendment 1's single retry-on-fresh-games applies if it fails; otherwise Boxing is recorded as evaluator-failed (unassessed), which is an acceptable outcome.
+4. If it passes, run sticky check + scoring, then the descriptive attribution, the decision stage and DONE_4b.md. Push to pc-results after each step and update results/pc/STATUS.md with timestamps (the last status is from 16:50 on 12-07; please push one now).
+5. Do not start any other job. Tell me plainly in STATUS.md if you hit anything that deviates from the registration.
