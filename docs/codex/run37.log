@@ -770,3 +770,92 @@ codex
 Stack Cube does include per-step simulator states. The two published test splits contain 338 trajectories, and all end within 58 recorded samples. MMBench2 and the smaller Dreamer 4 reproduction look more promising for a 64-step test with live simulator labels.
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+exec
+/usr/bin/zsh -lc "git status --short
+python - <<'PY'
+from pathlib import Path
+p=Path('docs/codex/benchmarks37.md')
+s=p.read_text()
+tables=[]
+for line in s.splitlines():
+ if line.startswith('|'):
+  n=line.count('|')
+  if not tables or not tables[-1][2]:
+   tables.append([n,0,True])
+  assert n==tables[-1][0],(n,tables[-1][0],line)
+  tables[-1][1]+=1
+ elif tables:
+  tables[-1][2]=False
+assert [(i,j) for i,j,_ in tables]==[(10,17),(5,10)], tables
+for term in ('MMBench2','WildWorld','WMBench','Memory Maze','MOVi','LeRobot PushT','RL Unplugged','The Well','JEDI','DIAMOND','Dreamer 4','Appendix A.2','Appendix A.3','Appendix A.4','/tmp/jep-brief37'):
+ assert term in s,term
+print(p,len(s.splitlines()),p.stat().st_size,'bytes; both tables valid')
+PY" in /home/paprika/jepresearch
+ exited 1 in 15ms:
+ M docs/codex/run37.log
+Traceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: [[11, 18, False], [5, 10, False]]
+
+exec
+/usr/bin/zsh -lc "git status --short --untracked-files=all -- docs/codex
+git check-ignore -v docs/codex/benchmarks37.md
+python - <<'PY'
+from pathlib import Path
+p=Path('docs/codex/benchmarks37.md')
+s=p.read_text()
+groups=[]
+previous=False
+for line in s.splitlines():
+ current=line.startswith('|')
+ if current:
+  if not previous:
+   groups.append([])
+  groups[-1].append(line.count('|')-1)
+ previous=current
+assert groups==[[10]*18,[4]*10], [set(g) for g in groups]
+for term in ('MMBench2','WildWorld','WMBench','Memory Maze','MOVi','LeRobot PushT','RL Unplugged','The Well','JEDI','DIAMOND','Dreamer 4','Appendix A.2','Appendix A.3','Appendix A.4','/tmp/jep-brief37'):
+ assert term in s,term
+print(p,len(s.splitlines()),p.stat().st_size,'bytes; both tables valid')
+PY" in /home/paprika/jepresearch
+web search: 
+ succeeded in 0ms:
+ M docs/codex/run37.log
+docs/codex/benchmarks37.md 56 29832 bytes; both tables valid
+
+web search: https://raw.githubusercontent.com/nicklashansen/dreamer4/main/tasks.json
+exec
+/usr/bin/zsh -lc "git ls-files -v -- docs/codex/benchmarks37.md
+git log -1 --oneline
+git status --porcelain=v1 --untracked-files=all
+python - <<'PY'
+import urllib.request,json
+for repo in ('mmbench2','dreamer4'):
+ u=f'https://raw.githubusercontent.com/nicklashansen/{repo}/main/tasks.json'
+ with urllib.request.urlopen(u,timeout=8) as r:d=json.load(r)
+ print(repo,[(k,{n:v[n] for n in ('action_dim','max_episode_steps') if n in v}) for k,v in d.items() if 'cup-catch' in k or k in ['walker-walk','walker-stand']])
+PY" in /home/paprika/jepresearch
+ succeeded in 2041ms:
+H docs/codex/benchmarks37.md
+fa61ecc autosave: in-progress Codex/agent outputs
+ M docs/codex/run37.log
+mmbench2 [('walker-stand', {'action_dim': 6, 'max_episode_steps': 500}), ('walker-walk', {'action_dim': 6, 'max_episode_steps': 500}), ('cup-catch', {'action_dim': 2, 'max_episode_steps': 500}), ('cup-catch-var1', {'action_dim': 2, 'max_episode_steps': 500})]
+dreamer4 [('walker-stand', {'action_dim': 6, 'max_episode_steps': 500}), ('walker-walk', {'action_dim': 6, 'max_episode_steps': 500}), ('cup-catch', {'action_dim': 2, 'max_episode_steps': 500})]
+
+codex
+Completed [benchmarks37.md](/home/paprika/jepresearch/docs/codex/benchmarks37.md) with 16 benchmark comparisons and the cheapest first tests for the top two.
+
+**Start with MMBench2 on DMControl `cup-catch`.** The smaller Dreamer 4 reproduction is the fallback. Both have released checkpoints and can produce exact simulator labels on fresh runs. Peak VRAM for the proposed 64-step tests remains unverified.
+
+ACWM-Phys Stack Cube stores simulator states, but all 338 trajectories across its published test splits end within 58 recorded samples.
+
+The audit used web sources and CPU-only metadata inspection. I downloaded no videos or weights and ran no Git commit command. The workspace autosave captured the report.
+tokens used
+1,36,584
+Completed [benchmarks37.md](/home/paprika/jepresearch/docs/codex/benchmarks37.md) with 16 benchmark comparisons and the cheapest first tests for the top two.
+
+**Start with MMBench2 on DMControl `cup-catch`.** The smaller Dreamer 4 reproduction is the fallback. Both have released checkpoints and can produce exact simulator labels on fresh runs. Peak VRAM for the proposed 64-step tests remains unverified.
+
+ACWM-Phys Stack Cube stores simulator states, but all 338 trajectories across its published test splits end within 58 recorded samples.
+
+The audit used web sources and CPU-only metadata inspection. I downloaded no videos or weights and ran no Git commit command. The workspace autosave captured the report.
