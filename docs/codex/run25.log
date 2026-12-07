@@ -63,3 +63,90 @@ web search:
 web search: site:scholar.google.com error growth transient amplification learned autoregressive neural emulators adjoint goal-oriented Jacobian training Schmidt DeWitt ...
 mcp: node_repl/js started
 mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: Horizon Imagination efficient latent video diffusion world models Ding 2024 2025 Atari arxiv long horizon prediction error diffusion HI ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: "inverse dynamics" "guidance" denoising "world model" action video prediction classifier gradient ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+The literature search turned up two close precedents: a JEPA study that tests velocity observability on official LeWM checkpoints, and a diffusion study that uses an inverse model to screen generated trajectories for self-training. I’ll check where those methods overlap with the candidates, especially which ones change the sampler itself.
+web search: 
+web search: https://arxiv.org/pdf/2609.33595
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: Rigter AVID action video diffusion classifier guidance inverse dynamics 2024 adapting video diffusion models to world models arxiv ...
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+web search: 
+web search: "ManiJEPA" "Directional Contraction" openreview paper code ...
+web search: 
+web search: https://acceptodds.com/papers/iclr2027-17239
+web search: 
+web search: 
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+AVID’s classifier-guidance baseline already uses recovered-action likelihood gradients inside denoising. The closest adaptive-compute papers use local confidence, patch error, or semantic importance. I’ll finish the rollout comparison and write two frozen-LeWM tests that distinguish timing errors from interactions among transition defects.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
+codex
+Completed the audit in [prior_art25.md](/home/paprika/jepresearch/docs/codex/prior_art25.md).
+
+- SALT reports the matched **K=5** ablation. Mean planning success was **92.7%** for the affine predictor and **77.8%** for nonlinear LeWM. SALT also reports free-running latent error through 20 transitions. Quantitative pose error is absent. [SALT](https://arxiv.org/html/2609.33595)
+- AVID already tests inverse-action guidance inside denoising, and EVO-WAM uses inverse-action residuals to filter generated trajectories for self-training. [AVID](https://arxiv.org/html/2410.12822) · [EVO-WAM](https://arxiv.org/html/2609.38057)
+
+The report includes two falsifiable frozen-LeWM tests and compares 11 diffusion baselines. It flags the exact SALT ablation configurations and ManiJEPA’s full text as unverified.
+tokens used
+4,25,002
+Completed the audit in [prior_art25.md](/home/paprika/jepresearch/docs/codex/prior_art25.md).
+
+- SALT reports the matched **K=5** ablation. Mean planning success was **92.7%** for the affine predictor and **77.8%** for nonlinear LeWM. SALT also reports free-running latent error through 20 transitions. Quantitative pose error is absent. [SALT](https://arxiv.org/html/2609.33595)
+- AVID already tests inverse-action guidance inside denoising, and EVO-WAM uses inverse-action residuals to filter generated trajectories for self-training. [AVID](https://arxiv.org/html/2410.12822) · [EVO-WAM](https://arxiv.org/html/2609.38057)
+
+The report includes two falsifiable frozen-LeWM tests and compares 11 diffusion baselines. It flags the exact SALT ablation configurations and ManiJEPA’s full text as unverified.

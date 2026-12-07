@@ -1,0 +1,6 @@
+Completed the audit in [prior_art25.md](/home/paprika/jepresearch/docs/codex/prior_art25.md).
+
+- SALT reports the matched **K=5** ablation. Mean planning success was **92.7%** for the affine predictor and **77.8%** for nonlinear LeWM. SALT also reports free-running latent error through 20 transitions. Quantitative pose error is absent. [SALT](https://arxiv.org/html/2609.33595)
+- AVID already tests inverse-action guidance inside denoising, and EVO-WAM uses inverse-action residuals to filter generated trajectories for self-training. [AVID](https://arxiv.org/html/2410.12822) · [EVO-WAM](https://arxiv.org/html/2609.38057)
+
+The report includes two falsifiable frozen-LeWM tests and compares 11 diffusion baselines. It flags the exact SALT ablation configurations and ManiJEPA’s full text as unverified.

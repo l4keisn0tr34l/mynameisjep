@@ -1,0 +1,75 @@
+Traceback (most recent call last):
+  File "/home/paprika/jepresearch/src/heads.py", line 278, in <module>
+    else: aleatoric(a.det[0], a.flow)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 158, in no_grad
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/heads.py", line 252, in aleatoric
+    x = ens(a); mean = x.mean(1); spread = ((x - mean[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt(); em = (mean - z[:, 3]).norm(dim=-1)
+        ^^^^^^
+  File "/home/paprika/jepresearch/src/heads.py", line 251, in ens
+    return f.sample(zc, ac, K, noise.reshape(n * M, D)).reshape(n, M, D)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 158, in no_grad
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/heads.py", line 71, in sample
+    tau = torch.full((len(x),), i / K, device=x.device); xh = self(zc, a, x, tau); x = x + (xh - x) / (K - i)
+                                                              ^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/src/heads.py", line 65, in forward
+    o = self.pred(zc + self.rin(rin), self.act(a) + self.temb(t))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/ext_repos/LeWorldModel/module.py", line 284, in forward
+    x = self.transformer(x, c)
+        ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/ext_repos/LeWorldModel/module.py", line 182, in forward
+    x = block(x) if isinstance(block, Block) else block(x, c)
+                                                  ^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/ext_repos/LeWorldModel/module.py", line 109, in forward
+    x = x + gate_msa * self.attn(modulate(self.norm1(x), shift_msa, scale_msa))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/ext_repos/LeWorldModel/module.py", line 81, in forward
+    qkv = self.to_qkv(x).chunk(3, dim=-1)  # q, k, v: (B, heads, T, dim_head)
+          ^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/paprika/jepresearch/venv_gpu/lib/python3.12/site-packages/torch/nn/modules/linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1.86 GiB. GPU 0 has a total capacity of 3.67 GiB of which 1.38 GiB is free. Including non-PyTorch memory, this process has 2.02 GiB memory in use. Of the allocated memory 1.78 GiB is allocated by PyTorch, and 154.61 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+ALLDONE

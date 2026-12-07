@@ -248,7 +248,7 @@ def aleatoric(det_name, flow_name, K=32, M=16):
         ed = (d(z[:, :3], a)[:, -1] - z[:, 3]); det_rmse = float(ed.pow(2).sum(-1).mean().sqrt())
         def ens(acts):
             zc = z[:, None, :3].expand(n, M, 3, D).reshape(n * M, 3, D); ac = acts[:, None].expand(n, M, 3, 10).reshape(n * M, 3, 10)
-            return f.sample(zc, ac, K, noise.reshape(n * M, D)).reshape(n, M, D)
+            nz = noise.reshape(n * M, D); return torch.cat([f.sample(zc[i:i + 8192], ac[i:i + 8192], K, nz[i:i + 8192]) for i in range(0, n * M, 8192)]).reshape(n, M, D)   # chunked (OOM fix)
         x = ens(a); mean = x.mean(1); spread = ((x - mean[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt(); em = (mean - z[:, 3]).norm(dim=-1)
         perm = torch.randperm(n, generator=g).to(dev); a_sh = a.clone(); a_sh[:, 2] = a[perm, 2]            # replace ONLY the final action block (audit fix #8)
         sh = ens(a_sh); sh_spread = ((sh - sh.mean(1)[:, None]) ** 2).sum(-1).sum(1).div(M - 1).sqrt()

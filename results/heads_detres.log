@@ -1,0 +1,9 @@
+train rows 225868 val rows 12028
+detres it 1000 loss 0.3111 val 0.2788 41s
+detres it 2000 loss 0.2224 val 0.1863 83s
+detres it 3000 loss 0.1970 val 0.1477 124s
+detres it 4000 loss 0.1577 val 0.1249 166s
+detres it 5000 loss 0.1259 val 0.1110 207s
+detres it 6000 loss 0.1334 val 0.1011 249s
+detres it 7000 loss 0.1033 val 0.0927 290s
+detres it 8000 loss 0.0967 val 0.0859 332s

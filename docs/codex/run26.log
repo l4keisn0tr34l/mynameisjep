@@ -3895,3 +3895,10 @@ Created [stochastic_benchmark_plan.md](/home/paprika/jepresearch/docs/codex/stoc
 The plan budgets 1–2 hours for the laptop pilot. If replay fidelity, probe parity, and latent branch separation pass, it budgets 5 GiB of free disk and 6–11 hours for a full 2,000-episode comparison. CPU throughput, installation size, and JEDI’s exact stochastic wrapper details remain unverified.
 
 Only the requested file was created. No packages were installed, and no renders, simulations, GPU jobs, or Git operations were run.
+tokens used
+1,21,118
+Created [stochastic_benchmark_plan.md](/home/paprika/jepresearch/docs/codex/stochastic_benchmark_plan.md). It recommends piloting PushT with hidden random action duration and the frozen official LeWM encoder. The proposed law gives exactly 243 possible timing sequences per five-command prediction, so the diffusion head can be scored against a known reference distribution.
+
+The plan budgets 1–2 hours for the laptop pilot. If replay fidelity, probe parity, and latent branch separation pass, it budgets 5 GiB of free disk and 6–11 hours for a full 2,000-episode comparison. CPU throughput, installation size, and JEDI’s exact stochastic wrapper details remain unverified.
+
+Only the requested file was created. No packages were installed, and no renders, simulations, GPU jobs, or Git operations were run.
