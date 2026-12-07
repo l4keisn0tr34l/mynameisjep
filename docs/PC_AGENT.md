@@ -9,3 +9,6 @@ You are a worker agent for the research project in this repo. The coordinator ag
 6. Smoke check: `venv_gpu/bin/python -I -B -u src/heads.py train det --updates 200 --out smoke` must run. Then delete the smoke checkpoint.
 ## Job protocol
 The coordinator will add `docs/pc_jobs/JOB_<n>.md` (pull main to see it). Execute exactly that file, write outputs to `results/pc/<job>/` plus logs, commit to `pc-results`, and write a short `docs/pc_jobs/DONE_<n>.md` with commands run, wall time, GPU/disk use, deviations and any errors verbatim. Run ONE GPU job at a time. If something is ambiguous or fails twice, stop and write the problem into DONE_<n>.md instead of improvising.
+
+## Autonomy (added)
+Work autonomously: after setup, execute JOB files marked `STATUS: READY` without asking the user. After each job, `git pull origin main` every ~10 minutes to find the next READY job; stop after 3 idle hours. The coordinator monitors by `git fetch` of branch pc-results and DONE_<n>.md files. Ask the user only for things only they can do (passwords, SSH keys, Windows/driver problems, disk).

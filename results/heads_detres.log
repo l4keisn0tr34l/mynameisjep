@@ -7,3 +7,16 @@ detres it 5000 loss 0.1259 val 0.1110 207s
 detres it 6000 loss 0.1334 val 0.1011 249s
 detres it 7000 loss 0.1033 val 0.0927 290s
 detres it 8000 loss 0.0967 val 0.0859 332s
+detres it 9000 loss 0.1000 val 0.0831 374s
+detres it 10000 loss 0.0878 val 0.0782 415s
+detres it 11000 loss 0.0801 val 0.0743 457s
+detres it 12000 loss 0.0714 val 0.0717 498s
+detres it 13000 loss 0.0772 val 0.0698 540s
+detres it 14000 loss 0.0708 val 0.0680 581s
+detres it 15000 loss 0.0761 val 0.0655 623s
+detres it 16000 loss 0.0635 val 0.0636 665s
+detres it 17000 loss 0.0741 val 0.0626 706s
+detres it 18000 loss 0.0678 val 0.0618 749s
+detres it 19000 loss 0.0885 val 0.0609 791s
+detres it 20000 loss 0.0571 val 0.0596 833s
+detres it 21000 loss 0.0696 val 0.0586 876s
