@@ -1,2 +1,4 @@
 # PC status 2026-12-07T20:32:49+00:00
 JOB_4b: Pong scored; Breakout v2 scored (tracker v2 passed fresh validation); Boxing: collected, tracker frozen on games 1-16, one-shot validation on hand labels PASSED first attempt (both fighters P=R=1.0, median 0.47 px, p90 1.2 px), sticky check done, scoring running now (~70 min). Next: descriptive pixel/feature attribution for the three games (src/diamond_descriptive.py), decision stage, DONE_4b.md.
+
+UPDATE 2026-12-07T21:49:42+00:00: Boxing scored (competent=False: object skill vs persistence at h=16 is 1.107; attribution not assessed). Combined registered decision (Pong, Breakout v2, Boxing): INCONCLUSIVE, 4/9 arm cells assessed, none positive. Descriptive pixel/feature attribution running now for all three games (src/diamond_descriptive.py). Then DONE_4b.md.
