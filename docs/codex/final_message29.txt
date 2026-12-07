@@ -1,0 +1,5 @@
+Created [METHOD_prereg.md](/home/paprika/jepresearch/docs/pc_jobs/METHOD_prereg.md) with the 243-tape calibration gate, the two-sided trajectory-coherence test, and matched 16-member deterministic controls. It fixes the long-horizon skill and drift thresholds, episode counts, seeds, and future `heads.py` changes.
+
+The stochastic PushT audit file was absent, so the preregistration specifies a persistent duration law that preserves the transient arm’s marginal distribution.
+
+Verified the document and all seven local links. Only the preregistration was added. No experiments ran, and all outcomes remain unverified.

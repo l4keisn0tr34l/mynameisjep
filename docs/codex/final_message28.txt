@@ -1,0 +1,5 @@
+Completed the [BRIEF28 static audit](/home/paprika/jepresearch/docs/codex/audit_stoch_pusht.md) with 21 numbered findings and proposed fixes.
+
+The pinned source confirms the PD controller and five-command indexing. The audit found two runbook blockers involving setup disk headroom and pilot authorization. It also found that both scientific gates use the image boundary where the preregistration calls for wall clearance.
+
+The report estimates the physical spread from random durations and proposes persistent-duration and contact-friction arms with matched transient controls. Encoded spread, exact mirror pixel parity, and PC gate outcomes remain unverified. The reviewed files are unchanged.
