@@ -1,0 +1,30 @@
+{
+  "peak_cuda_alloc_bytes": 180674048,
+  "peak_cuda_reserved_bytes": 205520896,
+  "rows": [
+    {
+      "split": "cal",
+      "attempt": "0000",
+      "nfe": 5644,
+      "seconds": 36.66268330800085
+    },
+    {
+      "split": "cal",
+      "attempt": "0001",
+      "nfe": 5632,
+      "seconds": 36.473124452000775
+    },
+    {
+      "split": "test",
+      "attempt": "0000",
+      "nfe": 3320,
+      "seconds": 21.886431327999162
+    },
+    {
+      "split": "test",
+      "attempt": "0001",
+      "nfe": 3320,
+      "seconds": 21.123347860997455
+    }
+  ]
+}

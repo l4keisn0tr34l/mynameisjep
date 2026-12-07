@@ -1,0 +1,31 @@
+A.L.E: Arcade Learning Environment (version 0.9.0+750d7f9)
+[Powered by Stella]
+/home/aarnav/ext_repos/diamond_job/diamond/src/agent.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  sd = torch.load(Path(path_to_ckpt), map_location=self.device)
+scored cal/0000, 145.71s
+scored cal/0001, 144.70s
+scored test/0000, 87.24s
+scored test/0001, 87.01s
+	Command being timed: "/home/aarnav/ext_repos/diamond_job/venv/bin/python -I -B -u src/diamond_probe.py --stage score --game Breakout --diamond /home/aarnav/ext_repos/diamond_job/diamond --assets /home/aarnav/ext_repos/diamond_job/ckpt/atari_100k --output /home/aarnav/jepresearch/results/pc/job4b_smoke_c1 --smoke --member-chunk 1"
+	User time (seconds): 452.49
+	System time (seconds): 102.28
+	Percent of CPU this job got: 112%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:13.83
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1177088
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 140
+	Minor (reclaiming a frame) page faults: 241644
+	Voluntary context switches: 17583
+	Involuntary context switches: 3258
+	Swaps: 0
+	File system inputs: 7211
+	File system outputs: 368
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
