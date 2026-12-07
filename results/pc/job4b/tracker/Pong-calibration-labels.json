@@ -1,0 +1,1228 @@
+[
+ {
+  "attempt": "0016",
+  "lead": 0,
+  "ball": [
+   34.5,
+   58.5
+  ],
+  "left_paddle": [
+   6.5,
+   57
+  ],
+  "right_paddle": [
+   56.5,
+   39.5
+  ]
+ },
+ {
+  "attempt": "0016",
+  "lead": 4,
+  "ball": [
+   21.5,
+   49.5
+  ],
+  "left_paddle": [
+   6.5,
+   52
+  ],
+  "right_paddle": [
+   56.5,
+   44.5
+  ]
+ },
+ {
+  "attempt": "0016",
+  "lead": 8,
+  "ball": [
+   8.5,
+   39.5
+  ],
+  "left_paddle": [
+   6.5,
+   43.5
+  ],
+  "right_paddle": [
+   56.5,
+   41.5
+  ]
+ },
+ {
+  "attempt": "0016",
+  "lead": 16,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   26
+  ],
+  "right_paddle": [
+   56.5,
+   53
+  ]
+ },
+ {
+  "attempt": "0016",
+  "lead": 32,
+  "ball": [
+   22.5,
+   28
+  ],
+  "left_paddle": [
+   6.5,
+   29.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0017",
+  "lead": 0,
+  "ball": [
+   23.5,
+   22
+  ],
+  "left_paddle": [
+   6.5,
+   25.5
+  ],
+  "right_paddle": [
+   56.5,
+   30.5
+  ]
+ },
+ {
+  "attempt": "0017",
+  "lead": 4,
+  "ball": [
+   4.5,
+   11.5
+  ],
+  "left_paddle": [
+   6.5,
+   16.5
+  ],
+  "right_paddle": [
+   56.5,
+   46.5
+  ]
+ },
+ {
+  "attempt": "0017",
+  "lead": 8,
+  "ball": null,
+  "left_paddle": null,
+  "right_paddle": [
+   56.5,
+   57.5
+  ]
+ },
+ {
+  "attempt": "0017",
+  "lead": 16,
+  "ball": null,
+  "left_paddle": null,
+  "right_paddle": [
+   56.5,
+   57
+  ]
+ },
+ {
+  "attempt": "0017",
+  "lead": 32,
+  "ball": [
+   13.5,
+   21
+  ],
+  "left_paddle": [
+   6.5,
+   22.5
+  ],
+  "right_paddle": [
+   56.5,
+   16
+  ]
+ },
+ {
+  "attempt": "0018",
+  "lead": 0,
+  "ball": [
+   27.5,
+   32
+  ],
+  "left_paddle": [
+   6.5,
+   33.5
+  ],
+  "right_paddle": [
+   56.5,
+   20.5
+  ]
+ },
+ {
+  "attempt": "0018",
+  "lead": 4,
+  "ball": [
+   21.5,
+   27.5
+  ],
+  "left_paddle": [
+   6.5,
+   28.5
+  ],
+  "right_paddle": [
+   56.5,
+   23.5
+  ]
+ },
+ {
+  "attempt": "0018",
+  "lead": 8,
+  "ball": [
+   14.5,
+   22.5
+  ],
+  "left_paddle": [
+   6.5,
+   24.5
+  ],
+  "right_paddle": [
+   56.5,
+   26.5
+  ]
+ },
+ {
+  "attempt": "0018",
+  "lead": 16,
+  "ball": [
+   13.5,
+   11
+  ],
+  "left_paddle": [
+   6.5,
+   12.5
+  ],
+  "right_paddle": [
+   56.5,
+   35.5
+  ]
+ },
+ {
+  "attempt": "0018",
+  "lead": 32,
+  "ball": [
+   38.5,
+   50.5
+  ],
+  "left_paddle": [
+   6.5,
+   46
+  ],
+  "right_paddle": [
+   56.5,
+   51.5
+  ]
+ },
+ {
+  "attempt": "0019",
+  "lead": 0,
+  "ball": [
+   29.5,
+   36
+  ],
+  "left_paddle": [
+   6.5,
+   34
+  ],
+  "right_paddle": [
+   56.5,
+   34
+  ]
+ },
+ {
+  "attempt": "0019",
+  "lead": 4,
+  "ball": [
+   36,
+   46
+  ],
+  "left_paddle": [
+   6.5,
+   43
+  ],
+  "right_paddle": [
+   56.5,
+   53
+  ]
+ },
+ {
+  "attempt": "0019",
+  "lead": 8,
+  "ball": [
+   42.5,
+   55.5
+  ],
+  "left_paddle": [
+   6.5,
+   51
+  ],
+  "right_paddle": [
+   56.5,
+   58.2
+  ]
+ },
+ {
+  "attempt": "0019",
+  "lead": 16,
+  "ball": [
+   55,
+   43.5
+  ],
+  "left_paddle": [
+   6.5,
+   47
+  ],
+  "right_paddle": [
+   56.5,
+   40.5
+  ]
+ },
+ {
+  "attempt": "0019",
+  "lead": 32,
+  "ball": [
+   5.5,
+   37.5
+  ],
+  "left_paddle": [
+   6.5,
+   41.5
+  ],
+  "right_paddle": [
+   56.5,
+   54.5
+  ]
+ },
+ {
+  "attempt": "0020",
+  "lead": 0,
+  "ball": [
+   5,
+   56
+  ],
+  "left_paddle": [
+   6.5,
+   52
+  ],
+  "right_paddle": [
+   56.5,
+   14.5
+  ]
+ },
+ {
+  "attempt": "0020",
+  "lead": 4,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   50
+  ],
+  "right_paddle": [
+   56.5,
+   16
+  ]
+ },
+ {
+  "attempt": "0020",
+  "lead": 8,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   41.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0020",
+  "lead": 16,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   24.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0020",
+  "lead": 32,
+  "ball": [
+   8.5,
+   53
+  ],
+  "left_paddle": [
+   6.5,
+   55.5
+  ],
+  "right_paddle": [
+   56.5,
+   16
+  ]
+ },
+ {
+  "attempt": "0021",
+  "lead": 0,
+  "ball": [
+   49.5,
+   52.5
+  ],
+  "left_paddle": [
+   6.5,
+   55
+  ],
+  "right_paddle": [
+   56.5,
+   39.5
+  ]
+ },
+ {
+  "attempt": "0021",
+  "lead": 4,
+  "ball": [
+   55.2,
+   43
+  ],
+  "left_paddle": [
+   6.5,
+   46
+  ],
+  "right_paddle": [
+   56.5,
+   40.5
+  ]
+ },
+ {
+  "attempt": "0021",
+  "lead": 8,
+  "ball": [
+   43,
+   52
+  ],
+  "left_paddle": [
+   6.5,
+   52.5
+  ],
+  "right_paddle": [
+   56.5,
+   38
+  ]
+ },
+ {
+  "attempt": "0021",
+  "lead": 16,
+  "ball": [
+   17.5,
+   46
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   48.5
+  ]
+ },
+ {
+  "attempt": "0021",
+  "lead": 32,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   15.5
+  ],
+  "right_paddle": [
+   56.5,
+   46.5
+  ]
+ },
+ {
+  "attempt": "0022",
+  "lead": 0,
+  "ball": [
+   28.5,
+   34
+  ],
+  "left_paddle": [
+   6.5,
+   32
+  ],
+  "right_paddle": [
+   56.5,
+   19.5
+  ]
+ },
+ {
+  "attempt": "0022",
+  "lead": 4,
+  "ball": [
+   34.5,
+   44
+  ],
+  "left_paddle": [
+   6.5,
+   41
+  ],
+  "right_paddle": [
+   56.5,
+   30.5
+  ]
+ },
+ {
+  "attempt": "0022",
+  "lead": 8,
+  "ball": [
+   41.3,
+   53.5
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   53.5
+  ]
+ },
+ {
+  "attempt": "0022",
+  "lead": 16,
+  "ball": [
+   54,
+   45
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   43.5
+  ]
+ },
+ {
+  "attempt": "0022",
+  "lead": 32,
+  "ball": [
+   8,
+   38.5
+  ],
+  "left_paddle": [
+   6.5,
+   43
+  ],
+  "right_paddle": [
+   56.5,
+   45
+  ]
+ },
+ {
+  "attempt": "0023",
+  "lead": 0,
+  "ball": [
+   17,
+   24
+  ],
+  "left_paddle": [
+   6.5,
+   26
+  ],
+  "right_paddle": [
+   56.5,
+   31
+  ]
+ },
+ {
+  "attempt": "0023",
+  "lead": 4,
+  "ball": [
+   10.5,
+   19
+  ],
+  "left_paddle": [
+   6.5,
+   20.5
+  ],
+  "right_paddle": [
+   56.5,
+   12.5
+  ]
+ },
+ {
+  "attempt": "0023",
+  "lead": 8,
+  "ball": [
+   10.5,
+   12
+  ],
+  "left_paddle": [
+   6.5,
+   14.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0023",
+  "lead": 16,
+  "ball": [
+   23.5,
+   27.7
+  ],
+  "left_paddle": [
+   6.5,
+   27
+  ],
+  "right_paddle": [
+   56.5,
+   17
+  ]
+ },
+ {
+  "attempt": "0023",
+  "lead": 32,
+  "ball": [
+   49.5,
+   52
+  ],
+  "left_paddle": [
+   6.5,
+   54
+  ],
+  "right_paddle": [
+   56.5,
+   53
+  ]
+ },
+ {
+  "attempt": "0024",
+  "lead": 0,
+  "ball": [
+   48.5,
+   54
+  ],
+  "left_paddle": [
+   6.5,
+   55.5
+  ],
+  "right_paddle": [
+   56.5,
+   34
+  ]
+ },
+ {
+  "attempt": "0024",
+  "lead": 4,
+  "ball": [
+   54.5,
+   44
+  ],
+  "left_paddle": [
+   6.5,
+   47
+  ],
+  "right_paddle": [
+   56.5,
+   40.5
+  ]
+ },
+ {
+  "attempt": "0024",
+  "lead": 8,
+  "ball": [
+   44.5,
+   51
+  ],
+  "left_paddle": [
+   6.5,
+   52
+  ],
+  "right_paddle": [
+   56.5,
+   46.5
+  ]
+ },
+ {
+  "attempt": "0024",
+  "lead": 16,
+  "ball": [
+   19,
+   47.5
+  ],
+  "left_paddle": [
+   6.5,
+   50
+  ],
+  "right_paddle": [
+   56.5,
+   50.5
+  ]
+ },
+ {
+  "attempt": "0024",
+  "lead": 32,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   16
+  ],
+  "right_paddle": [
+   56.5,
+   45.5
+  ]
+ },
+ {
+  "attempt": "0025",
+  "lead": 0,
+  "ball": [
+   23.5,
+   29
+  ],
+  "left_paddle": [
+   6.5,
+   30
+  ],
+  "right_paddle": [
+   56.5,
+   23
+  ]
+ },
+ {
+  "attempt": "0025",
+  "lead": 4,
+  "ball": [
+   17.3,
+   24
+  ],
+  "left_paddle": [
+   6.5,
+   26
+  ],
+  "right_paddle": [
+   56.5,
+   11.5
+  ]
+ },
+ {
+  "attempt": "0025",
+  "lead": 8,
+  "ball": [
+   10.5,
+   19
+  ],
+  "left_paddle": [
+   6.5,
+   20.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0025",
+  "lead": 16,
+  "ball": [
+   17.5,
+   17.7
+  ],
+  "left_paddle": [
+   6.5,
+   18
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0025",
+  "lead": 32,
+  "ball": [
+   42.5,
+   56.5
+  ],
+  "left_paddle": [
+   6.5,
+   52.5
+  ],
+  "right_paddle": [
+   56.5,
+   57
+  ]
+ },
+ {
+  "attempt": "0026",
+  "lead": 0,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   20.5
+  ],
+  "right_paddle": [
+   56.5,
+   22.5
+  ]
+ },
+ {
+  "attempt": "0026",
+  "lead": 4,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   12.5
+  ],
+  "right_paddle": [
+   56.5,
+   11.5
+  ]
+ },
+ {
+  "attempt": "0026",
+  "lead": 8,
+  "ball": [
+   30.5,
+   35
+  ],
+  "left_paddle": [
+   6.5,
+   36.5
+  ],
+  "right_paddle": [
+   56.5,
+   11.5
+  ]
+ },
+ {
+  "attempt": "0026",
+  "lead": 16,
+  "ball": [
+   18,
+   25
+  ],
+  "left_paddle": [
+   6.5,
+   26.5
+  ],
+  "right_paddle": [
+   56.5,
+   15.5
+  ]
+ },
+ {
+  "attempt": "0026",
+  "lead": 32,
+  "ball": [
+   22.5,
+   25.7
+  ],
+  "left_paddle": [
+   6.5,
+   26
+  ],
+  "right_paddle": [
+   56.5,
+   45.5
+  ]
+ },
+ {
+  "attempt": "0027",
+  "lead": 0,
+  "ball": [
+   46.5,
+   56
+  ],
+  "left_paddle": [
+   6.5,
+   57
+  ],
+  "right_paddle": [
+   56.5,
+   46.5
+  ]
+ },
+ {
+  "attempt": "0027",
+  "lead": 4,
+  "ball": [
+   53.5,
+   46.5
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   42.5
+  ]
+ },
+ {
+  "attempt": "0027",
+  "lead": 8,
+  "ball": [
+   47.5,
+   48
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   47
+  ]
+ },
+ {
+  "attempt": "0027",
+  "lead": 16,
+  "ball": [
+   22.5,
+   50
+  ],
+  "left_paddle": [
+   6.5,
+   52.5
+  ],
+  "right_paddle": [
+   56.5,
+   50.5
+  ]
+ },
+ {
+  "attempt": "0027",
+  "lead": 32,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   18
+  ],
+  "right_paddle": [
+   56.5,
+   58.5
+  ]
+ },
+ {
+  "attempt": "0028",
+  "lead": 0,
+  "ball": [
+   18,
+   42
+  ],
+  "left_paddle": [
+   6.5,
+   43.5
+  ],
+  "right_paddle": [
+   56.5,
+   56.5
+  ]
+ },
+ {
+  "attempt": "0028",
+  "lead": 4,
+  "ball": [
+   16.5,
+   37.5
+  ],
+  "left_paddle": [
+   6.5,
+   39.5
+  ],
+  "right_paddle": [
+   56.5,
+   56.5
+  ]
+ },
+ {
+  "attempt": "0028",
+  "lead": 8,
+  "ball": [
+   36,
+   27.5
+  ],
+  "left_paddle": [
+   6.5,
+   30.5
+  ],
+  "right_paddle": [
+   56.5,
+   39.5
+  ]
+ },
+ {
+  "attempt": "0028",
+  "lead": 16,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   13
+  ],
+  "right_paddle": [
+   56.5,
+   15
+  ]
+ },
+ {
+  "attempt": "0028",
+  "lead": 32,
+  "ball": [
+   35.5,
+   32
+  ],
+  "left_paddle": [
+   6.5,
+   33.5
+  ],
+  "right_paddle": [
+   56.5,
+   11
+  ]
+ },
+ {
+  "attempt": "0029",
+  "lead": 0,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   30.5
+  ],
+  "right_paddle": [
+   56.5,
+   57
+  ]
+ },
+ {
+  "attempt": "0029",
+  "lead": 4,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   22.5
+  ],
+  "right_paddle": [
+   56.5,
+   58.5
+  ]
+ },
+ {
+  "attempt": "0029",
+  "lead": 8,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   14
+  ],
+  "right_paddle": [
+   56.5,
+   58
+  ]
+ },
+ {
+  "attempt": "0029",
+  "lead": 16,
+  "ball": [
+   25.5,
+   30.5
+  ],
+  "left_paddle": [
+   6.5,
+   32
+  ],
+  "right_paddle": [
+   56.5,
+   57
+  ]
+ },
+ {
+  "attempt": "0029",
+  "lead": 32,
+  "ball": [
+   15.5,
+   14.3
+  ],
+  "left_paddle": [
+   6.5,
+   15.5
+  ],
+  "right_paddle": [
+   56.5,
+   56.5
+  ]
+ },
+ {
+  "attempt": "0030",
+  "lead": 0,
+  "ball": [
+   25.5,
+   31
+  ],
+  "left_paddle": [
+   6.5,
+   32.5
+  ],
+  "right_paddle": [
+   56.5,
+   58
+  ]
+ },
+ {
+  "attempt": "0030",
+  "lead": 4,
+  "ball": [
+   19.5,
+   26
+  ],
+  "left_paddle": [
+   6.5,
+   27.5
+  ],
+  "right_paddle": [
+   56.5,
+   58.5
+  ]
+ },
+ {
+  "attempt": "0030",
+  "lead": 8,
+  "ball": [
+   13.5,
+   21
+  ],
+  "left_paddle": [
+   6.5,
+   22.5
+  ],
+  "right_paddle": [
+   56.5,
+   57
+  ]
+ },
+ {
+  "attempt": "0030",
+  "lead": 16,
+  "ball": [
+   14.5,
+   14
+  ],
+  "left_paddle": [
+   6.5,
+   15.5
+  ],
+  "right_paddle": [
+   56.5,
+   45
+  ]
+ },
+ {
+  "attempt": "0030",
+  "lead": 32,
+  "ball": [
+   40.5,
+   53
+  ],
+  "left_paddle": [
+   6.5,
+   48.5
+  ],
+  "right_paddle": [
+   56.5,
+   54.5
+  ]
+ },
+ {
+  "attempt": "0031",
+  "lead": 0,
+  "ball": [
+   48.5,
+   53
+  ],
+  "left_paddle": [
+   6.5,
+   55
+  ],
+  "right_paddle": [
+   56.5,
+   34
+  ]
+ },
+ {
+  "attempt": "0031",
+  "lead": 4,
+  "ball": [
+   54.5,
+   43.5
+  ],
+  "left_paddle": [
+   6.5,
+   46
+  ],
+  "right_paddle": [
+   56.5,
+   40.5
+  ]
+ },
+ {
+  "attempt": "0031",
+  "lead": 8,
+  "ball": [
+   44,
+   51
+  ],
+  "left_paddle": [
+   6.5,
+   52.5
+  ],
+  "right_paddle": [
+   56.5,
+   43.5
+  ]
+ },
+ {
+  "attempt": "0031",
+  "lead": 16,
+  "ball": [
+   18.5,
+   46.8
+  ],
+  "left_paddle": [
+   6.5,
+   49
+  ],
+  "right_paddle": [
+   56.5,
+   34.5
+  ]
+ },
+ {
+  "attempt": "0031",
+  "lead": 32,
+  "ball": null,
+  "left_paddle": [
+   6.5,
+   15.5
+  ],
+  "right_paddle": [
+   56.5,
+   17.5
+  ]
+ }
+]

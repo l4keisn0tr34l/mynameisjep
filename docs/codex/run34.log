@@ -1,0 +1,15 @@
+Reading additional input from stdin...
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a25166-6f53-7341-a85a-7fa66b0ab12e
+--------
+user
+Follow docs/codex/BRIEF34.md exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.

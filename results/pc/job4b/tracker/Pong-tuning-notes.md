@@ -1,0 +1,5 @@
+# Pong tracker tuning (calibration games 1-16 ONLY; validation games 17-32 not inspected before labelling)
+- Rules: ball = ramp bg(144,72,17)->white(236,236,236) f=.25..1 step .05, tol 14, area 1-8, crop x2-62,y11-59 (excludes score digits and wall rows); left paddle = ramp to (213,130,74) f=.3..1, tol 14, area 2-40, crop x3-14,y7-64; right paddle = ramp to (92,186,92), tol 16, area 2-40, crop x50-61,y7-64.
+- First attempt: crops y11-59 gave right paddle visible 83.9% (paddle clipped by walls, 2-3 px). Widened crops to y7-64, min area 2 -> right 100%, left 98.4% (9 frames: paddle fully hidden behind a wall or split by the ball), ball visible 87.8% of frames.
+- Diagnostic cross-check with emulator RAM (tuning games only; NOT a label source): RAM bytes 49/54 correlate 1.000 with the detected ball pixel x/y; among 500 frames where RAM-fitted position lies in the ball crop and ram54>0, the ball was detected in 500/500 (recall proxy 1.0); 6 detections occurred where RAM said not in play. Missed ball frames are ram54==0 (ball not on screen) or out of crop.
+- This is the one frozen Pong v1 tracker; validation is one-shot on hand labels of games 17-32.
