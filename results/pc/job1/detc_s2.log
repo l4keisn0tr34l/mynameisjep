@@ -1,0 +1,11 @@
+train rows 225868 val rows 12028
+detc it 1000 loss 0.0193 val 0.0100 27s
+detc it 2000 loss 0.0187 val 0.0097 53s
+detc it 3000 loss 0.0192 val 0.0095 77s
+detc it 4000 loss 0.0165 val 0.0091 103s
+detc it 5000 loss 0.0163 val 0.0089 128s
+detc it 6000 loss 0.0166 val 0.0087 155s
+detc it 7000 loss 0.0155 val 0.0085 180s
+detc it 8000 loss 0.0158 val 0.0084 206s
+detc it 9000 loss 0.0157 val 0.0085 231s
+detc it 10000 loss 0.0151 val 0.0085 257s
