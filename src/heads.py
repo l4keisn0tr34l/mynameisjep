@@ -70,12 +70,19 @@ class Flow(nn.Module):
         for i in range(K):
             tau = torch.full((len(x),), i / K, device=x.device); xh = self(zc, a, x, tau); x = x + (xh - x) / (K - i)
         return zc[:, -1] + x * self.scale
+class DetRes(Flow):
+    """deterministic control with the Flow architecture: noisy-residual input zeroed, tau=0, MSE on normalized residual."""
+    def forward(self, zc, a, rnoisy=None, tau=None):
+        B = len(zc); return super().forward(zc, a, torch.zeros(B, D, device=zc.device), torch.zeros(B, device=zc.device))
+    @torch.no_grad()
+    def sample(self, zc, ac, K=None, noise=None):
+        return zc[:, -1] + self(zc, ac) * self.scale
 def residual_scale(data):
     z = data.Z; d = torch.cat([z[o + S:o + L] - z[o:o + L - S] for o, L in data.spans]); return d.std(0).clamp_min(1e-3)   # within-episode 5-step differences only (audit fix #1)
 def train(kind, updates, out, init=None, seed=0, lr=5e-5, K=5):
     torch.manual_seed(seed); g = torch.Generator(device=dev).manual_seed(seed + 1)
     tr, va = Data("train"), Data("val"); print("train rows", len(tr.rows), "val rows", len(va.rows), flush=True)
-    if kind == "flow": scale = residual_scale(tr); model = Flow(scale).to(dev)
+    if kind in ("flow", "detres"): scale = residual_scale(tr); model = (Flow if kind == "flow" else DetRes)(scale).to(dev)
     else: model = Det().to(dev)
     if init: model.load_state_dict(torch.load(CK / init)["model"])
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-3); t0 = time.time(); best = 1e9
@@ -85,7 +92,9 @@ def train(kind, updates, out, init=None, seed=0, lr=5e-5, K=5):
         with torch.no_grad():
             for _ in range(20):
                 z, a = va.batch(256, gv)
-                if kind == "flow":
+                if kind == "detres":
+                    r = (z[:, 3] - z[:, 2]) / model.scale; L.append(((model(z[:, :3], a) - r) ** 2).mean().item())
+                elif kind == "flow":
                     r = (z[:, 3] - z[:, 2]) / model.scale; tau = torch.rand(256, device=dev, generator=gv); x = (1 - tau[:, None]) * torch.randn(256, D, device=dev, generator=gv) + tau[:, None] * r
                     L.append(((model(z[:, :3], a, x, tau) - r) ** 2).mean().item())
                 else: L.append(((model(z[:, :3], a) - z[:, 1:]) ** 2).mean().item())
@@ -93,7 +102,9 @@ def train(kind, updates, out, init=None, seed=0, lr=5e-5, K=5):
     for it in range(updates):
         for gp in opt.param_groups: gp["lr"] = lr * 0.5 * (1 + np.cos(np.pi * it / updates))
         z, a = tr.batch(128, g)
-        if kind == "flow":
+        if kind == "detres":
+            r = (z[:, 3] - z[:, 2]) / model.scale; loss = ((model(z[:, :3], a) - r) ** 2).mean()
+        elif kind == "flow":
             r = (z[:, 3] - z[:, 2]) / model.scale; tau = torch.rand(128, device=dev, generator=g); tau[:64] = tau[:64] ** 2
             x = (1 - tau[:, None]) * torch.randn(128, D, device=dev, generator=g) + tau[:, None] * r; loss = ((model(z[:, :3], a, x, tau) - r) ** 2).mean()
         elif kind in ("det", "detc"): loss = ((model(z[:, :3], a) - z[:, 1:]) ** 2).mean()
@@ -116,8 +127,8 @@ if __name__ == "__main__" and sys.argv[1] == "train":
 HZ = (1, 2, 5, 8, 10, 15); NB = 2000
 def load_model(name):
     ck = torch.load(CK / f"{name}.pt", map_location=dev)
-    if ck["kind"] == "flow":
-        m = Flow(ck["model"]["scale"].cpu())
+    if ck["kind"] in ("flow", "detres"):
+        m = (Flow if ck["kind"] == "flow" else DetRes)(ck["model"]["scale"].cpu())
     else:
         m = Det()
     m.load_state_dict(ck["model"]); return m.to(dev).eval(), ck
@@ -146,10 +157,22 @@ class Boot:
     def stat(self, f, *arrs):
         em = [self.means(a) for a in arrs]; point = f(*[e.mean() for e in em]); bs = np.array([f(*[e[ix].mean() for e in em]) for ix in self.idx])
         return {"est": float(point), "ci": [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]}
+def test_state(all_windows=False):
+    g21 = load("codex_gate21"); man = json.loads((GATE / "manifest.json").read_text()); ent = []
+    for ep in man["episodes"]:
+        if ep["split"] != "test": continue
+        with np.load(GATE / "episodes" / f"{ep['id']}.npz", allow_pickle=False) as d: ent.append((ep, dict(d.items())))
+    return g21.contexts(ent, all_windows=all_windows)[2]            # (n, slots, 5)
+def free_space_mask(st):                                              # slots 2 (t) and 3 (t+5): agent-block dist > 100 px, agent wall clearance > 25 px at both
+    ok = np.ones(len(st), bool)
+    for k in (2, 3):
+        ag, bl = st[:, k, 0:2], st[:, k, 2:4]
+        ok &= (np.linalg.norm(ag - bl, axis=1) > 100) & (np.minimum(ag, 512 - ag).min(1) > 25)
+    return ok
 def sample_noise(N, M, seed=11): return torch.randn(N, M, 15, D, device=dev, generator=torch.Generator(device=dev).manual_seed(seed))
 @torch.no_grad()
 def rollout(m, z, a, K=None, M=1, noise=None):
-    N = len(z); cur = z[:, None, :3].expand(N, M, 3, D).reshape(N * M, 3, D).clone(); out = []
+    N = len(z); noise = torch.zeros(N, M, 15, D, device=dev) if noise is None else noise; cur = z[:, None, :3].expand(N, M, 3, D).reshape(N * M, 3, D).clone(); out = []
     for t in range(15):
         ac = a[:, None, t:t + 3].expand(N, M, 3, 10).reshape(N * M, 3, 10)
         nxt = m.sample(cur, ac, K, noise[:, :, t].reshape(N * M, D)) if isinstance(m, Flow) else m(cur, ac)[:, -1]
@@ -157,7 +180,7 @@ def rollout(m, z, a, K=None, M=1, noise=None):
     return torch.stack(out, 2)                                  # (N,M,15,192)
 @torch.no_grad()
 def teacher(m, z, a, K=None, M=1, noise=None):
-    N = len(z); out = []
+    N = len(z); noise = torch.zeros(N, M, 15, D, device=dev) if noise is None else noise; out = []
     for t in range(15):
         zc = z[:, None, t:t + 3].expand(N, M, 3, D).reshape(N * M, 3, D); ac = a[:, None, t:t + 3].expand(N, M, 3, 10).reshape(N * M, 3, 10)
         nxt = m.sample(zc, ac, K, noise[:, :, t].reshape(N * M, D)) if isinstance(m, Flow) else m(zc, ac)[:, -1]
@@ -232,6 +255,20 @@ def aleatoric(det_name, flow_name, K=32, M=16):
         r = {"n_windows": n, "det_rmse": det_rmse, "flow_mean_rmse": float(em.pow(2).mean().sqrt()), "flow_spread_rms": float(spread.pow(2).mean().sqrt()),
              "R_spread_over_det_rmse": float(spread.pow(2).mean().sqrt() / det_rmse), "spread_error_ratio": float(spread.pow(2).mean().sqrt() / em.pow(2).mean().sqrt()),
              "shuffled_final_block_spread_rms": float(sh_spread.pow(2).mean().sqrt()), "spearman_spread_error": spearman(spread.cpu().numpy(), em.cpu().numpy())}
+        st = test_state(label == "all_crop_windows"); fm = free_space_mask(st)[:n]; ep = (epiA if label == "all_crop_windows" else ep0)
+        sp2, em2, dd2 = spread.pow(2).cpu().numpy(), em.pow(2).cpu().numpy(), ed.pow(2).sum(-1).cpu().numpy()
+        strata = {}
+        for nm, mk in (("free_space", fm), ("contact_or_near", ~fm)):
+            strata[nm] = {"n": int(mk.sum()), "episodes": int(len(np.unique(ep[mk]))), "det_rmse": float(np.sqrt(dd2[mk].mean())) if mk.any() else None, "flow_mean_rmse": float(np.sqrt(em2[mk].mean())) if mk.any() else None, "flow_spread_rms": float(np.sqrt(sp2[mk].mean())) if mk.any() else None}
+        ids = np.unique(ep); rng_ = np.random.default_rng(0); pair = []
+        for i in ids:
+            a_, b_ = (ep == i) & ~fm, (ep == i) & fm
+            if a_.any() and b_.any(): pair.append((sp2[a_].mean(), sp2[b_].mean()))
+        pair = np.array(pair)
+        if len(pair) > 3:
+            bs = [np.sqrt(pair[ix, 0].mean() / pair[ix, 1].mean()) for ix in rng_.integers(0, len(pair), (NB, len(pair)))]
+            strata["contact_over_free_spread_ratio"] = {"est": float(np.sqrt(pair[:, 0].mean() / pair[:, 1].mean())), "ci": [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))], "episodes_with_both": int(len(pair))}
+        r["strata"] = strata
         out[label] = r; print("ALEATORIC", label, r, flush=True)
     (ROOT / "results/heads_aleatoric.json").write_text(json.dumps(out, indent=1)); return out
 if __name__ == "__main__" and sys.argv[1] in ("eval", "aleatoric"):
