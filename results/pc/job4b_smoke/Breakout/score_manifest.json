@@ -1,0 +1,58 @@
+{
+  "game": "Breakout",
+  "root_seed": 32004,
+  "device": "cuda:0",
+  "smoke": true,
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "versions": {
+    "torch": "2.4.1",
+    "numpy": "1.26.0",
+    "gymnasium": "0.29.1",
+    "ale-py": "0.9.0",
+    "opencv-python": "4.10.0.84",
+    "hydra-core": "1.3.0"
+  },
+  "rom_sha256": "376323f051c3c373c887fd83abead39d87d844ff283d435f4addbfc1710c6fd5",
+  "probe_sha256": "78ade6464d0761c6699fad37a4eb9e1e52c077943f53016295f8a0a32f7f0ba3",
+  "input_sha256": {
+    "agent": "eb6fffa3b6a5e016f8976b3c2452b0e7366274370107c3eff802e3dae2fdfd6a",
+    "env": "20c9c80d164bb89a399755532abbad5a68a4e598da56ea4a1b594d0dc0e65a80",
+    "checkpoint": "08404d2c49d23c49c211243b11af1a0d57d467bf3b25b94bcca9eb3aef1c63db",
+    "trainer": "020f4a168732700e50fb1dcee2e8c0ace2b6bd2ba52931d53d010ac86644c880"
+  },
+  "diamond_source_sha256": {
+    "src/agent.py": "91466e0f35eef1f0fc9780fee25156d7c45eada5ad9a11b6d959f1e20d0c4f2e",
+    "src/envs/env.py": "9fe34e2898275d47242132e55d865478afedea0d87b778e0ffd4b8144e415faa",
+    "src/envs/atari_preprocessing.py": "02c39d6b449c699d37b5c0335ce381600ebba426604634173841c6dc2c971728",
+    "src/models/diffusion/diffusion_sampler.py": "526921bebadcc7b7d349f0f80f0b64cf0cd05ae0033105a5c84ce80bcc84418d",
+    "src/models/diffusion/denoiser.py": "6dc645ec0789575a9cdf57a8f0156418974f2831b9ed1eb35a4249536b26b0dd",
+    "src/models/diffusion/inner_model.py": "524e99e1acfeccfad18dd2d82830ac679fcf8d2f070e680cbdbbb214a1d539cd",
+    "src/models/actor_critic.py": "16f5a659e44a4754e7ebfda346a4b8b63c782d95ff604028341e5e8fe84726f2"
+  },
+  "actions": [
+    "NOOP",
+    "FIRE",
+    "RIGHT",
+    "LEFT"
+  ],
+  "train_env": {
+    "id": "BreakoutNoFrameskip-v4",
+    "done_on_life_loss": true,
+    "size": 64,
+    "max_episode_steps": null
+  },
+  "sampler": {
+    "num_steps_denoising": 3,
+    "sigma_min": 0.002,
+    "sigma_max": 5.0,
+    "rho": 7,
+    "order": 1,
+    "s_churn": 0.0,
+    "s_tmin": 0.0,
+    "s_tmax": "inf",
+    "s_noise": 1.0
+  },
+  "member_chunk": 4,
+  "palette": null,
+  "labels": null
+}
