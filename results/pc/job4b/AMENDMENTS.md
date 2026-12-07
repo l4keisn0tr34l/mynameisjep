@@ -5,3 +5,6 @@
 
 ## Breakout v2 validation (one-shot, 2026-12-07T16:50:00+00:00)
 Fresh root results/pc/job4b_v2, root seed 32104, 32 cal + 128 test games, labels = Breakout-v2-calibration-labels.json (80 blind hand labels, visual estimates +-1 px, committed before the tracker saw them; labels from a grid-overlay montage). Result (registered thresholds): ball n=72 visible, precision 0.986, recall 0.972, median 0.32 px, p90 0.71 px: PASS; paddle n=80, P=R=1.0, median 0.02, p90 0.35: PASS. Sticky-action check ran (sticky.json). Full scoring started after validation.
+
+## Boxing tracker validation (one-shot, 2026-12-07T20:32:49+00:00)
+Tuned on calibration games 1-16 only; validated once on 80 hand labels of games 17-32 (visual centroid estimates of whole sprites incl. extended arm, +-1 px, more for arm-extended poses; committed before the tracker saw them). white_player: n=80, P=R=1.0, median 0.47 px, p90 1.23 px PASS; black_player: n=80, P=R=1.0, median 0.46 px, p90 1.26 px PASS. No v2 needed for Boxing.

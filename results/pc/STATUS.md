@@ -1,2 +1,2 @@
-# PC status 2026-12-07T16:50:04+00:00
-JOB_4b: Pong scored (summary pushed; competent, newest/full assessed, replace not assessed). Breakout v2: fresh collection done (root job4b_v2, seed 32104), tracker v2 PASSED one-shot validation on fresh blind labels (ball P .986 R .972 med .32px; paddle P=R=1), sticky check done, scoring running now (~70 min). Next: Boxing (collect, tracker, sticky, score), descriptive pixel/feature attribution for evaluator-passing games, decision stage, DONE_4b.md.
+# PC status 2026-12-07T20:32:49+00:00
+JOB_4b: Pong scored; Breakout v2 scored (tracker v2 passed fresh validation); Boxing: collected, tracker frozen on games 1-16, one-shot validation on hand labels PASSED first attempt (both fighters P=R=1.0, median 0.47 px, p90 1.2 px), sticky check done, scoring running now (~70 min). Next: descriptive pixel/feature attribution for the three games (src/diamond_descriptive.py), decision stage, DONE_4b.md.
