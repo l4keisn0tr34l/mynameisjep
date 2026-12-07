@@ -1,0 +1,2 @@
+DONE_SEED_1
+SEED1_EVAL_RERUN_OK (DONE_SEED_1 above was written before the eval crash; eval rerun manually after pinning transformers==4.57.6)

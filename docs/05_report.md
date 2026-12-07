@@ -247,3 +247,12 @@ Consequences: (1) G5 'diffusion-style training regularizes the mean predictor' i
 (2) G4 'more denoising steps hurt': the K-effect is partly an averaging artefact: member/ensemble-mean MSE ratio is 1.20 (K=1), 1.14 (K=2), 1.08 (K=4), 1.04 (K=8), 1.01 (K=32) at h10: K=1 members are noisy and averaging removes it. Per member, K=1 vs K=32 is 0.298 vs 0.307 at h10 (~3%) but 0.478 vs 0.567 at h15 (16% better for K=1): a real but smaller effect at h15 only.
 (3) Independent finding: a plain dropout ensemble improves the deterministic head's long-horizon MSE by 6-13% (det 0.3469 -> 0.3023 at h15): ensembling reduces model-error variance in free-running; any method claiming gains from stochastic sampling must beat an equal-size deterministic ensemble.
 (4) The G1/G2/G3 verdicts are unaffected. Process lesson recorded: comparing an ensemble mean with single forecasts is not a like-for-like comparison; the pre-registration should have required per-member MSE.
+
+# JOB_1 seed 1 (PC agent, RTX 3060 Ti; pushed to branch pc-results; results/pc/job1/; run with an EARLIER src/heads.py, commit 799afa8, i.e. the OLD evaluator without per-member/MC-dropout controls; JOB_3 re-evaluation pending). Replication of the seed-0 pattern:
+- G1: det_s1 h10 skill vs persistence 88.2% (A0 88.0%), one-step MSE 0.0093: PASS again; det_s1 MSE h1/5/10/15 = 0.0093/0.0925/0.2165/0.3076.
+- G2: R = 0.115 (all windows), 0.076 (anchors) < 0.25; contact/free spread ratio 1.17 [0.93,1.59] (all), 1.62 [1.22,3.05] (anchors, 11 episodes): same as seed 0 (0.095/0.065; 1.19; 1.63). Spearman(spread,error) 0.61/0.69.
+- G4: flow ensemble-mean MSE grows with K (h15: K1 0.435, K2 0.418, K4 0.459, K8 0.500, K32 0.532) as in seed 0 (ensemble-mean basis, confounded by averaging; per-member control not available for this seed until JOB_3).
+- Drift (1-NN ratio h5/10/15): det 1.58/1.24/1.49, detr 1.51/1.06/1.26, detres 2.26/2.06/2.30, flow K1 2.91/2.37/2.75: same ordering as seed 0 (flow and detres far more off-support than DET).
+- detres (residual-token deterministic control) is again much worse than DET (h15 0.493 vs 0.308), reproducing seed 0.
+- K=5 BPTT (detr) vs one-step continuation (detc): h15 0.297 vs 0.338, h10 0.2455 vs 0.2418 (G3 contrasts printed above in the run log).
+Seed-to-seed agreement supports that the seed-0 conclusions (G1, G2, drift ordering, detres inferiority) are not single-seed accidents. Seed 2 pending.
