@@ -1,0 +1,187 @@
+A.L.E: Arcade Learning Environment (version 0.9.0+750d7f9)
+[Powered by Stella]
+/home/aarnav/ext_repos/diamond_job/diamond/src/agent.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  sd = torch.load(Path(path_to_ckpt), map_location=self.device)
+scored cal/0000, 44.18s
+scored cal/0001, 43.94s
+scored cal/0002, 46.36s
+scored cal/0003, 44.53s
+scored cal/0004, 43.47s
+scored cal/0005, 44.03s
+scored cal/0006, 43.76s
+scored cal/0007, 45.08s
+scored cal/0008, 45.65s
+scored cal/0009, 44.89s
+scored cal/0010, 45.31s
+scored cal/0011, 44.79s
+scored cal/0012, 44.63s
+scored cal/0013, 43.28s
+scored cal/0014, 42.33s
+scored cal/0015, 43.01s
+scored cal/0016, 10.77s
+scored cal/0017, 11.27s
+scored cal/0018, 11.48s
+scored cal/0019, 10.71s
+scored cal/0020, 11.29s
+scored cal/0021, 10.54s
+scored cal/0022, 10.90s
+scored cal/0023, 10.66s
+scored cal/0024, 10.66s
+scored cal/0025, 10.67s
+scored cal/0026, 10.90s
+scored cal/0027, 11.60s
+scored cal/0028, 10.97s
+scored cal/0029, 10.91s
+scored cal/0030, 10.28s
+scored cal/0031, 10.09s
+scored test/0000, 26.11s
+scored test/0001, 26.48s
+scored test/0002, 25.36s
+scored test/0003, 25.06s
+scored test/0004, 25.92s
+scored test/0005, 26.31s
+scored test/0006, 25.20s
+scored test/0007, 26.61s
+scored test/0008, 25.51s
+scored test/0009, 24.27s
+scored test/0010, 25.74s
+scored test/0011, 27.44s
+scored test/0012, 24.28s
+scored test/0013, 25.75s
+scored test/0014, 28.38s
+scored test/0015, 24.41s
+scored test/0016, 25.00s
+scored test/0017, 27.35s
+scored test/0018, 24.51s
+scored test/0019, 26.06s
+scored test/0020, 26.04s
+scored test/0021, 25.43s
+scored test/0022, 25.43s
+scored test/0023, 25.03s
+scored test/0024, 26.64s
+scored test/0025, 24.16s
+scored test/0026, 26.10s
+scored test/0027, 25.84s
+scored test/0028, 24.91s
+scored test/0029, 25.01s
+scored test/0030, 26.49s
+scored test/0031, 24.92s
+scored test/0032, 26.56s
+scored test/0033, 26.48s
+scored test/0034, 25.11s
+scored test/0035, 25.49s
+scored test/0036, 26.16s
+scored test/0037, 26.41s
+scored test/0038, 25.57s
+scored test/0039, 25.78s
+scored test/0040, 25.29s
+scored test/0041, 25.74s
+scored test/0042, 25.59s
+scored test/0043, 25.26s
+scored test/0044, 25.56s
+scored test/0045, 26.89s
+scored test/0046, 25.68s
+scored test/0047, 25.07s
+scored test/0048, 25.60s
+scored test/0049, 24.79s
+scored test/0050, 25.97s
+scored test/0051, 25.24s
+scored test/0052, 25.59s
+scored test/0053, 25.66s
+scored test/0054, 25.67s
+scored test/0055, 25.39s
+scored test/0056, 25.57s
+scored test/0057, 24.49s
+scored test/0058, 25.82s
+scored test/0059, 26.33s
+scored test/0060, 24.16s
+scored test/0061, 25.59s
+scored test/0062, 26.41s
+scored test/0063, 24.44s
+scored test/0064, 25.49s
+scored test/0065, 24.73s
+scored test/0066, 25.85s
+scored test/0067, 24.44s
+scored test/0068, 25.46s
+scored test/0069, 25.51s
+scored test/0070, 24.25s
+scored test/0071, 26.52s
+scored test/0072, 26.48s
+scored test/0073, 24.72s
+scored test/0074, 25.79s
+scored test/0075, 25.22s
+scored test/0076, 25.02s
+scored test/0077, 25.02s
+scored test/0078, 24.96s
+scored test/0079, 26.12s
+scored test/0080, 24.42s
+scored test/0081, 26.29s
+scored test/0082, 25.35s
+scored test/0083, 24.80s
+scored test/0084, 25.37s
+scored test/0085, 25.13s
+scored test/0086, 24.51s
+scored test/0087, 25.51s
+scored test/0088, 27.07s
+scored test/0089, 24.54s
+scored test/0090, 26.56s
+scored test/0091, 25.66s
+scored test/0092, 25.91s
+scored test/0093, 27.16s
+scored test/0094, 25.88s
+scored test/0095, 25.43s
+scored test/0096, 24.99s
+scored test/0097, 25.18s
+scored test/0098, 27.25s
+scored test/0099, 24.62s
+scored test/0100, 25.11s
+scored test/0101, 25.63s
+scored test/0102, 25.15s
+scored test/0103, 24.72s
+scored test/0104, 25.72s
+scored test/0105, 25.94s
+scored test/0106, 25.00s
+scored test/0107, 25.38s
+scored test/0108, 24.88s
+scored test/0109, 25.30s
+scored test/0110, 25.89s
+scored test/0111, 26.44s
+scored test/0112, 25.68s
+scored test/0113, 25.87s
+scored test/0114, 26.42s
+scored test/0115, 24.81s
+scored test/0116, 24.72s
+scored test/0117, 26.85s
+scored test/0118, 25.64s
+scored test/0119, 24.93s
+scored test/0120, 26.70s
+scored test/0121, 24.51s
+scored test/0122, 26.18s
+scored test/0123, 24.94s
+scored test/0124, 25.24s
+scored test/0125, 25.30s
+scored test/0126, 28.13s
+scored test/0127, 25.08s
+	Command being timed: "/home/aarnav/ext_repos/diamond_job/venv/bin/python -I -B -u src/diamond_probe.py --stage score --game Pong --diamond /home/aarnav/ext_repos/diamond_job/diamond --assets /home/aarnav/ext_repos/diamond_job/ckpt/atari_100k --output /home/aarnav/jepresearch/results/pc/job4b --member-chunk 4 --palette /home/aarnav/jepresearch/results/pc/job4b/tracker/Pong-palette.json --labels /home/aarnav/jepresearch/results/pc/job4b/tracker/Pong-calibration-labels.json"
+	User time (seconds): 5891.46
+	System time (seconds): 2153.19
+	Percent of CPU this job got: 181%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:13:48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1222680
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 162
+	Minor (reclaiming a frame) page faults: 605241
+	Voluntary context switches: 383336
+	Involuntary context switches: 37390354
+	Swaps: 0
+	File system inputs: 7227
+	File system outputs: 11688
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

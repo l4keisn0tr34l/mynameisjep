@@ -3,3 +3,6 @@
 - Labels (tracker/Pong-calibration-labels.json): my visual estimates (+-1 px) from gridded raw frames of games 17-32 with no detector output shown; 64 ball-visible, 78 left-paddle-visible, 80 right-paddle-visible labels of 80.
 - Validation (Pong/tracker_validation.json): ball P=1.0 R=1.0 median 0.5 px p90 0.71; left_paddle P=1.0 R=1.0 median 0.5 p90 1.0; right_paddle P=1.0 R=1.0 median 0.5 p90 0.77 => all pass the prereg thresholds.
 - Collect: 32 cal + 128 test, sticky stage run (exit 0). Scoring (chunk 4) started; ~44 s per calibration anchor.
+
+## Scoring finished (74 min wall, exit 0, torch peak alloc/reserved in timing-*.json)
+Pong/summary.json: competent=True (all 8 pixel/object skill ratios <=0.146 with CI upper <1); 128 test + 32 cal anchors, 0 duplicate test windows, shuffle_unchanged 0. Attribution (registered physical loss): newest assessed, recovery -0.699, null 0.218, excess -0.917, simultaneous CI [-3.253, 0.064]; full assessed, recovery 0.472, null 0.218, excess 0.254, CI [-0.776, 0.946]; replace NOT assessed (ref_pass=False: sampler-reference distances on true contexts are exactly 0, so the registered stability check cannot pass). G2 spread status at h=1 and h=8: unresolved. Left/right branch test: 4 positive / 6 negative of 10 usable (coverage 128 recorded), positive_test False. No game-level decision is made here (needs all three games).
