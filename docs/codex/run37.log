@@ -489,3 +489,284 @@ kinematics/reacher/ood_test 57249 100 Counter({('actions', 'length', 'seed', 'vi
 web search: 
 web search: 
 web search: 
+web search: https://www.nicklashansen.com/mmbench2/
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+for u in [
+'https://huggingface.co/api/datasets/quentinll/lewm-pusht?blobs=true',
+'https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1',
+'https://api.github.com/repos/jurgisp/memory-maze/license',
+'https://api.github.com/repos/open-gigaai/giga-world-1/license',
+'https://api.github.com/repos/eloialonso/diamond/license',
+'https://huggingface.co/api/models/nicklashansen/dreamer4?blobs=true',
+'https://huggingface.co/api/models/open-gigaai/Giga-World-1?blobs=true']:
+ try:
+  with urllib.request.urlopen(u,timeout=6) as r: d=json.load(r)
+  print(u, d.get('license'),(d.get('cardData') or {}).get('license'),len(d.get('tree',[])))
+  for x in d.get('tree',[]):
+   if any(k in x['path'] for k in ['env','rollout','eval']): print(x['path'])
+  for x in d.get('siblings',[])[:20]: print(x['rfilename'],x.get('size'))
+ except Exception as e: print(u,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: 'checkpoint'
+ succeeded in 3426ms:
+https://huggingface.co/api/datasets/quentinll/lewm-pusht?blobs=true None mit 0
+.gitattributes 2504
+README.md 136
+pusht_expert_train.h5.zst 13136247974
+https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1 None None 113
+environment.yaml
+src/env_wrapper.py
+src/envs
+src/envs/__init__.py
+src/envs/atari.py
+src/envs/box2d.py
+src/envs/dmcontrol.py
+src/envs/maniskill.py
+src/envs/metaworld.py
+src/envs/mujoco.py
+src/envs/ogbench.py
+src/envs/pygame.py
+src/envs/robodesk.py
+src/envs/tasks
+src/envs/tasks/bipedal_walker.py
+src/envs/tasks/dmcontrol
+src/envs/tasks/dmcontrol/ball_in_cup.py
+src/envs/tasks/dmcontrol/ball_in_cup.xml
+src/envs/tasks/dmcontrol/cartpole.py
+src/envs/tasks/dmcontrol/cartpole.xml
+src/envs/tasks/dmcontrol/cheetah.py
+src/envs/tasks/dmcontrol/cheetah.xml
+src/envs/tasks/dmcontrol/finger.py
+src/envs/tasks/dmcontrol/fish.py
+src/envs/tasks/dmcontrol/fish.xml
+src/envs/tasks/dmcontrol/giraffe.py
+src/envs/tasks/dmcontrol/giraffe.xml
+src/envs/tasks/dmcontrol/hopper.py
+src/envs/tasks/dmcontrol/hopper.xml
+src/envs/tasks/dmcontrol/jumper.py
+src/envs/tasks/dmcontrol/jumper.xml
+src/envs/tasks/dmcontrol/pendulum.py
+src/envs/tasks/dmcontrol/pendulum.xml
+src/envs/tasks/dmcontrol/reacher.py
+src/envs/tasks/dmcontrol/reacher_four_links.xml
+src/envs/tasks/dmcontrol/reacher_three_links.xml
+src/envs/tasks/dmcontrol/spinner.py
+src/envs/tasks/dmcontrol/spinner.xml
+src/envs/tasks/dmcontrol/spinner_four_arms.xml
+src/envs/tasks/dmcontrol/walker.py
+src/envs/tasks/dmcontrol/walker.xml
+src/envs/tasks/dmcontrol/walker_incline.xml
+src/envs/tasks/lunarlander.py
+src/envs/tasks/maniskill.py
+src/envs/tasks/ogbench_maze.py
+src/envs/tasks/pygame
+src/envs/tasks/pygame/__init__.py
+src/envs/tasks/pygame/air_hockey.py
+src/envs/tasks/pygame/bird_attack.py
+src/envs/tasks/pygame/cartpole.py
+src/envs/tasks/pygame/chase_evade.py
+src/envs/tasks/pygame/coconut_dodge.py
+src/envs/tasks/pygame/coinrun.py
+src/envs/tasks/pygame/cowboy.py
+src/envs/tasks/pygame/dungeon.py
+src/envs/tasks/pygame/firefly.py
+src/envs/tasks/pygame/foraging.py
+src/envs/tasks/pygame/frozen_lake.py
+src/envs/tasks/pygame/highway.py
+src/envs/tasks/pygame/landing.py
+src/envs/tasks/pygame/orchard_gardener.py
+src/envs/tasks/pygame/plankton.py
+src/envs/tasks/pygame/point_maze.py
+src/envs/tasks/pygame/pong.py
+src/envs/tasks/pygame/potion.py
+src/envs/tasks/pygame/reacher.py
+src/envs/tasks/pygame/rocket_collect.py
+src/envs/tasks/pygame/spaceship.py
+src/envs/tasks/pygame/whirlpool.py
+src/envs/wrappers
+src/envs/wrappers/__init__.py
+src/envs/wrappers/pixels.py
+src/envs/wrappers/render.py
+src/envs/wrappers/timeout.py
+src/envs/wrappers/vectorized_multitask.py
+https://api.github.com/repos/jurgisp/memory-maze/license {'key': 'mit', 'name': 'MIT License', 'spdx_id': 'MIT', 'url': 'https://api.github.com/licenses/mit', 'node_id': 'MDc6TGljZW5zZTEz'} None 0
+https://api.github.com/repos/open-gigaai/giga-world-1/license {'key': 'apache-2.0', 'name': 'Apache License 2.0', 'spdx_id': 'Apache-2.0', 'url': 'https://api.github.com/licenses/apache-2.0', 'node_id': 'MDc6TGljZW5zZTI='} None 0
+https://api.github.com/repos/eloialonso/diamond/license {'key': 'mit', 'name': 'MIT License', 'spdx_id': 'MIT', 'url': 'https://api.github.com/licenses/mit', 'node_id': 'MDc6TGljZW5zZTEz'} None 0
+https://huggingface.co/api/models/nicklashansen/dreamer4?blobs=true None mit 0
+.gitattributes 1519
+README.md 1178
+config.json 191
+dynamics.pt 511868041
+tokenizer.pt 256658341
+https://huggingface.co/api/models/open-gigaai/Giga-World-1?blobs=true None apache-2.0 0
+.gitattributes 2425
+README.md 7713
+assets/main_page.png 1546409
+assets/training_pipeline.svg 3899
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_encoder/config.json 479
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_encoder/model.safetensors 1261589472
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/image_processor/preprocessor_config.json 466
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/model_index.json 552
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/scheduler/scheduler_config.json 883
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/config.json 854
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00001-of-00005.safetensors 4972389712
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00002-of-00005.safetensors 4899225672
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00003-of-00005.safetensors 4966309504
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00004-of-00005.safetensors 4999880704
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model-00005-of-00005.safetensors 2885866152
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/text_encoder/model.safetensors.index.json 22476
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/special_tokens_map.json 7079
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/spiece.model 4548313
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/tokenizer.json 16837459
+before_stage1/Wan2p1_1p3B-FunContro-GigaRobo-alpha-diffusers/tokenizer/tokenizer_config.json 61758
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+u='https://api.github.com/repos/nicklashansen/mmbench2/git/trees/main?recursive=1'
+with urllib.request.urlopen(u,timeout=8) as r: files=[x['path'] for x in json.load(r)['tree']]
+print([p for p in files if p.count('/')<2 and p.endswith('.py')])
+for path in ('src/envs/dmcontrol.py','src/env_wrapper.py','src/download_checkpoints.py','src/model.py','src/envs/tasks/dmcontrol/ball_in_cup.py'):
+ try:
+  with urllib.request.urlopen('https://raw.githubusercontent.com/nicklashansen/mmbench2/main/'+path,timeout=8) as r: lines=r.read().decode().splitlines()
+  print(path)
+  for i,l in enumerate(lines,1):
+   if any(k in l for k in ['cup','1000','render','context','cuda','coverage','action_repeat','npz','action_dim','get_state','frame_skip']): print(i,l)
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: Dreamer 4 official danijar dreamer4 minecraft checkpoint released official code danijar.com ...
+ succeeded in 2434ms:
+['create_task_embeddings.py', 'src/__init__.py', 'src/collect_data.py', 'src/curiosity.py', 'src/download_checkpoints.py', 'src/download_dataset.py', 'src/env_wrapper.py', 'src/interactive.py', 'src/model.py', 'src/plan_cem.py', 'src/preprocess_dataset.py', 'src/sharded_frame_dataset.py', 'src/task_set.py', 'src/train_dynamics.py', 'src/train_tokenizer.py', 'src/uncertainty.py', 'src/wm_dataset.py']
+src/envs/dmcontrol.py
+4 from envs.tasks.dmcontrol import cartpole, cheetah, walker, hopper, reacher, ball_in_cup, pendulum, fish, giraffe, spinner, jumper, finger
+59 			'score': self._cumulative_reward/1000,
+78 	def render(self, width=224, height=224, camera_id=None):
+79 		return self.env.physics.render(height, width, camera_id or self.camera_id)
+91 	domain = dict(cup='ball_in_cup', pointmass='point_mass').get(domain, domain)
+src/env_wrapper.py
+12   - env.action_space.shape -> (action_dim,)
+39         self.render_size = img_size
+42         self.action_dim = None
+58     def __init__(self, task: str, img_size: int = 224, action_dim: int = 16, seed: int = 0,
+59                  render_size: int = 224):
+62         self.action_dim = action_dim
+64         # Render at render_size then downsample to img_size with bilinear if they differ,
+66         cfg = _EnvCfg(task, img_size=render_size, seed=seed)
+68         self._real_action_dim = cfg.action_dim
+92         # Resize to img_size using bilinear if the rendered frame doesn't already match,
+94         # configured render size, which can diverge from what the env actually returns.
+110         """Zero-pad action to universal action_dim."""
+111         if action.shape[0] == self.action_dim:
+113         padded = np.zeros(self.action_dim, dtype=np.float32)
+src/download_checkpoints.py
+9     coverage_aware  coverage-aware finetuned world model
+14     python download_checkpoints.py --variant coverage_aware
+24 VARIANTS = ["base", "coverage_aware", "combined"]
+src/model.py
+161     def __init__(self, dim: int, base: float = 10000.0):
+651     def __init__(self, d_model: int, action_dim: int = 16, hidden_mult: float = 2.0):
+654         self.action_dim = int(action_dim)
+660         self.fc1 = nn.Linear(self.action_dim, hidden)
+927         self.action_encoder = ActionEncoder(d_model=self.d_model, action_dim=16)
+1071     with torch.autocast(device_type="cuda", enabled=False):
+src/envs/tasks/dmcontrol/ball_in_cup.py
+7 from dm_control.suite import ball_in_cup
+24     return resources.GetResource(os.path.join(_TASKS_DIR, 'ball_in_cup.xml')), common.ASSETS
+27 @ball_in_cup.SUITE.add('custom')
+58 # cup are mounted on) is recolored to a complementary purple #6b578a.
+60 # stock colors so the cup, ball, finger, and target geometry look identical.
+90 @ball_in_cup.SUITE.add('custom')
+96   `ball_in_cup.catch` — only the skybox and floor textures differ.
+98   physics = ball_in_cup.Physics.from_xml_string(
+99       common.read_model('ball_in_cup.xml'), _var1_assets())
+100   task = ball_in_cup.BallInCup(random=random)
+124 class CustomBallInCup(ball_in_cup.BallInCup):
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request,json
+for url in ['https://huggingface.co/api/datasets/AlayaLab/WildWorld','https://huggingface.co/api/datasets/AlayaLab/WildWorld/tree/main','https://huggingface.co/api/models?author=AlayaLab&search=wild','https://huggingface.co/api/datasets?author=AlayaLab&search=wild','https://huggingface.co/datasets/lerobot/pusht/resolve/main/meta/info.json','https://huggingface.co/datasets/lerobot/pusht_keypoints/resolve/main/meta/info.json']:
+ try:
+  with urllib.request.urlopen(url,timeout=7) as r: d=json.load(r)
+  if isinstance(d,dict):
+   print(url,{k:d[k] for k in d if k in {'cardData','usedStorage','total_episodes','total_frames','features'}},len(d.get('siblings',[])),d.get('siblings',[])[:5])
+  else: print(url,str(d)[:1600])
+ except Exception as e: print(url,e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: https://huggingface.co/datasets/AlayaLab/WildWorld
+ succeeded in 3509ms:
+https://huggingface.co/api/datasets/AlayaLab/WildWorld {'cardData': {'task_categories': ['text-to-video', 'image-to-video', 'video-to-video', 'keypoint-detection'], 'language': ['en'], 'license': 'other', 'license_name': 'license', 'license_link': 'https://github.com/AlayaLab/WildWorld/raw/refs/heads/main/LICENSE', 'arxiv': 2603.23497, 'extra_gated_heading': 'Before submitting your request, please make sure you have reviewed and acknowledged the WildWorld dataset license: https://github.com/AlayaLab/WildWorld/blob/main/LICENSE', 'extra_gated_description': 'Your submitted information will be used only to verify dataset access eligibility and will not be shared or used for any other purpose.', 'extra_gated_fields': {'First Name': 'text', 'Last Name': 'text', 'Country': 'country', 'Affiliation': 'text', 'By clicking Submit below, I accept the terms of the WildWorld dataset license': 'checkbox', 'geo': 'ip_location'}, 'extra_gated_button_content': 'Submit'}, 'usedStorage': 7997212819156} 13740 [{'rfilename': '.gitattributes'}, {'rfilename': 'README.md'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/depth.mkv'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/rgb.mp4'}, {'rfilename': 'data_part1/--CCuUSOQ3KIMF2SHyaWpA/skeleton.npz'}]
+https://huggingface.co/api/datasets/AlayaLab/WildWorld/tree/main [{'type': 'directory', 'oid': '203d4eb2062351a013f6c1b9cbf9df080f542bd9', 'size': 0, 'path': 'data_part1'}, {'type': 'file', 'oid': 'c4ca7dd7d046df73db065f37ae06c96edd4ccfc1', 'size': 2587, 'path': '.gitattributes'}, {'type': 'file', 'oid': '0ac55dc89a609976644265193d3df4002296336e', 'size': 3737, 'path': 'README.md'}, {'type': 'file', 'oid': '2a24903d8a4eb22c37faafb51ea7962d2469f961', 'size': 62854, 'path': 'skeleton_edges.json'}]
+https://huggingface.co/api/models?author=AlayaLab&search=wild []
+https://huggingface.co/api/datasets?author=AlayaLab&search=wild [{'_id': '6a4006d8529730dd54fe5940', 'id': 'AlayaLab/WildWorld', 'author': 'AlayaLab', 'disabled': False, 'gated': 'manual', 'lastModified': '2026-07-27T05:21:16.000Z', 'likes': 15, 'trendingScore': 0, 'private': False, 'sha': '54e98414dc58579528a6e1933a56d0d640e442df', 'description': '\n\nWildWorld: A Large-Scale Dataset for Dynamic World Modelingwith Actions and Explicit State toward Generative ARPG\n\n\n  \n    \n  \n  \n    \n  \n  \n    \n  \n  \n    \n  \n  \n    \n  \n\n\n\n\nThis repo contains the dataset proposed in\n\nWildWorld: A Large-Scale Dataset for Dynamic World Modeling with Actions and Explicit State toward Generative ARPG\nZhen Li, Zian Meng, Shuwei Shi, Wenshuo Peng, Yuwei Wu, Bo Zheng, Chuanhao Li, Kaipeng Zhang\nAlaya Studio, Shanda AI Research Tokyo; Beijing Institute of… See the full description on the dataset page: https://huggingface.co/datasets/AlayaLab/WildWorld.', 'downloads': 2467, 'tags': ['task_categories:text-to-video', 'task_categories:image-to-video', 'task_categories:video-to-video', 'task_categories:keypoint-detection', 'language:en', 'license:other', 'modality:video', 'arxiv:2603.23497', 'region:us'], 'createdAt': '2026-06-27T17:22:32.000Z', 'key': ''}]
+https://huggingface.co/datasets/lerobot/pusht/resolve/main/meta/info.json {'total_episodes': 206, 'total_frames': 25650, 'features': {'observation.image': {'dtype': 'video', 'shape': [96, 96, 3], 'names': ['height', 'width', 'channel'], 'video_info': {'video.fps': 10.0, 'video.codec': 'av1', 'video.pix_fmt': 'yuv420p', 'video.is_depth_map': False, 'has_audio': False}}, 'observation.state': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10.0}, 'action': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10.0}, 'episode_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'frame_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'timestamp': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.reward': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.done': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10.0}, 'next.success': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10.0}, 'index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}, 'task_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10.0}}} 0 []
+https://huggingface.co/datasets/lerobot/pusht_keypoints/resolve/main/meta/info.json {'total_episodes': 206, 'total_frames': 25650, 'features': {'observation.state': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10}, 'observation.environment_state': {'dtype': 'float32', 'shape': [16], 'names': {'motors': ['motor_0', 'motor_1', 'motor_2', 'motor_3', 'motor_4', 'motor_5', 'motor_6', 'motor_7', 'motor_8', 'motor_9', 'motor_10', 'motor_11', 'motor_12', 'motor_13', 'motor_14', 'motor_15']}, 'fps': 10}, 'action': {'dtype': 'float32', 'shape': [2], 'names': {'motors': ['motor_0', 'motor_1']}, 'fps': 10}, 'episode_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'frame_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'timestamp': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10}, 'next.reward': {'dtype': 'float32', 'shape': [1], 'names': None, 'fps': 10}, 'next.done': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10}, 'next.success': {'dtype': 'bool', 'shape': [1], 'names': None, 'fps': 10}, 'index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}, 'task_index': {'dtype': 'int64', 'shape': [1], 'names': None, 'fps': 10}}} 0 []
+
+exec
+/usr/bin/zsh -lc "python - <<'PY'
+import urllib.request
+base='https://raw.githubusercontent.com/'
+for p in ['nicklashansen/mmbench2/main/src/interactive.py','nicklashansen/dreamer4/main/README.md','xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/scripts/record.py','galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py']:
+ print(p)
+ try:
+  with urllib.request.urlopen(base+p,timeout=7) as r: lines=r.read().decode().splitlines()
+  for i,l in enumerate(lines,1):
+   if any(k in l.lower() for k in ['max_episode_steps','context_len','history_len','deque','horizon','qpos','jacob','joint_pos','summar','fp16','bfloat16','dataset','_get_state','action_space','cuda','autocast','training step']):
+    print(i,l[:180])
+ except Exception as e: print(e)
+PY" in /home/paprika/jepresearch
+web search: 
+web search: https://github.com/AlayaLab/WildWorld
+ succeeded in 2092ms:
+nicklashansen/mmbench2/main/src/interactive.py
+56 torch.backends.cuda.matmul.allow_tf32 = True
+215         with torch.autocast(device_type=device.type, enabled=(use_amp and device.type == "cuda")):
+239         with torch.autocast(device_type=device.type, enabled=(use_amp and device.type == "cuda")):
+338     the preprocess_dataset.py recipe.
+385 def _get_state_dict(ckpt: dict) -> dict:
+453     tok.load_state_dict(_get_state_dict(ckpt), strict=True)
+552     dyn.load_state_dict(_get_state_dict(ckpt), strict=True)
+781         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+782         self.use_amp = (not bool(args.no_amp)) and (self.device.type == "cuda")
+789         # offline dataset is needed. MuJoCo's EGL contexts are thread-local, so
+899         with torch.autocast(device_type=self.device.type, enabled=self.use_amp):
+929         - UNSEEN tasks: prefer the live env's action_space when available;
+940                     act_dim = int(env.action_space.shape[0])
+nicklashansen/dreamer4/main/README.md
+11 **[June 2026] Our [Hallucination in World Models is Predictable and Preventable](https://github.com/nicklashansen/mmbench2) code repository is now available. It is a strictly bette
+29 ## Dataset
+33 Our dataset is available for download on [https://huggingface.co/datasets/nicklashansen/dreamer4](HuggingFace) and contains 7,200 mixed-quality trajectories (3.6M frames) spanning 
+37 | [expert](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/expert) | Expert demos | 20 | 600 |
+38 | [mixed-small](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/mixed-small) | Mixed quality |  20 | 600 |
+39 | [mixed-large](https://huggingface.co/datasets/nicklashansen/dreamer4/tree/main/mixed-large) | Mixed quality |  200 | 6000 |
+41 The data generation pipeline used to generate this dataset is similar to that of our [Newt repository](https://github.com/nicklashansen/newt), except in the case of `mixed-small` a
+47 You will need a machine with at least one CUDA-enabled GPU for inference. If you wish to train the tokenizer or dynamics model yourself we recommend using a machine with >256 GB RA
+54 This should install all required packages. Dataset and model checkpoints are (depending on your use case) optional and can be downloaded separately. Our data is made available [her
+60 Our provided dataset needs to be preprocessed into a sharded data format to ensure efficient data loading during training. Please be aware that the full preprocessed dataset requir
+66 This will preprocess data located in the `FILEDIR` directory (see code comments in `preprocess_data.py` for details) and save the preprocessed shards to the `OUTDIR` directory. You
+118 We provide a simple web interface for interaction with the trained world model. The web server runs locally on your machine and requires a CUDA-enabled GPU with at least 2 GB memor
+xavihart/ACWM-Phys-dev/main/src/simulations/franka-reach-datagen/scripts/record.py
+24 parser.add_argument("--dataset_file", type=str, default=None)
+55     if args_cli.dataset_file is not None and hasattr(env_cfg, "recorders") and env_cfg.recorders is not None:
+56         dataset_path = os.path.abspath(args_cli.dataset_file)
+57         dataset_dir = os.path.dirname(dataset_path) or "."
+58         dataset_name = os.path.splitext(os.path.basename(dataset_path))[0]
+59         os.makedirs(dataset_dir, exist_ok=True)
+60         env_cfg.recorders.dataset_export_dir_path = dataset_dir
+61         env_cfg.recorders.dataset_filename = dataset_name
+161                     actions[i] = robot.data.joint_pos[i, arm_joint_ids]
+208     env.unwrapped.recorder_manager._dataset_file_handler.close()
+galilai-group/stable-worldmodel/main/stable_worldmodel/envs/pusht/env.py
+79         self.action_space = spaces.Box(
+
+web search: 
+web search: '64-step'
+codex
+Stack Cube does include per-step simulator states. The two published test splits contain 338 trajectories, and all end within 58 recorded samples. MMBench2 and the smaller Dreamer 4 reproduction look more promising for a 64-step test with live simulator labels.
+mcp: node_repl/js started
+mcp: node_repl/js (completed)
