@@ -1,0 +1,7 @@
+Applied Brief 30 and logged all 21 findings in the [audit disposition](/home/paprika/jepresearch/docs/codex/fixes_stoch_pusht.md) and [dated preregistration amendment log](/home/paprika/jepresearch/docs/pc_jobs/JOB_2_prereg.md#amendment-log-before-any-execution).
+
+Both geometry gates now measure clearance from the agent disk to the actual inner wall surface. The [PC runbook](/home/paprika/jepresearch/docs/pc_jobs/JOB_2.md) checks disk before venv creation, and pilot launch requires a fresh coordinator approval tied to a verified two-pass smoke receipt. The four registered gates retain their numerical thresholds, and G-render reports paired raw and JPEG q95 probe errors.
+
+Option A is implemented behind `--option-a` and defaults off. Option B is preregistered, with native friction implementation pending validation.
+
+`venv/bin/python -m py_compile` and `bash -n` passed. PC setup, runtime behavior, and all scientific outcomes remain **UNVERIFIED**.
