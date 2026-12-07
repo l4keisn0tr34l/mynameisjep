@@ -28,3 +28,4 @@ detres it 26000 loss 0.0771 val 0.0567 1090s
 detres it 27000 loss 0.0659 val 0.0569 1134s
 detres it 28000 loss 0.0584 val 0.0567 1177s
 detres it 29000 loss 0.0598 val 0.0565 1221s
+detres it 30000 loss 0.0688 val 0.0566 1264s

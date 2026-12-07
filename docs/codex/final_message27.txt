@@ -1,0 +1,9 @@
+Created the three Brief 27 files:
+
+- [PushT collector and encoder](/home/paprika/jepresearch/src/stoch_pusht.py) implements the 10-episode smoke, 100-episode pilot, resumable FP16 chunks, and gate checks.
+- [PC job](/home/paprika/jepresearch/docs/pc_jobs/JOB_2.md) is marked **DRAFT** and includes setup, run commands, stop conditions, and the `heads.py` TODO.
+- [Preregistration](/home/paprika/jepresearch/docs/pc_jobs/JOB_2_prereg.md) fixes the duration law, numeric thresholds for all four gates, and the future 2,000-episode design.
+
+The pilot uses an 80/20 contact-biased and broad-action mixture. Paired branches reconstruct simulator state from the reset seed and complete command prefix.
+
+Python and Bash syntax passed static checks. The PC install, smoke, and gate outcomes remain **UNVERIFIED**. No simulation, rendering, package installation, GPU work, or Git operations ran on the laptop.
