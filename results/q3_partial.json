@@ -1,0 +1,59 @@
+{
+ "error_vs_D15_partial": {
+  "point": 0.36823953563889616,
+  "ci95": [
+   0.3081852158329185,
+   0.43548476859530083
+  ]
+ },
+ "E4": {
+  "partial_spearman_spread_D15": 0.33604249880192544,
+  "ci95": [
+   0.263953506222367,
+   0.4036424933699913
+  ],
+  "spread_over_err_block_early": 0.6131991147994995,
+  "spread_over_err_block_static": 0.5655659437179565,
+  "spread_over_err_block_all": 0.5902487635612488
+ },
+ "HG": {
+  "partial_spearman_spread_D15": 0.3762142398134981,
+  "ci95": [
+   0.3217800380865847,
+   0.43006073390850225
+  ],
+  "spread_over_err_block_early": 0.6372517347335815,
+  "spread_over_err_block_static": 0.6670388579368591,
+  "spread_over_err_block_all": 0.6520525217056274
+ },
+ "FM4": {
+  "partial_spearman_spread_D15": 0.38395994854029575,
+  "ci95": [
+   0.3247671873551492,
+   0.43656200409584833
+  ],
+  "spread_over_err_block_early": 0.26222923398017883,
+  "spread_over_err_block_static": 0.23096871376037598,
+  "spread_over_err_block_all": 0.24672725796699524
+ },
+ "SF1": {
+  "partial_spearman_spread_D15": 0.39297882485920516,
+  "ci95": [
+   0.3423338542161224,
+   0.4480753387138174
+  ],
+  "spread_over_err_block_early": 0.42674708366394043,
+  "spread_over_err_block_static": 0.4478815197944641,
+  "spread_over_err_block_all": 0.43679267168045044
+ },
+ "SF4": {
+  "partial_spearman_spread_D15": 0.3916599731901056,
+  "ci95": [
+   0.3310839454064643,
+   0.4420014828662603
+  ],
+  "spread_over_err_block_early": 0.24417716264724731,
+  "spread_over_err_block_static": 0.21559783816337585,
+  "spread_over_err_block_all": 0.23013761639595032
+ }
+}

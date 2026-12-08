@@ -32,8 +32,8 @@ def load_arm(arm):
         off, _ = T.load("codex_gate20").load_model(); off.to(dev).eval(); return ("det", [lambda c, a_: off.predict(c, off.action_encoder(a_))[:, -1]])
     if arm == "OS": return load_arm("O")
     if arm == "E4":
-        fs = []
-        for s in range(4):
+        fs = []; import os; base = int(os.environ.get("E4BASE", "0"))
+        for s in range(base, base + 4):
             m = HD.Det().to(dev); m.load_state_dict(torch.load(CK / f"e4_s{s}_last.pt", map_location=dev)["model"]); m.eval(); fs.append(lambda c, a_, m=m: m(c, a_)[:, -1])
         return ("det", fs)
     if arm == "HG":
