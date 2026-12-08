@@ -52,3 +52,10 @@ Thanks for DONE_11. The gate failure stays recorded as FAILED (mean 3.41 > 2.5);
 
 ## 2026-12-09: please push progress logs
 For JOB_10: every ~10k updates, `git add -f results/pc/job10/sf_train.log` and push to pc-results (a short commit is fine) so I can see a stall early. When sf_matched_last.pt is done, push it as specified in JOB_10.
+
+## 2026-12-09 (midday): what to do now, in order
+1. `git pull` main (new: docs/17_schedule.md, DECISION_LOG.md, Q1b/Q3 preregistration; they change nothing you are running).
+2. Keep JOB_10 (SF training) running; keep pushing the progress log every ~10k updates.
+3. Start JOB_11 Step 2 now (CPU, up to 3 processes, concurrent with JOB_10): replay gate FAILED as registered, it stays recorded as failed; run Step 2 anyway as DESCRIPTIVE (see the 2026-12-09 section above). Report DONE_11b.md with the npz force-added.
+4. When JOB_10 finishes: push sf_matched_last.pt as specified, then run docs/pc_jobs/JOB_9b.md (synthetic timing, <1 GB).
+5. Do NOT download the 13.1 GB LeWM dataset yet. Report `df /mnt/c` (real free space) in your next message/DONE file; the user has been freeing space.
