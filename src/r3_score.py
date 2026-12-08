@@ -7,9 +7,9 @@ import numpy as np, torch
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src"))
 def load(n):
     s = importlib.util.spec_from_file_location(n, ROOT / f"src/{n}.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-I = load("idm_check"); HD = I.HD; T = I.T; dev = torch.device("cuda"); H = 15
+R3 = load("r3_train"); I = load("idm_check"); HD = I.HD; T = I.T; dev = torch.device("cuda"); H = 15
 def readout_E():
-    R3 = load("r3_train"); _, (X1, Y1, e1) = R3.halves(); Xv, Yv, ev = T.pool_arrays("val"); X = np.concatenate([X1, Xv]); Y = np.concatenate([Y1, Yv]); es = np.concatenate([e1, ev]); targ = np.concatenate([Y[:, :4] / 100.0, np.sin(Y[:, 4:5]), np.cos(Y[:, 4:5])], 1).astype(np.float32)
+    _, (X1, Y1, e1) = R3.halves(); Xv, Yv, ev = T.pool_arrays("val"); X = np.concatenate([X1, Xv]); Y = np.concatenate([Y1, Yv]); es = np.concatenate([e1, ev]); targ = np.concatenate([Y[:, :4] / 100.0, np.sin(Y[:, 4:5]), np.cos(Y[:, 4:5])], 1).astype(np.float32)
     ue = np.unique(es); rng = np.random.default_rng(0); ho = set(rng.choice(ue, max(1, len(ue) // 6), replace=False)); m = np.array([e in ho for e in es])
     mu, sd = X[~m].mean(0), X[~m].std(0) + 1e-6; f = lambda x: torch.as_tensor((x - mu) / sd, device=dev, dtype=torch.float32)
     torch.manual_seed(7); net = torch.nn.Sequential(torch.nn.Linear(192, 512), torch.nn.LayerNorm(512), torch.nn.SiLU(), torch.nn.Dropout(0.1), torch.nn.Linear(512, 512), torch.nn.LayerNorm(512), torch.nn.SiLU(), torch.nn.Dropout(0.1), torch.nn.Linear(512, 512), torch.nn.SiLU(), torch.nn.Linear(512, 6)).to(dev)
