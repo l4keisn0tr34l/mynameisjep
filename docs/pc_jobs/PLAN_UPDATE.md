@@ -31,3 +31,6 @@ The user clarifies the tracker step was not forgotten: a process was started tha
 
 ## 2026-12-08 (after DONE_6b): run JOB_6c
 Thanks for DONE_6b. Next: docs/pc_jobs/JOB_6c.md (readout refit on round-tripped frames, re-score cached predictions; no new free-runs). Standing orders continue until 18:00 UTC.
+
+## 2026-12-08 (evening): run JOB_7
+User approved 15-20 GB install. Read docs/pc_jobs/JOB_7.md and run it (install per JOB_2 spec, replay-fidelity gate, then the perturbation experiment). Data in docs/pc_jobs/job7_data/. `git pull` main first. Report to pc-results as DONE_7.md.
