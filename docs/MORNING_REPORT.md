@@ -19,3 +19,11 @@ Nothing yet. (GPU rental not requested.)
 15-step BPTT with true labels did not beat one-step detc (h15 block excess 25.1 vs 21.0; reduction -19.5%, CI [-76%, +12.7%]). No evidence that rollout-consistency training on frozen LeWM latents helps; the official model is better than all of our heads. Single seed, 10k updates.
 
 **R2 caveat (supersedes the line above):** detr15 failed to beat the K=5 head even on its own latent objective (h15 MSE .334 vs .278), so it is under-trained and R2 says nothing about correctability. See docs/05_report.md.
+
+## JOB_6b (PC): drift NOT established on MMBench2 cup-catch
+Competent above floor, but G=1.66 [0.88, 3.25] fails the gate; error plateaus after h~32; readout fails round-trip acceptance so numbers are unconfirmed; reacher unassessable. MMBench2 is not a usable drift testbed with the current readout. LeWM PushT stays the testbed.
+
+**JOB_6b correction:** the cup-catch gate is "unassessed" (readout fails round-trip acceptance), not "failed"; the earlier line "LeWM PushT stays the testbed" is withdrawn pending JOB_6c (readout refit on round-tripped frames, re-score existing predictions). Approximate quadrature G from saved means = 1.34 (<1.5). Dropping the diffusion side on this measurement would be a scope reduction.
+
+## Exploratory lead (not pre-registered): error that matters lives in a small probe-defined subspace
+Projected error |J e| (probe Jacobian at true latent) tracks decoded block excess far better than total latent error (partial Spearman .69-.77 vs .15-.35). At the head level neither total nor projected error explains why the K=5 head equals detc in decoded error (|e| 22% lower, |Je| 18% higher, decoded unchanged); the linearisation likely saturates at h15 error sizes. Anchor-level tracking is partly tautological (same probe); an independent-probe check is pending. Needs prior-art check (value-equivalence / decision-aware losses) and a pre-registered test.

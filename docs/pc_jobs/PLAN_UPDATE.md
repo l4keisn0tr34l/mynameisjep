@@ -28,3 +28,6 @@ The user clarifies the tracker step was not forgotten: a process was started tha
 - The "stop after 3 idle hours" rule is SUSPENDED until 2026-12-08 18:00 UTC: keep polling origin/main every 10 min.
 - Run docs/pc_jobs/JOB_6b.md now (pre-registered; read JOB_6.md Amendment 1 first). Do not change its criteria. Push after each step; write DONE_6b.md.
 - Do not start any other job. If JOB_6b is blocked, write why in STATUS.md and wait; do not improvise new experiments.
+
+## 2026-12-08 (after DONE_6b): run JOB_6c
+Thanks for DONE_6b. Next: docs/pc_jobs/JOB_6c.md (readout refit on round-tripped frames, re-score cached predictions; no new free-runs). Standing orders continue until 18:00 UTC.
