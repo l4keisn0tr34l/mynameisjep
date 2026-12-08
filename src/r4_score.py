@@ -65,7 +65,7 @@ def tf_mse(arm, n=2560):
     va = HD.Data("val"); gv = torch.Generator(device=dev).manual_seed(123); kind, fns = load_arm(arm); L = []
     with torch.no_grad():
         for _ in range(n // 256):
-            zb, ab = va.batch(256, gv); ps = [f(zb[:, :3], ab[:, :3]) for f in fns]; p = torch.stack(ps).mean(0) if len(fns) > 1 else ps[0]; L.append(((p - zb[:, 3]) ** 2).mean().item())
+            zb, ab = va.batch(256, gv); ps = [f(zb[:, :3], ab[:, :3]) for f in fns] if len(fns) > 1 else [fns[0](zb[:, :3], ab[:, :3]) for _ in range(4)]; p = torch.stack(ps).mean(0) if kind == 'samp' or len(fns) > 1 else ps[0]; L.append(((p - zb[:, 3]) ** 2).mean().item())
     return float(np.mean(L))
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--set", default="gate21"); ap.add_argument("--arms", default="O,FM4"); ap.add_argument("--M", type=int, default=4); a = ap.parse_args()
