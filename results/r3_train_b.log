@@ -1,0 +1,10 @@
+r3b it 1000 loss 0.1925 lat_val 0.0517 196s
+r3b it 2000 loss 0.1312 lat_val 0.0470 393s
+r3b it 3000 loss 0.1551 lat_val 0.0495 590s
+r3b it 4000 loss 0.1178 lat_val 0.0399 787s
+r3b it 5000 loss 0.0912 lat_val 0.0385 984s
+r3b it 6000 loss 0.0905 lat_val 0.0348 1182s
+r3b it 7000 loss 0.1007 lat_val 0.0365 1379s
+r3b it 8000 loss 0.0844 lat_val 0.0332 1576s
+r3b it 9000 loss 0.0813 lat_val 0.0332 1774s
+r3b it 10000 loss 0.0859 lat_val 0.0331 1975s
