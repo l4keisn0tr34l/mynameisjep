@@ -17,3 +17,5 @@ Nothing yet. (GPU rental not requested.)
 
 ## R2 (detr15 oracle bound): inconclusive, point estimate negative
 15-step BPTT with true labels did not beat one-step detc (h15 block excess 25.1 vs 21.0; reduction -19.5%, CI [-76%, +12.7%]). No evidence that rollout-consistency training on frozen LeWM latents helps; the official model is better than all of our heads. Single seed, 10k updates.
+
+**R2 caveat (supersedes the line above):** detr15 failed to beat the K=5 head even on its own latent objective (h15 MSE .334 vs .278), so it is under-trained and R2 says nothing about correctability. See docs/05_report.md.
