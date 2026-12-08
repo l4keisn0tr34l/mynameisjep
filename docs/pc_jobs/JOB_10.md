@@ -1,0 +1,10 @@
+# JOB_10 (2026-12-08, coordinator): train the shortcut-forcing head (SF) for the pre-registered study (docs/16). Standing orders apply. One GPU job at a time. Do not edit src/sf_train.py or src/heads.py.
+## Setup (5 min)
+1. `git pull` main. Copy data: `mkdir -p ~/ext_repos/lewm_cache/pool ~/ext_repos/lewm_cache/heads; cp docs/pc_jobs/job10_data/pool/* ~/ext_repos/lewm_cache/pool/; cp docs/pc_jobs/job10_data/official_init.pt ~/ext_repos/lewm_cache/heads/` (pool = 2000 encoded episodes, 110 MB; official_init.pt = 96 official LeWM predictor tensors).
+2. Python env: the JOB_7 venv has torch; src/heads.py imports `module` from ~/ext_repos/LeWorldModel (needs einops; install it if missing and report). If anything else is missing, install pure-python deps only and report. heads.py expects ~/ext_repos/LeWorldModel (present) and creates nothing else; it will complain about the gate21 cache only in its eval paths, which we do not use.
+3. Smoke: `python -I -B -u src/sf_train.py sf --updates 40 --out smoke_sf` must print 'official tensors loaded: 96 of 96' and finish; then delete ~/ext_repos/lewm_cache/heads/smoke_sf*.
+## Run
+`python -I -B -u src/sf_train.py sf --updates 100000 --out sf_matched > results/pc/job10/sf_train.log 2>&1` (nohup is fine on the PC; poll the log). Log lines every 1000 updates include val_sample_mse for K=1 and K=4 (normalised residual MSE of one sample vs the true next latent; ~0.94 at start). Checkpoint every 10k updates at heads/sf_matched_ckpt.pt, final heads/sf_matched_last.pt. It is resumable only by restarting; if it dies, report where and restart from scratch.
+Report in DONE_10.md: seconds per 1000 updates (first 5k), peak GPU memory (nvidia-smi), total wall time, the val_sample_mse trajectory every 10k, and commit `sf_matched_last.pt` (force-add; ~ 100 MB? if >95 MB split with `split -b 40m` and say how) plus the log to pc-results. My laptop is training the matched FM head with the identical script and budget (for a fair comparison), so do not change any settings.
+## After SF finishes
+Idle (or take JOB_11, to be written). If it has not finished by 18:00 UTC tomorrow, report progress.

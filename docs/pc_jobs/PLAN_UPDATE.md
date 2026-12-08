@@ -42,3 +42,5 @@ Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sig
 `git pull` main, then docs/pc_jobs/JOB_8.md (Step 0 push the JOB_7 npz, Step A toy Gate-1 replication, Step B JOB_7 decomposition). Report DONE_8.md.
 
 ## 2026-12-08 (late): after JOB_8, run JOB_9 (docs/pc_jobs/JOB_9.md): training feasibility of LeWM on PushT. Measurements only.
+
+## 2026-12-08 (night): run JOB_10 (docs/pc_jobs/JOB_10.md): train the shortcut-forcing head for 100k updates (est. 2-3 h). Data ships in docs/pc_jobs/job10_data/ (155 MB).
