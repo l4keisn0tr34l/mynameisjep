@@ -1,0 +1,28 @@
+{
+ "task": "reacher_easy",
+ "val_mse_A_pos": 0.09348422288894653,
+ "acceptance_RMSE_over_std_all_dims": {
+  "qpos0": 0.7607294917106628,
+  "qpos1": 0.8425864577293396,
+  "qvel0": 1.1755956411361694,
+  "qvel1": 1.2067861557006836,
+  "dummy0": null,
+  "dummy1": null,
+  "dummy2": null,
+  "dummy3": null,
+  "fingertip_x": 0.3763962984085083,
+  "fingertip_y": 0.32649290561676025,
+  "target_x": 0.4536116123199463,
+  "target_y": 0.3807523250579834
+ },
+ "acceptance_positions": {
+  "fingertip_x": 0.3763962984085083,
+  "fingertip_y": 0.32649290561676025,
+  "target_x": 0.4536116123199463,
+  "target_y": 0.3807523250579834
+ },
+ "ACCEPT_PASS_positions_le_0.25": false,
+ "ACCEPT_PASS_all_nonconstant_dims_le_0.25": false,
+ "note": "acceptance failed: report and stop (JOB_6c); drift remains unassessed for this task",
+ "seconds": 137.94767546653748
+}

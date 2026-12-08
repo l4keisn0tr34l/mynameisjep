@@ -30,3 +30,6 @@ Projected error |J e| (probe Jacobian at true latent) tracks decoded block exces
 
 ## R3 (running overnight on laptop; prereg docs/11): does targeting the probe-relevant subspace during training lower decoded block error?
 Arms a/b/c fine-tuned from the OFFICIAL predictor (K=5): latent MSE; + probe-relevant-direction loss; + its Jacobian linearisation. Uses state labels via a probe, so a positive result is NOT a label-free method. Scored with an independent readout; verdict rule fixed in advance. Result will be appended below when `results/r3_score.json` lands.
+
+## JOB_6c (PC): valid cup-catch readout, drift still not established
+G=1.63 [0.97, 2.94]; error plateaus after h~32 (flat to h=256); reacher unassessable. MMBench2 cup-catch shows saturation, not drift. Decision-tree outcome: no drift testbed from MMBench2 so far; LeWM PushT (block excess grows with horizon) remains the testbed where an effect is measurable.
