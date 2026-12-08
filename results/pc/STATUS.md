@@ -70,3 +70,5 @@ Readings before running: venv at ~/ext_repos/job7/venv (not in repo) using JOB_2
 
 ## 2026-12-08T17:13:26+00:00 JOB_7 DONE: docs/pc_jobs/DONE_7.md
 Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10 px, p90 2.15 px; 155/256 early-contact). Step 2: D_15 = 11.38 px (all), 12.17 px (early); 5.14/24.57 at 0.5x/2x sigma. rho not computed (coordinator). PC idle; polling main.
+
+## 2026-12-08T17:45:36+00:00 JOB_8 started; Step 0 pushed (JOB_7 npz). Running Step A (3 shortcut + 4 flow runs, CPU, up to 3 parallel) then Step B (decomposition, reusing job7.py with one noise component at a time, same seeds).
