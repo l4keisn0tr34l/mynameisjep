@@ -82,3 +82,5 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-08T18:28:28+00:00 JOB_11 STOPPED: Step 1 replay gate FAILED on test2 (h=15 mean 3.41 px > 2.5; p90 5.08 ok; median 1.06). docs/pc_jobs/DONE_11.md. No Step 2. JOB_10 SF training running (51 s per 1000 updates, GPU 2 GB, so about 85 min for 100k).
 
 ## 2026-12-08T18:57:34+00:00 Midday plan read. df /mnt/c: C: 806G size, 762G used, 45G free (95%). JOB_10 at 37k updates (about 50 s per 1000). JOB_11 Step 2 started as DESCRIPTIVE (gate stays FAILED; step1_gate.json untouched; job11b.py = job11.py minus step 1/gate wait; 3 CPU processes). JOB_9b queued after JOB_10. LeWM 13.1 GB dataset NOT downloaded.
+
+## 2026-12-08T19:48:47+00:00 JOB_10 DONE (81 min; sf_matched_last.pt 47.5 MB pushed; docs/pc_jobs/DONE_10.md). JOB_11b DONE (docs/pc_jobs/DONE_11b.md; D_15 1x: 15.21 all, 17.23 early; descriptive, gate still failed). Starting JOB_9b (synthetic timing). df /mnt/c: 45G free.
