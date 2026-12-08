@@ -33,3 +33,8 @@ zsh: unmatched globs error (use bash -c), `ls` is aliased to lsd (use `command l
 - Laptop hard-reset twice (03:55, 04:25) under combined GPU+CPU load, no kernel error logged (thermal/power/driver suspected, unproven). Run ONE GPU job at a time.
 - Resume: `nohup src/run_heads.sh &` (skips det; trains flow 30k, detc 10k, detr 10k, then eval + aleatoric test per docs/codex/BRIEF23.md). Check G1 (DET competence) first. Codex window resets ~05:53 (access may end ~2026-12-08): use it to independently replicate/verify src/heads.py.
 - Shell gotcha: never `pkill -f <script name>` from the tool shell (it kills the shell); kill by PID.
+
+## STATE 2026-12-08 ~10:30 UTC (supersedes older state above)
+- Codex is GONE (token expired / model unsupported); do everything with Claude + advisor + web-fetch agent. Brief 38 and R1 were run by me (src/idm_check.py, src/r1_velocity.py; unaudited).
+- Read docs/MORNING_REPORT.md first, then docs/DECISION_TREE_2026-12-08.md. PC agent runs JOB_6b (pre-registered; docs/pc_jobs/JOB_6b.md); results on branch pc-results (results/pc/STATUS.md). PC standing orders: poll main every 10 min until 18:00 UTC.
+- Laptop: one GPU job at a time; never `pkill -f` from the tool shell (kills the shell).

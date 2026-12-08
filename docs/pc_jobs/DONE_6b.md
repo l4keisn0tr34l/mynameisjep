@@ -28,6 +28,6 @@ Chosen per the rule (reacher task, action dim 2, first in tasks.json order); rea
 - By the coordinator's decision rule 'No drift on either task -> record and stop': I record that drift was not found on cup-catch (gate not met) and could not be assessed on reacher-easy (readout acceptance failed). I leave the interpretation to you.
 
 ## Time, deviations, errors
-- JOB_6b wall time: 10:16 -> 12:56 (about 2.7 h vs the 2 h cap): Step 1 about 5 min, cup-catch Steps 2-3 about 70 min (data 3 min), reacher about 2 h from launch including 2 x 125 s data sets. Disk: new data about 1.2 GB (set C, latents, predictions, reacher sets), well within 2 GB.
+- JOB_6b wall time: 10:16 -> 12:56 (about 2.7 h vs the 2 h cap): Step 1 about 5 min, cup-catch Steps 2-3 about 70 min (data 3 min), reacher 11:34 -> 12:56 (about 1.4 h, including 2 x 125 s data sets and the set C' collection). Disk: new data about 1.2 GB (set C, latents, predictions, reacher sets), well within 2 GB.
 - Deviations: set C is 260 steps (so h=256 exists); readout MLP refit with seed 0 in the same process (not the saved JOB_6 weights); persistence/shuffled through the pipeline per your clarification; DIAMOND-venv CUDA torch via run_combo.sh as in JOB_6; reacher state layout with dummy columns.
 - Errors: none (no tracebacks). Self-inflicted: I did not compute the round-trip readout acceptance for cup-catch before reporting its result; it was computed later by the reacher script and flagged.

@@ -1,0 +1,103 @@
+{
+ "G0": {
+  "r2_per_dim": [
+   0.8437561988830566,
+   0.8234093189239502,
+   0.8831110596656799,
+   0.8608078360557556,
+   0.863434374332428,
+   0.8790133595466614,
+   0.8381156921386719,
+   0.8513802289962769,
+   0.7721006274223328,
+   0.8046631217002869
+  ],
+  "r2_all": 0.8422800302505493,
+  "r2_block_moving": 0.8390530347824097,
+  "r2_block_static": 0.842375636100769,
+  "frac_block_moving": 0.45358455882352944,
+  "pass": true
+ },
+ "verdict": "AGENT-ONLY (weak)",
+ "contact_split": {
+  "resid_gen_block_moving": 0.5995746850967407,
+  "resid_gen_block_static": 1.1255360841751099,
+  "resid_true_block_moving": 0.5874590277671814,
+  "resid_true_block_static": 1.093388557434082,
+  "frac_moving": 0.465625
+ }
+}
+{
+ "generated/block_xy": {
+  "spearman": 0.34951948777224995,
+  "partial_spearman": 0.10947717275946557,
+  "partial_ci95": [
+   -0.007187212719503862,
+   0.23645025140257447
+  ],
+  "auroc_top_quartile": 0.7545670572916666
+ },
+ "generated/agent_xy": {
+  "spearman": 0.39165633526484755,
+  "partial_spearman": 0.20001172674793327,
+  "partial_ci95": [
+   0.07029051805509648,
+   0.33353783044471874
+  ],
+  "auroc_top_quartile": 0.7331282552083334
+ },
+ "generated/angle": {
+  "spearman": 0.262666283512796,
+  "partial_spearman": 0.04673535435347003,
+  "partial_ci95": [
+   -0.07297948266853681,
+   0.1741224226877815
+  ],
+  "auroc_top_quartile": 0.6955696614583333
+ },
+ "generated/latent": {
+  "spearman": 0.21577710682522971,
+  "partial_spearman": -0.07421383420425089,
+  "partial_ci95": [
+   -0.2180362364534587,
+   0.08345615658361002
+  ],
+  "auroc_top_quartile": 0.5734342447916667
+ },
+ "shuffled/block_xy": {
+  "spearman": 0.05593723909588211,
+  "partial_spearman": 0.00958261697588488,
+  "partial_ci95": [
+   -0.03430452692934838,
+   0.06050155894453123
+  ],
+  "auroc_top_quartile": 0.5427502893518519
+ },
+ "shuffled/agent_xy": {
+  "spearman": 0.09108600513617658,
+  "partial_spearman": 0.031037003434467515,
+  "partial_ci95": [
+   -0.01041912878881209,
+   0.06785800782400866
+  ],
+  "auroc_top_quartile": 0.5504879195601852
+ },
+ "shuffled/angle": {
+  "spearman": 0.04668873616120987,
+  "partial_spearman": 0.011530899334333215,
+  "partial_ci95": [
+   -0.03644515229955388,
+   0.05608187918855676
+  ],
+  "auroc_top_quartile": 0.526226490162037
+ },
+ "shuffled/latent": {
+  "spearman": 0.08201983690184443,
+  "partial_spearman": 0.07667431440069032,
+  "partial_ci95": [
+   0.004533221339216634,
+   0.13363147739917625
+  ],
+  "auroc_top_quartile": 0.541009837962963
+ }
+}
