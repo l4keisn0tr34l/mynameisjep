@@ -36,3 +36,6 @@ G=1.63 [0.97, 2.94]; error plateaus after h~32 (flat to h=256); reacher unassess
 
 ## R3 result: no benefit (registered: inconclusive)
 h15 block excess (independent readout): official 15.5, a 15.8, b (subspace loss) 16.2, c (Jacobian loss) 21.9; agent error worse for b/c. Reduction b vs a: -3% [-48%, +9%]. The subspace lead is not supported as a method premise; K=5 fine-tuning from official also gave nothing. Single lambda/seed. Frozen-latent training routes on LeWM PushT are null, but on mixed baselines: K=5 BPTT is null against the OFFICIAL model (R3 arm a 15.8 vs 15.5); the flow-head, ensemble and detr15 nulls were measured on weaker from-scratch heads.
+
+## JOB_7 (PC): is PushT contact error unavoidable? Partly.
+Simulator replay matches the data (1.1 px at h=15). Floor-sized state noise (2.5 px) grows ~4.5x by h=15 (11.4 px) and ~linearly in noise size; that is ~55% of the observed model error on early-contact anchors (rho 0.55; registered rule: intermediate). Reading: roughly half of the contact error is what tiny state uncertainty alone would cause, so distributional prediction (not only a better mean) is a legitimate target; the rest may be fixable model error. Sensitive to the noise scale chosen (26%-124% for 0.5x-2x).
