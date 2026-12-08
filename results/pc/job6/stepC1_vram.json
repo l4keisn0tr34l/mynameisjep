@@ -1,0 +1,15 @@
+{
+ "one_step": {
+  "seconds": 0.269320011138916,
+  "steps_per_s": 3.713054948167952,
+  "peak_alloc_GB": 1.927890944,
+  "peak_reserved_GB": 1.979711488
+ },
+ "free_run_64": {
+  "seconds": 19.142263412475586,
+  "steps_per_s": 3.3433872798077413,
+  "peak_alloc_GB": 1.968536064,
+  "peak_reserved_GB": 2.111832064
+ },
+ "PASS_peak_le_7.5GB": true
+}

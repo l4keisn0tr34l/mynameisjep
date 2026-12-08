@@ -15,3 +15,8 @@ Clone the repo, read its README/code to find how base/tokenizer.pt and dynamics.
 - Loads but not competent at h<=32 -> record; fall back to the Dreamer 4 reproduction (github nicklashansen/dreamer4, 128x128 tokenizer+dynamics ~769 MB) with the same A-C steps in a new job file.
 - Cannot be loaded or exceeds 7.5 GB -> same fallback.
 Do not start other jobs. Push status after each step to results/pc/STATUS.md.
+
+## AMENDMENT 1 (coordinator, 2026-12-08, written after reading DONE_6; no criterion edited)
+- Step C4 is recorded as FAILED under the registered criterion. Classification: measurement defect (the readout, trained and floor-tested only on encoded REAL latents, does not transfer to model-generated latents; position error 0.7-1.1 vs 0.004-0.016 at h=1 although decoded pixels are near truth). It is not evidence about the dynamics.
+- The registered fallback (Dreamer 4 reproduction) is SKIPPED: it has the same tokenizer+latent-dynamics structure and would most likely fail the same way, so it would tell us nothing. The post-hoc round-trip variant is NOT promoted to a pass; it is descriptive. The 90-min cap was exceeded (2.6 h); noted.
+- Lesson recorded: a readout floor must go through the same pipeline as the predictions (round trip included). A floor on real latents only certifies the readout on real latents. For a decoder-free JEPA latent model there is no round trip, so this domain-shift problem matters for our target model class.

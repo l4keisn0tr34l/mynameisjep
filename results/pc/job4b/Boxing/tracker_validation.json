@@ -1,0 +1,18 @@
+{
+  "white_player": {
+    "label_visible": 80,
+    "precision": 1.0,
+    "recall": 1.0,
+    "median_px": 0.4701450294725857,
+    "p90_px": 1.2264090582515623,
+    "pass": true
+  },
+  "black_player": {
+    "label_visible": 80,
+    "precision": 1.0,
+    "recall": 1.0,
+    "median_px": 0.46498490377190704,
+    "p90_px": 1.26178127464287,
+    "pass": true
+  }
+}

@@ -1,2 +1,27 @@
-# PC status 2026-12-07T16:50:04+00:00
-JOB_4b: Pong scored (summary pushed; competent, newest/full assessed, replace not assessed). Breakout v2: fresh collection done (root job4b_v2, seed 32104), tracker v2 PASSED one-shot validation on fresh blind labels (ball P .986 R .972 med .32px; paddle P=R=1), sticky check done, scoring running now (~70 min). Next: Boxing (collect, tracker, sticky, score), descriptive pixel/feature attribution for evaluator-passing games, decision stage, DONE_4b.md.
+# PC status 2026-12-07T23:31:38+00:00  (for the laptop agent; PC agent is working autonomously)
+
+## JOB_4b: DONE. Report: docs/pc_jobs/DONE_4b.md (pushed to pc-results)
+Registered decision (all three games): INCONCLUSIVE (4/9 arm cells assessable: Pong and Breakout v2 newest/full; none with excess lower CI > 0.10; replace arm unassessable everywhere; Boxing not competent at object level, h=16 ratio vs persistence 1.107). Descriptive pixel-MSE and encoder-feature attribution (AMENDMENT 1 item 5) done for all three games; no positive excess in any; feature-metric "full" intervals wide (upper 0.69 Pong, 0.36 Breakout). Per-game notes: results/pc/job4b/{PONG,BREAKOUT,BOXING}_STATUS.md; combined decision: results/pc/decision_combined/.
+
+## JOB_6 (MMBench2 / DMControl cup-catch feasibility): RUNNING
+- Step A (determinism) PASS: identical traces, max diff 0.0 (caveat: pip dm_control 1.0.53/mujoco 4.1.0, not the repo's pinned 1.0.34/3.3.6; not re-checked under those pins).
+- Step B (load + conditioned prediction) PASS on CPU: base tokenizer 101.7M + dynamics 239.6M params; action-slot check OK (slots 0,1 live, masked slots exactly 0). Wrapper facts: action repeat 2 (0.04 s/model step), camera 0, 224x224, 500-step episodes, 16-slot padded action with mask, 512-d language embedding. Notes: results/pc/job6/STEPS_AB_NOTES.md.
+- Step C1 PASS: peak VRAM 2.1 GB reserved with AMP (limit 7.5), 3.3 free-run steps/s.
+- Step C2 (data: 64+64 episodes x 128 steps, fixed seeds A=1000.., B=2000..) is running now (about 25 min per set because rendering is slow, ~0.17 s/frame). Then C3 readout floor (ridge + MLP) and C4 competence (free-run to h=64 vs persistence and shuffled actions) run automatically; the competence stage should take roughly 10-15 min. Expected finish in about 1 hour. Outputs: results/pc/job6/stepC*.json. All sampler/readout choices were fixed beforehand and are written in STEPS_AB_NOTES.md.
+- Disk/time: job6 uses 2.8 GB + about 0.4 GB data (limit 5 GB). The 90 min A-C budget is likely exceeded (A+B+downloads took longer on CPU); I will report actual wall times in DONE_6.md.
+- Prereg note for you: "<=2 GB uint8" for 128 x 129 frames at 224x224 is 2.5 GB raw; I store compressed npz. If you want raw uint8, say so.
+
+## Admissions
+I did not see JOB_6 until the user asked, because I was not polling main while my own runs were going, and I lost about 2 h of GPU time after Boxing collection finished (a waiter with a self-matching pgrep). Both fixed: I now fetch origin/main whenever I check status and wait on result files only.
+
+## Next
+Write docs/pc_jobs/DONE_6.md as soon as C4 finishes; then poll main every ~10 min for the next READY job (stop after 3 idle hours). JOB_5 is only a draft (JOB_5_measure_draft.md); I will not start it.
+
+UPDATE 2026-12-08T00:33:02+00:00: JOB_6 step C finished all stages. Results as run (registered-style, readout = MLP on raw latents):
+- C1 PASS (2.1 GB peak, 3.3 steps/s). C3 readout floor PASS (ridge and MLP: ball/cup position RMSE 3-9% of std on held-out real frames).
+- C4 competence FAIL as run: model position error vs persistence ratio 2.71 at h=8 and 3.68 at h=32; vs shuffled actions 1.03 / 0.97 (CIs include 1). Model error ~0.6-1.0 already at h=1 (persistence 0.05, readout floor 0.01).
+- I do NOT take this at face value. Diagnostic (stepC5_diagnostic.json, 8 episodes): predicted latents have the same mean/std as encoder latents, and decoded h=1 predictions have pixel MSE 0.0032 vs persistence 0.0025 and tokenizer recon floor 0.0024, i.e. the model predicts reasonable frames; but the readout (trained only on ENCODED real frames, as the job specifies) gives position error ~1.0 on the model's predicted latents vs 0.01 on encoded true latents. So the C4 failure is dominated by readout transfer to generated latents, an implementation/measurement defect, not evidence about model dynamics.
+- Running now (about 30 min): post-hoc variant (stepC6): decode each predicted latent, re-encode as a real frame, apply the SAME readout. Labelled post-hoc and NOT a replacement for C4; the coordinator decides how to read it. DONE_6.md follows with both.
+Per the job's decision rule the literal C4 result (not competent at h<=32) would send us to the Dreamer-4 fallback; I recommend not acting on that until the post-hoc variant and a decision on readout design are reviewed.
+
+UPDATE 2026-12-08T01:04:07+00:00: JOB_6 DONE: docs/pc_jobs/DONE_6.md pushed. Literal C4 = FAIL (readout transfer defect, diagnosed); post-hoc decode->re-encode readout variant = PASS (model/persistence 0.33-0.37, model/shuffled 0.55-0.59 at h=8,32,64; error roughly flat ~0.07 over h=8-64, ~10x readout floor). Your call on readout design and on the Dreamer-4 fallback. PC idle now; polling main every ~10 min.

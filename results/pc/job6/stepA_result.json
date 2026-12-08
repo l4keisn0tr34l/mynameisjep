@@ -1,0 +1,28 @@
+{
+ "max_abs_diff_same_seed": 0.0,
+ "PASS_identical_1e-9": true,
+ "different_seed_trace_differs": true,
+ "steps": 200,
+ "recorded_per_step": "qpos, qvel, ball xpos, cup xpos",
+ "trace_dim": 14,
+ "action_dim": 2,
+ "action_min": [
+  -1.0,
+  -1.0
+ ],
+ "action_max": [
+  1.0,
+  1.0
+ ],
+ "control_timestep_s": 0.02,
+ "physics_timestep_s": 0.002,
+ "physics_substeps_per_control_step": 10,
+ "qpos_dim": 4,
+ "qvel_dim": 4,
+ "episode_time_limit_s": null,
+ "bodies": [
+  "world",
+  "cup",
+  "ball"
+ ]
+}

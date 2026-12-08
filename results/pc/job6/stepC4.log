@@ -1,0 +1,98 @@
+/home/aarnav/ext_repos/job6/venv/lib/python3.12/site-packages/dm_control/suite/quadruped.py:30: UserWarning: A NumPy version >=2.0.0 and <2.8.0 is required for this version of SciPy (detected version 1.26.0)
+  from scipy import ndimage
+/home/aarnav/ext_repos/job6/repo/src/interactive.py:406: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(tokenizer_ckpt, map_location="cpu")
+/home/aarnav/ext_repos/job6/repo/src/interactive.py:504: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(dynamics_ckpt, map_location="cpu")
+run batch 0
+run batch 4
+run batch 8
+run batch 12
+run batch 16
+run batch 20
+run batch 24
+run batch 28
+run batch 32
+run batch 36
+run batch 40
+run batch 44
+run batch 48
+run batch 52
+run batch 56
+run batch 60
+run batch 0
+run batch 4
+run batch 8
+run batch 12
+run batch 16
+run batch 20
+run batch 24
+run batch 28
+run batch 32
+run batch 36
+run batch 40
+run batch 44
+run batch 48
+run batch 52
+run batch 56
+run batch 60
+{
+ "readout": "mlp",
+ "n_episodes": 64,
+ "horizon": 64,
+ "h8": {
+  "persistence": {
+   "ratio": 2.7057137489318848,
+   "ci95": [
+    2.3368529617786407,
+    3.125211602449417
+   ],
+   "PASS": false
+  },
+  "shuffled": {
+   "ratio": 1.0259978771209717,
+   "ci95": [
+    0.8896752387285233,
+    1.1791346818208694
+   ],
+   "PASS": false
+  }
+ },
+ "h32": {
+  "persistence": {
+   "ratio": 3.682537317276001,
+   "ci95": [
+    3.181560480594635,
+    4.242218947410583
+   ],
+   "PASS": false
+  },
+  "shuffled": {
+   "ratio": 0.9685488343238831,
+   "ci95": [
+    0.8659940242767334,
+    1.0845288693904875
+   ],
+   "PASS": false
+  }
+ },
+ "h64": {
+  "persistence": {
+   "ratio": 3.0312280654907227,
+   "ci95": [
+    2.6193863272666933,
+    3.4832805156707765
+   ],
+   "PASS": false
+  },
+  "shuffled": {
+   "ratio": 0.8999877572059631,
+   "ci95": [
+    0.7813419103622437,
+    1.038357037305832
+   ],
+   "PASS": false
+  }
+ },
+ "PASS_competent_h8_h32": false
+}
