@@ -1,0 +1,51 @@
+{
+ "readout_info": {
+  "ridge_alpha": 100.0,
+  "mlp_val_mse_A": 0.007021098863333464,
+  "ridge_cv_mse_A": 0.011412252654553888
+ },
+ "h1": {
+  "latent_mse_pred_vs_enc_true": 0.04362798109650612,
+  "latent_mse_consecutive_true_frames": 0.10027728974819183,
+  "latent_mse_persistence_vs_enc_true": 0.10027728974819183,
+  "median_dim_corr_levels": 0.8196738918797812,
+  "median_dim_corr_deltas_from_last": 0.7534201841008478,
+  "frac_dims_corr_gt_0.5_levels": 0.83251953125
+ },
+ "h8": {
+  "latent_mse_pred_vs_enc_true": 0.1377650946378708,
+  "latent_mse_consecutive_true_frames": 0.1202688068151474,
+  "latent_mse_persistence_vs_enc_true": 0.27572381496429443,
+  "median_dim_corr_levels": 0.3488635264730837,
+  "median_dim_corr_deltas_from_last": 0.7146387581655553,
+  "frac_dims_corr_gt_0.5_levels": 0.299560546875
+ },
+ "conventions_checked_vs_interactive.py": [
+  "latent layout: encoder output (B,1,L=64,Db=64) packed with pack_bottleneck_to_spatial(k=2) -> (32,128), same function and order as interactive._encode_frame_to_packed; sampler output is reshaped (B,32,128) the same way (no permutation)",
+  "no extra scale/normalisation is applied in interactive.py to z_hist, encoder outputs or sampler outputs; none applied here; predicted latent mean/std 0.788/0.781 vs encoder 0.781 (stepC5)",
+  "context handling: backward action convention, actions_local[:,k] = action that produced past[k], last slot = current action, 16-slot padded with mask, ctx_window 24, z_prev warm start tau_init 0.125, tau_ctx 0.01, shortcut K=8: copied from interactive._build_local_window / _render_step_sync",
+  "frame input to the encoder: uint8 render /255 in [0,1], bilinear NOT needed (render 224x224 = model size); autocast on CUDA as interactive (use_amp default)"
+ ],
+ "round_trip_floor_true_latents": {
+  "1": 0.05673499032855034,
+  "8": 0.0380624383687973,
+  "16": 0.04045533016324043,
+  "32": 0.03876819834113121,
+  "64": 0.0398678332567215
+ },
+ "raw_floor_true_latents": {
+  "1": 0.009842244908213615,
+  "8": 0.005515301134437323,
+  "16": 0.007412585895508528,
+  "32": 0.007906027138233185,
+  "64": 0.005351214669644833
+ },
+ "persistence_through_pipeline": {
+  "1": 0.042930178344249725,
+  "8": 0.19261813163757324,
+  "16": 0.2062474489212036,
+  "32": 0.14618436992168427,
+  "64": 0.16776219010353088
+ },
+ "floor_h1_ge_0.03": true
+}
