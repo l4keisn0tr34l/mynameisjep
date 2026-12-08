@@ -1,0 +1,12 @@
+train rows 225868 val rows 12028
+detr15 windows 85268 episodes-spans 1900
+detr15 it 1000 loss 0.1971 val 0.0290 557s
+detr15 it 2000 loss 0.1954 val 0.0354 1121s
+detr15 it 3000 loss 0.1802 val 0.0414 1687s
+detr15 it 4000 loss 0.1818 val 0.0452 2254s
+detr15 it 5000 loss 0.1180 val 0.0486 2822s
+detr15 it 6000 loss 0.1067 val 0.0517 3393s
+detr15 it 7000 loss 0.1010 val 0.0527 3966s
+detr15 it 8000 loss 0.1095 val 0.0545 4539s
+detr15 it 9000 loss 0.1036 val 0.0549 5112s
+detr15 it 10000 loss 0.1015 val 0.0554 5684s

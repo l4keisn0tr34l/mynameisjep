@@ -14,3 +14,6 @@ Across frozen-LeWM diagnostics (docs/05_report.md): block (contact) dynamics err
 - Then: bring the combined picture to the advisor before ranking method candidates.
 ## Needs the user
 Nothing yet. (GPU rental not requested.)
+
+## R2 (detr15 oracle bound): inconclusive, point estimate negative
+15-step BPTT with true labels did not beat one-step detc (h15 block excess 25.1 vs 21.0; reduction -19.5%, CI [-76%, +12.7%]). No evidence that rollout-consistency training on frozen LeWM latents helps; the official model is better than all of our heads. Single seed, 10k updates.
