@@ -1,0 +1,7 @@
+/home/aarnav/ext_repos/job7/venv/lib/python3.12/site-packages/stable_worldmodel/envs/__init__.py:215: UserWarning: ale-py not found; ALE/* envs are unavailable. Install with: pip install 'stable-worldmodel[env]' or pip install ale-py.
+  from stable_worldmodel.envs import ale  # noqa: F401
+/home/aarnav/ext_repos/job7/venv/lib/python3.12/site-packages/gymnasium/spaces/box.py:424: UserWarning: [33mWARN: Casting input x to numpy array.[0m
+  gym.logger.warn("Casting input x to numpy array.")
+block_xy {'all': {'h5': 3.898811390621879, 'h10': 4.890371520372542, 'h15': 4.942508799387598}, 'early': {'h5': 4.04474380599897, 'h10': 5.15957444714516, 'h15': 5.122787816896568}} 34 s
+agent_xy {'all': {'h5': 3.4846879292554367, 'h10': 5.111635763754092, 'h15': 5.886050259867106}, 'early': {'h5': 4.299642774450698, 'h10': 6.036985703273493, 'h15': 6.742855438454491}} 34 s
+block_angle {'all': {'h5': 2.744562715554917, 'h10': 4.0125036628478306, 'h15': 4.613658489512323}, 'early': {'h5': 3.140602604183953, 'h10': 4.1196898783538725, 'h15': 4.961314117748231}} 34 s
