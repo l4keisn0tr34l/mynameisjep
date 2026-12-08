@@ -67,3 +67,10 @@ The user is going to sleep and wants the PC to rest. When ALL of these are done:
 3. Write docs/pc_jobs/ALL_DONE_PC.md with the time, `df /mnt/c` real free space, and anything unfinished; push it.
 4. Then power the PC off (e.g. from WSL: `/mnt/c/Windows/System32/shutdown.exe /s /t 120`). Do NOT shut down before step 1 is verified: I need those files tomorrow.
 If any job fails or stalls, still do steps 1-4 with what exists and say so in ALL_DONE_PC.md. No new jobs after this order unless the coordinator sends one.
+
+## 2026-12-09 REVISED SHUT-DOWN ORDER (supersedes the earlier "SHUT-DOWN ORDER" section; user's instruction)
+Do NOT power off on your own. New sequence:
+1. Finish JOB_10, JOB_11 Step 2, JOB_9b. Push all deliverables to pc-results (sf_matched_last.pt, step-2 npz, DONE_10/11b/9b.md) and write docs/pc_jobs/ALL_DONE_PC.md (time, `df /mnt/c` free space, anything unfinished). Push it.
+2. Then WAIT (idle, no new jobs). Every ~5 min run `git fetch origin main` and check whether docs/pc_jobs/SHUTDOWN_OK exists on origin/main (`git cat-file -e origin/main:docs/pc_jobs/SHUTDOWN_OK`). It will appear only after the coordinator has verified every file.
+3. If instead the coordinator lists a missing/bad file in docs/pc_jobs/FIX_REQUEST.md on origin/main, fix and re-push, then go back to waiting.
+4. Only when SHUTDOWN_OK exists: confirm nothing is running and the working tree is pushed, then power off (e.g. `/mnt/c/Windows/System32/shutdown.exe /s /t 120`).
