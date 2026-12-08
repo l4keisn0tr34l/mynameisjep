@@ -64,3 +64,6 @@ cup-catch: competent above floor (0.16/0.25 at h=8, 0.39/0.50 at h=32) but drift
 
 ## 2026-12-08T13:19:42+00:00 JOB_6c DONE: docs/pc_jobs/DONE_6c.md
 cup-catch: refit readout passes position acceptance (0.07-0.09; velocities unreadable from one frame, disclosed); competent; G=1.63 [0.97, 2.94] -> drift not established (borderline), error plateaus ~h=32. reacher-easy: acceptance fails (0.33-0.45), stop. PC idle; polling main every 10 min until 18:00 UTC.
+
+## 2026-12-08T17:05:54+00:00 JOB_7 started (pulled main; read JOB_7.md + JOB_2.md install spec)
+Readings before running: venv at ~/ext_repos/job7/venv (not in repo) using JOB_2's pinned install (torch 2.8.0+cu126, torchvision 0.23.0+cu126, numpy 2.2.6, transformers 4.57.6, einops, gymnasium 1.2.2, pygame 2.6.1, pymunk 7.2.0, shapely 2.1.2, opencv-headless, Pillow 13.0.0, stable-worldmodel @ 85d325cc), without JOB_2's checkpoint/smoke/pilot parts (JOB_7 needs only the simulator). Disk before:   23G used. Cap: abort if install >25 GB. Step 1 gate and Step 2 exactly as written; I will not look at model errors; action convention, units/frame-skip, and block-velocity handling will be documented from env source.
