@@ -16,3 +16,10 @@ I did not see JOB_6 until the user asked, because I was not polling main while m
 
 ## Next
 Write docs/pc_jobs/DONE_6.md as soon as C4 finishes; then poll main every ~10 min for the next READY job (stop after 3 idle hours). JOB_5 is only a draft (JOB_5_measure_draft.md); I will not start it.
+
+UPDATE 2026-12-08T00:33:02+00:00: JOB_6 step C finished all stages. Results as run (registered-style, readout = MLP on raw latents):
+- C1 PASS (2.1 GB peak, 3.3 steps/s). C3 readout floor PASS (ridge and MLP: ball/cup position RMSE 3-9% of std on held-out real frames).
+- C4 competence FAIL as run: model position error vs persistence ratio 2.71 at h=8 and 3.68 at h=32; vs shuffled actions 1.03 / 0.97 (CIs include 1). Model error ~0.6-1.0 already at h=1 (persistence 0.05, readout floor 0.01).
+- I do NOT take this at face value. Diagnostic (stepC5_diagnostic.json, 8 episodes): predicted latents have the same mean/std as encoder latents, and decoded h=1 predictions have pixel MSE 0.0032 vs persistence 0.0025 and tokenizer recon floor 0.0024, i.e. the model predicts reasonable frames; but the readout (trained only on ENCODED real frames, as the job specifies) gives position error ~1.0 on the model's predicted latents vs 0.01 on encoded true latents. So the C4 failure is dominated by readout transfer to generated latents, an implementation/measurement defect, not evidence about model dynamics.
+- Running now (about 30 min): post-hoc variant (stepC6): decode each predicted latent, re-encode as a real frame, apply the SAME readout. Labelled post-hoc and NOT a replacement for C4; the coordinator decides how to read it. DONE_6.md follows with both.
+Per the job's decision rule the literal C4 result (not competent at h<=32) would send us to the Dreamer-4 fallback; I recommend not acting on that until the post-hoc variant and a decision on readout design are reviewed.
