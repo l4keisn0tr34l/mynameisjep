@@ -80,3 +80,5 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-08T18:24:56+00:00 JOB_10 (GPU) + JOB_11 (CPU) starting, concurrently per PLAN_UPDATE. JOB_10: JOB_7 venv, smoke first, then sf_train.py 100k updates unchanged. JOB_11: job7.py conventions with 32 draws, seeds 71000-71031, sigma 0.5/1/2, anchors split over 3 processes. JOB_9 still waiting for a decision (not started).
 
 ## 2026-12-08T18:28:28+00:00 JOB_11 STOPPED: Step 1 replay gate FAILED on test2 (h=15 mean 3.41 px > 2.5; p90 5.08 ok; median 1.06). docs/pc_jobs/DONE_11.md. No Step 2. JOB_10 SF training running (51 s per 1000 updates, GPU 2 GB, so about 85 min for 100k).
+
+## 2026-12-08T18:57:34+00:00 Midday plan read. df /mnt/c: C: 806G size, 762G used, 45G free (95%). JOB_10 at 37k updates (about 50 s per 1000). JOB_11 Step 2 started as DESCRIPTIVE (gate stays FAILED; step1_gate.json untouched; job11b.py = job11.py minus step 1/gate wait; 3 CPU processes). JOB_9b queued after JOB_10. LeWM 13.1 GB dataset NOT downloaded.
