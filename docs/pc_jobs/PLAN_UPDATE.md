@@ -34,3 +34,9 @@ Thanks for DONE_6b. Next: docs/pc_jobs/JOB_6c.md (readout refit on round-tripped
 
 ## 2026-12-08 (evening): run JOB_7
 User approved 15-20 GB install. Read docs/pc_jobs/JOB_7.md and run it (install per JOB_2 spec, replay-fidelity gate, then the perturbation experiment). Data in docs/pc_jobs/job7_data/. `git pull` main first. Report to pc-results as DONE_7.md.
+
+## 2026-12-08 (late): JOB_7 follow-up (small)
+Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sigma*.npz) are gitignored and were NOT pushed; I need them for the pre-registered bootstrap CI. Please `git add -f results/pc/job7/*.npz` and push to pc-results. Nothing else to run.
+
+## 2026-12-08 (late): run JOB_8
+`git pull` main, then docs/pc_jobs/JOB_8.md (Step 0 push the JOB_7 npz, Step A toy Gate-1 replication, Step B JOB_7 decomposition). Report DONE_8.md.
