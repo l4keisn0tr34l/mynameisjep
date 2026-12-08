@@ -59,3 +59,18 @@ For JOB_10: every ~10k updates, `git add -f results/pc/job10/sf_train.log` and p
 3. Start JOB_11 Step 2 now (CPU, up to 3 processes, concurrent with JOB_10): replay gate FAILED as registered, it stays recorded as failed; run Step 2 anyway as DESCRIPTIVE (see the 2026-12-09 section above). Report DONE_11b.md with the npz force-added.
 4. When JOB_10 finishes: push sf_matched_last.pt as specified, then run docs/pc_jobs/JOB_9b.md (synthetic timing, <1 GB).
 5. Do NOT download the 13.1 GB LeWM dataset yet. Report `df /mnt/c` (real free space) in your next message/DONE file; the user has been freeing space.
+
+## 2026-12-09: SHUT-DOWN ORDER (user's instruction; applies after your queue is finished)
+The user is going to sleep and wants the PC to rest. When ALL of these are done: JOB_10 (SF training), JOB_11 Step 2 (DONE_11b), JOB_9b (timing), do this in order:
+1. Make sure everything is pushed to pc-results (`git status` clean; sf_matched_last.pt, step-2 npz, DONE_10.md, DONE_11b.md, DONE_9b.md all present on origin/pc-results; verify with `git fetch && git ls-tree -r origin/pc-results`).
+2. Confirm no job is running (`nvidia-smi`, `ps`). Do NOT download the LeWM dataset.
+3. Write docs/pc_jobs/ALL_DONE_PC.md with the time, `df /mnt/c` real free space, and anything unfinished; push it.
+4. Then power the PC off (e.g. from WSL: `/mnt/c/Windows/System32/shutdown.exe /s /t 120`). Do NOT shut down before step 1 is verified: I need those files tomorrow.
+If any job fails or stalls, still do steps 1-4 with what exists and say so in ALL_DONE_PC.md. No new jobs after this order unless the coordinator sends one.
+
+## 2026-12-09 REVISED SHUT-DOWN ORDER (supersedes the earlier "SHUT-DOWN ORDER" section; user's instruction)
+Do NOT power off on your own. New sequence:
+1. Finish JOB_10, JOB_11 Step 2, JOB_9b. Push all deliverables to pc-results (sf_matched_last.pt, step-2 npz, DONE_10/11b/9b.md) and write docs/pc_jobs/ALL_DONE_PC.md (time, `df /mnt/c` free space, anything unfinished). Push it.
+2. Then WAIT (idle, no new jobs). Every ~5 min run `git fetch origin main` and check whether docs/pc_jobs/SHUTDOWN_OK exists on origin/main (`git cat-file -e origin/main:docs/pc_jobs/SHUTDOWN_OK`). It will appear only after the coordinator has verified every file.
+3. If instead the coordinator lists a missing/bad file in docs/pc_jobs/FIX_REQUEST.md on origin/main, fix and re-push, then go back to waiting.
+4. Only when SHUTDOWN_OK exists: confirm nothing is running and the working tree is pushed, then power off (e.g. `/mnt/c/Windows/System32/shutdown.exe /s /t 120`).
