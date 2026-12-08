@@ -39,6 +39,15 @@ def batch_long(self, B, g=None, T=8):
     a = self.A[(r[:, None, None] + S * torch.arange(T - 1, device=dev)[None, :, None] + torch.arange(S, device=dev)).reshape(B, T - 1, S)].reshape(B, T - 1, 2 * S)
     return z, a
 Data.batch_long = batch_long
+def batch_longT(self, B, g=None, T=18):
+    cache = self.__dict__.setdefault("_rows_T", {})
+    if T not in cache:
+        cache[T] = torch.as_tensor(np.concatenate([np.arange(o, o + L - (T - 1) * S - (S - 1)) for o, L in self.spans if L - (T - 1) * S - (S - 1) > 0]), device=dev)
+    rows = cache[T]; r = rows[torch.randint(len(rows), (B,), device=dev, generator=g)]
+    z = self.Z[r[:, None] + S * torch.arange(T, device=dev)]
+    a = self.A[(r[:, None, None] + S * torch.arange(T - 1, device=dev)[None, :, None] + torch.arange(S, device=dev)).reshape(B, T - 1, S)].reshape(B, T - 1, 2 * S)
+    return z, a
+Data.batch_longT = batch_longT
 class Det(nn.Module):
     def __init__(self):
         super().__init__()
@@ -111,6 +120,12 @@ def train(kind, updates, out, init=None, seed=0, lr=5e-5, K=5):
         elif kind == "detr":          # K-step recursive BPTT from the true 3-frame context; frames available: z0..z3 only -> need longer windows
             z, a = tr.batch_long(128, g, T=8); cur = z[:, :3]; terms = []
             for k in range(K):
+                p = model(cur, a[:, k:k + 3])[:, -1]; terms.append(((p - z[:, 3 + k]) ** 2).mean()); cur = torch.cat((cur[:, 1:], p[:, None]), 1)
+            loss = torch.stack(terms).mean()
+        elif kind == "detr15":        # R2 (docs/11): 15-step recursive BPTT from the true 3-frame context, true targets at every step
+            z, a = tr.batch_longT(128, g, T=18); cur = z[:, :3]; terms = []
+            if it == 0: print("detr15 windows", len(tr._rows_T[18]), "episodes-spans", len(tr.spans), flush=True)
+            for k in range(15):
                 p = model(cur, a[:, k:k + 3])[:, -1]; terms.append(((p - z[:, 3 + k]) ** 2).mean()); cur = torch.cat((cur[:, 1:], p[:, None]), 1)
             loss = torch.stack(terms).mean()
         opt.zero_grad(); loss.backward(); opt.step()
