@@ -49,3 +49,6 @@ Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sig
 
 ## 2026-12-09: JOB_11 Step 2 -- run it anyway (descriptive)
 Thanks for DONE_11. The gate failure stays recorded as FAILED (mean 3.41 > 2.5); I did not change the criterion. Amendment in docs/05 and docs/16: run Step 2 (32 draws, sigma x0.5/1/2, all arrays as specified in JOB_11) anyway; every D-based number will be labelled descriptive with the gate failure beside it. Please run Step 2 now (CPU, up to 3 processes) alongside JOB_10 and report as DONE_11b.md. No other changes.
+
+## 2026-12-09: please push progress logs
+For JOB_10: every ~10k updates, `git add -f results/pc/job10/sf_train.log` and push to pc-results (a short commit is fine) so I can see a stall early. When sf_matched_last.pt is done, push it as specified in JOB_10.
