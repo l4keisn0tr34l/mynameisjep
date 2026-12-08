@@ -10,14 +10,14 @@ def load(n):
     s = importlib.util.spec_from_file_location(n, ROOT / f"src/{n}.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 R3 = load("r3_train"); I = R3.I; HD = I.HD; T = I.T; dev = torch.device("cuda"); H = 15; S = 5
 SF = load("sf_train"); DA = load("det_arms")
-def build_test2(root=Path.home() / "ext_repos/lewm_cache/test2"):
-    man = json.loads((root / "manifest.json").read_text()); eps = {e["id"]: e for e in man["episodes"]}; Z, A, ST, EP = [], [], [], []; rng = np.random.default_rng(3302)
+def build_test2(root=Path.home() / "ext_repos/lewm_cache/test2", keep=None, seed=3302):
+    man = json.loads((root / "manifest.json").read_text()); eps = {e["id"]: e for e in man["episodes"]}; Z, A, ST, EP = [], [], [], []; rng = np.random.default_rng(seed)
     for f in sorted(glob.glob(str(root / "chunk_*.npz"))):
         with np.load(f) as d:
             ep = d["episode"]; b = np.r_[0, np.flatnonzero(np.diff(ep) != 0) + 1, len(ep)]
             for i in range(len(b) - 1):
                 sl = slice(b[i], b[i + 1]); L = b[i + 1] - b[i]; eid = int(ep[b[i]]); valid = np.arange(10, L - 75)
-                if len(valid) == 0: continue
+                if len(valid) == 0 or (keep is not None and eid not in keep): continue
                 pick = rng.choice(valid, min(8, len(valid)), replace=False); z, a, s = d["z"][sl].astype(np.float32), d["action_scaled"][sl], d["state"][sl]
                 for t in pick:
                     Z.append(z[t - 10:t + 76:5]); ST.append(s[t - 10:t + 76:5]); EP.append(eid)
@@ -30,6 +30,7 @@ def load_arm(arm):
     CK = HD.CK
     if arm == "O":
         off, _ = T.load("codex_gate20").load_model(); off.to(dev).eval(); return ("det", [lambda c, a_: off.predict(c, off.action_encoder(a_))[:, -1]])
+    if arm == "OS": return load_arm("O")
     if arm == "E4":
         fs = []
         for s in range(4):
@@ -44,7 +45,7 @@ def load_arm(arm):
     return ("samp", [lambda c, a_, m=m, K=K: m.sample(c, a_, K, torch.randn(len(c), 192, device=dev))])
 def rollout(fns, zt, at, M):
     """returns (N, P, H, 192): P = number of paths (members for det ensembles; M samples otherwise)"""
-    out = []
+    out = []; torch.manual_seed(0)
     with torch.inference_mode():
         for st in range(0, len(zt), 32):
             z0 = zt[st:st + 32, :3]; a0 = at[st:st + 32]; B = len(z0); paths = []
@@ -78,10 +79,15 @@ def main():
     def nn_dist(x): return torch.cat([torch.cdist(torch.as_tensor(x[i:i + 2048], device=dev), bank).min(1).values for i in range(0, len(x), 2048)]).cpu().numpy()
     real_nn = np.median(nn_dist(z[:, 17].astype(np.float32)))
     for arm in a.arms.split(","):
-        kind, fns = load_arm(arm); fr = rollout(fns, zt, at, a.M); P = fr.shape[1]; r = {"paths": int(P)}; per[arm] = {}
+        kind, fns = load_arm(arm); fr = rollout(fns, zt, at, a.M)
+        if arm == "OS": SIG = {int(k): v for k, v in json.loads((ROOT / "results/r4_osigma.json").read_text())["sigma"].items()}
+        P = fr.shape[1]; r = {"paths": int(P)}; per[arm] = {}
         for h in (5, 10, 15):
-            Xl = fr[:, :, h - 1]; Xd = dec(Xl)[..., 2:4]; y = st[:, 2 + h, 2:4]; es = energy_score(Xd, y); mean_err = np.linalg.norm(Xd.mean(1) - y, axis=1)
+            Xl = fr[:, :, h - 1]; Xd = dec(Xl)[..., 2:4]
+            if arm == "OS": Xd = Xd + SIG[h] * np.random.default_rng(h).standard_normal(Xd.shape)
+            y = st[:, 2 + h, 2:4]; es = energy_score(Xd, y); mean_err = np.linalg.norm(Xd.mean(1) - y, axis=1)
             spread_z = np.sqrt(((Xl - Xl.mean(1, keepdims=True)) ** 2).sum(-1).mean(1)) if P > 1 else np.zeros(N); err_z = np.linalg.norm(Xl.mean(1) - z[:, 2 + h], axis=-1)
+            r.setdefault("member_excess", {})[f"h{h}"] = float((np.linalg.norm(Xd - y[:, None], axis=-1) - floor[h][:, None]).mean()) if arm != "OS" else None
             r[f"h{h}"] = {"ES": float(es.mean()), "block_excess_of_mean": float((mean_err - floor[h]).mean()), "spread_over_err_latent": float(spread_z.mean() / err_z.mean()) if P > 1 else 0.0}
             per[arm][h] = es; np.savez_compressed(ROOT / f"results/r4_{a.set}_{arm}_h{h}.npz", ES=es, spread_block=(np.sqrt(((Xd - Xd.mean(1, keepdims=True)) ** 2).sum(-1).mean(1)) if P > 1 else np.zeros(N)), err_mean=mean_err, floor=floor[h], epi=ep)
         r["nn_dist_h15_over_real"] = float(np.median(nn_dist(fr[:, 0, 14].astype(np.float32))) / real_nn)
