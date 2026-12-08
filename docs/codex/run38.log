@@ -1,0 +1,24 @@
+Reading additional input from stdin...
+2026-12-08T10:12:41.882982Z ERROR codex_models_manager::manager: failed to refresh available models: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe408bb4c149-DEL, request id: req_4222316d10ff42efa5c7c44cdd2921d3, auth error: 401, auth error code: token_expired
+2026-12-08T10:12:42.102501Z ERROR codex_models_manager::manager: failed to refresh available models: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe407e9a976b-DEL, request id: req_563fdda13e7e4917af1df488e922b5ee, auth error: 401, auth error code: token_expired
+OpenAI Codex v0.174.0
+--------
+workdir: /home/paprika/jepresearch
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a25524-2343-7762-a319-965052cde285
+--------
+user
+Follow docs/codex/BRIEF38.md exactly.
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+2026-12-08T10:12:42.455597Z ERROR codex_models_manager::manager: failed to refresh available models: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe446c6054f2-DEL, request id: req_3f47a45d80c94448a0e13e27163393bc, auth error: 401, auth error code: token_expired
+2026-12-08T10:12:42.468458Z  WARN codex_mcp_startup: MCP server unavailable server_name="codex_apps" reason="HTTP response error"
+2026-12-08T10:12:42.532956Z ERROR codex_models_manager::manager: failed to refresh available models: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe450b39c1d9-DEL, request id: req_135b9db987c84bd4af2764cfec540217, auth error: 401, auth error code: token_expired
+deprecated: `[features].memory_tool` is deprecated. Use `[features].memories` instead.
+Enable it with `--enable memories` or `[features].memories` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+2026-12-08T10:12:42.556360Z ERROR codex_models_manager::manager: failed to initialize model catalog: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe45db14c149-DEL, request id: req_4f40a0535d544eac97171b6b80c7ebb9, auth error: 401, auth error code: token_expired
+2026-12-08T10:12:42.863694Z ERROR codex_models_manager::manager: failed to initialize model catalog: unexpected status 401 Unauthorized: Your authentication token has expired. Please try refreshing it., url: https://chatgpt.com/backend-api/codex/models?client_version=0.174.0, cf-ray: a66afe476f570868-DEL, request id: req_01e7ffffe5b746b595ff76ce7d5d233c, auth error: 401, auth error code: token_expired
