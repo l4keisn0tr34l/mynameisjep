@@ -67,3 +67,6 @@ cup-catch: refit readout passes position acceptance (0.07-0.09; velocities unrea
 
 ## 2026-12-08T17:05:54+00:00 JOB_7 started (pulled main; read JOB_7.md + JOB_2.md install spec)
 Readings before running: venv at ~/ext_repos/job7/venv (not in repo) using JOB_2's pinned install (torch 2.8.0+cu126, torchvision 0.23.0+cu126, numpy 2.2.6, transformers 4.57.6, einops, gymnasium 1.2.2, pygame 2.6.1, pymunk 7.2.0, shapely 2.1.2, opencv-headless, Pillow 13.0.0, stable-worldmodel @ 85d325cc), without JOB_2's checkpoint/smoke/pilot parts (JOB_7 needs only the simulator). Disk before:   23G used. Cap: abort if install >25 GB. Step 1 gate and Step 2 exactly as written; I will not look at model errors; action convention, units/frame-skip, and block-velocity handling will be documented from env source.
+
+## 2026-12-08T17:13:26+00:00 JOB_7 DONE: docs/pc_jobs/DONE_7.md
+Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10 px, p90 2.15 px; 155/256 early-contact). Step 2: D_15 = 11.38 px (all), 12.17 px (early); 5.14/24.57 at 0.5x/2x sigma. rho not computed (coordinator). PC idle; polling main.
