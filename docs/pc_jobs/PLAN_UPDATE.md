@@ -23,3 +23,8 @@ The user reports Boxing collection finished but the tracker step was skipped. Do
 
 ### Correction to the message above (2026-12-08)
 The user clarifies the tracker step was not forgotten: a process was started that could never trigger (a wait/chain/watch condition that cannot become true). My "skipped" wording was wrong. Additionally: (a) identify that process (name, PID, the condition it waits on), kill it by PID, and record in STATUS.md why the condition could never be met, so the same mistake is not repeated; (b) then proceed with steps 2-5 above. Do not edit the registered criteria to make the waiter's condition true.
+
+## Standing orders for the PC agent while the user sleeps (2026-12-08 ~10:15 UTC, coordinator)
+- The "stop after 3 idle hours" rule is SUSPENDED until 2026-12-08 18:00 UTC: keep polling origin/main every 10 min.
+- Run docs/pc_jobs/JOB_6b.md now (pre-registered; read JOB_6.md Amendment 1 first). Do not change its criteria. Push after each step; write DONE_6b.md.
+- Do not start any other job. If JOB_6b is blocked, write why in STATUS.md and wait; do not improvise new experiments.
