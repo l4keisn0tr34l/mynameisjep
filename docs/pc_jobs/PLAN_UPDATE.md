@@ -37,3 +37,6 @@ User approved 15-20 GB install. Read docs/pc_jobs/JOB_7.md and run it (install p
 
 ## 2026-12-08 (late): JOB_7 follow-up (small)
 Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sigma*.npz) are gitignored and were NOT pushed; I need them for the pre-registered bootstrap CI. Please `git add -f results/pc/job7/*.npz` and push to pc-results. Nothing else to run.
+
+## 2026-12-08 (late): run JOB_8
+`git pull` main, then docs/pc_jobs/JOB_8.md (Step 0 push the JOB_7 npz, Step A toy Gate-1 replication, Step B JOB_7 decomposition). Report DONE_8.md.
