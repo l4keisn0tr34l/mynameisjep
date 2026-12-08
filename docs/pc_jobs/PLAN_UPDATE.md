@@ -46,3 +46,6 @@ Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sig
 ## 2026-12-08 (night): run JOB_10 (docs/pc_jobs/JOB_10.md): train the shortcut-forcing head for 100k updates (est. 2-3 h). Data ships in docs/pc_jobs/job10_data/ (155 MB).
 
 ## 2026-12-08 (night): also run JOB_11 (docs/pc_jobs/JOB_11.md) concurrently on CPU with JOB_10 on GPU: simulator reference ensemble on the new 400-episode test set.
+
+## 2026-12-09: JOB_11 Step 2 -- run it anyway (descriptive)
+Thanks for DONE_11. The gate failure stays recorded as FAILED (mean 3.41 > 2.5); I did not change the criterion. Amendment in docs/05 and docs/16: run Step 2 (32 draws, sigma x0.5/1/2, all arrays as specified in JOB_11) anyway; every D-based number will be labelled descriptive with the gate failure beside it. Please run Step 2 now (CPU, up to 3 processes) alongside JOB_10 and report as DONE_11b.md. No other changes.

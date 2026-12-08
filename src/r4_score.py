@@ -60,6 +60,13 @@ def energy_score(X, y):   # X (N,M,2) y (N,2)
     M = X.shape[1]; t1 = np.linalg.norm(X - y[:, None], axis=-1).mean(1)
     if M == 1: return t1
     pw = np.linalg.norm(X[:, :, None] - X[:, None], axis=-1).sum((1, 2)); return t1 - pw / (2 * M * (M - 1))
+def tf_mse(arm, n=2560):
+    """one-step teacher-forced latent MSE of one sample/member-mean vs the true next latent on pool-val windows (symmetric gate: within 10% of O)."""
+    va = HD.Data("val"); gv = torch.Generator(device=dev).manual_seed(123); kind, fns = load_arm(arm); L = []
+    with torch.no_grad():
+        for _ in range(n // 256):
+            zb, ab = va.batch(256, gv); ps = [f(zb[:, :3], ab[:, :3]) for f in fns]; p = torch.stack(ps).mean(0) if len(fns) > 1 else ps[0]; L.append(((p - zb[:, 3]) ** 2).mean().item())
+    return float(np.mean(L))
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--set", default="gate21"); ap.add_argument("--arms", default="O,FM4"); ap.add_argument("--M", type=int, default=4); a = ap.parse_args()
     z, aa, st, ep = get_set(a.set); N = len(z); zt = torch.as_tensor(z, device=dev, dtype=torch.float32); at = torch.as_tensor(aa, device=dev, dtype=torch.float32)
@@ -76,9 +83,10 @@ def main():
             Xl = fr[:, :, h - 1]; Xd = dec(Xl)[..., 2:4]; y = st[:, 2 + h, 2:4]; es = energy_score(Xd, y); mean_err = np.linalg.norm(Xd.mean(1) - y, axis=1)
             spread_z = np.sqrt(((Xl - Xl.mean(1, keepdims=True)) ** 2).sum(-1).mean(1)) if P > 1 else np.zeros(N); err_z = np.linalg.norm(Xl.mean(1) - z[:, 2 + h], axis=-1)
             r[f"h{h}"] = {"ES": float(es.mean()), "block_excess_of_mean": float((mean_err - floor[h]).mean()), "spread_over_err_latent": float(spread_z.mean() / err_z.mean()) if P > 1 else 0.0}
-            per[arm][h] = es
+            per[arm][h] = es; np.savez_compressed(ROOT / f"results/r4_{a.set}_{arm}_h{h}.npz", ES=es, spread_block=(np.sqrt(((Xd - Xd.mean(1, keepdims=True)) ** 2).sum(-1).mean(1)) if P > 1 else np.zeros(N)), err_mean=mean_err, floor=floor[h], epi=ep)
         r["nn_dist_h15_over_real"] = float(np.median(nn_dist(fr[:, 0, 14].astype(np.float32))) / real_nn)
         r["h1_spread_over_err_latent"] = float((np.sqrt(((fr[:, :, 0] - fr[:, :, 0].mean(1, keepdims=True)) ** 2).sum(-1).mean(1)).mean()) / np.linalg.norm(fr[:, :, 0].mean(1) - z[:, 3], axis=-1).mean()) if P > 1 else 0.0
+        r["onestep_tf_latent_mse"] = tf_mse(arm)
         res["arms"][arm] = r; print(arm, json.dumps(r)[:400], flush=True)
     rng = np.random.default_rng(0); ue = np.unique(ep); idx = {u: np.flatnonzero(ep == u) for u in ue}; res["contrasts"] = {}
     names = list(per)

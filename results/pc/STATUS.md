@@ -76,3 +76,7 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-08T18:12:19+00:00 JOB_8 DONE: docs/pc_jobs/DONE_8.md. Gate1 shortcut seeds 2-4 K4 pass; flow seeds 1-4 K4 fail. Decomposition D_15 (all): block xy 4.94, agent xy 5.89, angle 4.61 vs joint 11.38. PC idle; polling main.
 
 ## 2026-12-08T18:13:32+00:00 JOB_9: STOPPED at step 2 (rule: download >10 GB). docs/pc_jobs/DONE_9.md. pusht_expert_train.h5.zst = 13.1 GB compressed (decompressed unknown). Awaiting decision: authorize download/extract/venv beyond the 15 GB cap, or synthetic-batch partial measurement. Nothing downloaded. Polling main.
+
+## 2026-12-08T18:24:56+00:00 JOB_10 (GPU) + JOB_11 (CPU) starting, concurrently per PLAN_UPDATE. JOB_10: JOB_7 venv, smoke first, then sf_train.py 100k updates unchanged. JOB_11: job7.py conventions with 32 draws, seeds 71000-71031, sigma 0.5/1/2, anchors split over 3 processes. JOB_9 still waiting for a decision (not started).
+
+## 2026-12-08T18:28:28+00:00 JOB_11 STOPPED: Step 1 replay gate FAILED on test2 (h=15 mean 3.41 px > 2.5; p90 5.08 ok; median 1.06). docs/pc_jobs/DONE_11.md. No Step 2. JOB_10 SF training running (51 s per 1000 updates, GPU 2 GB, so about 85 min for 100k).
