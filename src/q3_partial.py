@@ -9,7 +9,7 @@ epi = np.load(R + "r4_test2_O_h15.npz")["epi"]; ue = np.unique(epi); idx = {u: n
 C = np.c_[early, rank(sp), (sp < 0.05).astype(float)]; out = {}
 E15 = np.load(R + "r4_test2_O_h15.npz")["err_mean"] - np.load(R + "r4_test2_O_h15.npz")["floor"]
 out["error_vs_D15_partial"] = {"point": partial(E15, D15, C), "ci95": np.percentile([partial(E15[b], D15[b], C[b]) for b in boots], [2.5, 97.5]).tolist()}
-for arm in ("E4", "HG", "FM4", "SF1", "SF4"):
+for arm in ("E4", "HG", "FM4", "SF1", "SF4", "PP"):
     z = np.load(R + f"r4_test2_{arm}_h15.npz"); s = z["spread_block"]; e = z["err_mean"]
     out[arm] = {"partial_spearman_spread_D15": partial(s, D15, C), "ci95": np.percentile([partial(s[b], D15[b], C[b]) for b in boots], [2.5, 97.5]).tolist(),
                 "spread_over_err_block_early": float(s[early == 1].mean() / e[early == 1].mean()), "spread_over_err_block_static": float(s[early == 0].mean() / e[early == 0].mean()), "spread_over_err_block_all": float(s.mean() / e.mean())}

@@ -25,12 +25,13 @@ def build_test2(root=Path.home() / "ext_repos/lewm_cache/test2", keep=None, seed
     return np.array(Z), np.array(A), np.array(ST), np.array(EP)
 def get_set(name):
     if name == "test2": z, a, st, ep = build_test2(); return z, a.astype(np.float32), st, ep
+    if name == "test3": z, a, st, ep = build_test2(Path.home() / "ext_repos/lewm_cache/test3", seed=3402); return z, a.astype(np.float32), st, ep
     g21, entries, z, a, state, epi, test = T.setup(); return z[test], a[test], state[test], epi[test]
 def load_arm(arm):
     CK = HD.CK
     if arm == "O":
         off, _ = T.load("codex_gate20").load_model(); off.to(dev).eval(); return ("det", [lambda c, a_: off.predict(c, off.action_encoder(a_))[:, -1]])
-    if arm == "OS": return load_arm("O")
+    if arm in ("OS", "PP"): return load_arm("O")
     if arm == "E4":
         fs = []; import os; base = int(os.environ.get("E4BASE", "0"))
         for s in range(base, base + 4):
@@ -43,7 +44,7 @@ def load_arm(arm):
     kind, K = arm[:2], int(arm[2:]); name = {"FM": "fm_matched", "SF": "sf_matched"}[kind]; ck = torch.load(CK / f"{name}_last.pt", map_location=dev)
     m = SF.FlowSF(ck["scale"].to(dev)).to(dev); m.load_state_dict(ck["model"]); m.eval()
     return ("samp", [lambda c, a_, m=m, K=K: m.sample(c, a_, K, torch.randn(len(c), 192, device=dev))])
-def rollout(fns, zt, at, M):
+def rollout(fns, zt, at, M, ctx_sigma=0.0):
     """returns (N, P, H, 192): P = number of paths (members for det ensembles; M samples otherwise)"""
     out = []; torch.manual_seed(0)
     with torch.inference_mode():
@@ -52,6 +53,7 @@ def rollout(fns, zt, at, M):
             reps = [(f, 1) for f in fns] if len(fns) > 1 else [(fns[0], M)]
             for f, r in reps:
                 cur = z0.repeat_interleave(r, 0); a_ = a0.repeat_interleave(r, 0); o = []
+                if ctx_sigma > 0: cur = cur + ctx_sigma * torch.randn_like(cur)
                 for t in range(H):
                     p = f(cur, a_[:, t:t + 3]); o.append(p); cur = torch.cat((cur[:, 1:], p[:, None]), 1)
                 paths.append(torch.stack(o, 1).reshape(B, r, H, -1))
@@ -79,7 +81,7 @@ def main():
     def nn_dist(x): return torch.cat([torch.cdist(torch.as_tensor(x[i:i + 2048], device=dev), bank).min(1).values for i in range(0, len(x), 2048)]).cpu().numpy()
     real_nn = np.median(nn_dist(z[:, 17].astype(np.float32)))
     for arm in a.arms.split(","):
-        kind, fns = load_arm(arm); fr = rollout(fns, zt, at, a.M)
+        kind, fns = load_arm(arm); fr = rollout(fns, zt, at, a.M, ctx_sigma=(0.3 if arm == "PP" else 0.0))
         if arm == "OS": SIG = {int(k): v for k, v in json.loads((ROOT / "results/r4_osigma.json").read_text())["sigma"].items()}
         P = fr.shape[1]; r = {"paths": int(P)}; per[arm] = {}
         for h in (5, 10, 15):

@@ -55,6 +55,15 @@ Pre-register before running; never change criteria of runs in progress; inferenc
 | Add Q1b, Q3, conditional method arm, reporting rule (effect sizes with CIs are the headline) | ambition without more run threads; user asked for something concrete and not "modest" | preregistered before any test2 model scoring |
 | 14-day internal pacing, flexible | user: deadlines are pressure, not caps | docs/17 |
 
+### Phase E: main-study result and the first method arm (12-09)
+| Decision | Why | Outcome |
+|---|---|---|
+| Add O+sigma control, loader check, threshold reset, freeze docs/16 (tag prereg16-frozen) | advisor: energy score rewards any spread; E4/HG beating O could be mechanical | OS reproduces the dry-run advantage of E4 on gate-21 (small N), but on test2 E4 beats OS by 18% (27%/19% with other seeds; 17% even vs oracle-sigma OS) |
+| Score all arms on test2 as frozen; do NOT rescue SF | SF gates failed (1-NN, TF MSE; K=4 spread); SF1 vs E4 -28% | kill criterion fires: paper = attribution + predictor-class result; recipe-vs-class caveat disclosed |
+| Q1/Q1b/Q3 descriptive (replay gate failed) | honest labelling | rho depends on assumed noise (0.61/1.18/2.29 at x0.5/1/2); Q1b Spearman 0.28; Q3 spread-vs-D 0.33-0.40 for trained arms |
+| Method arm PP: perturbed-context ensemble of the official model (inference-only), registered before running; grid extended once after a boundary optimum (disclosed) | E4's gain = state-dependent spread; the model's own sensitivity could supply it for free | test2: beats OS by 14% [10, 18], vs E4 -4% [-6, +13] (indistinguishable), spread tracks simulator D best (0.51); replication on test3 in progress |
+| Advisor: no SF-v2 rescue; regime 2 reframed as a reviewer-critical robustness test | frozen deterministic encoder handicaps generative heads is the obvious objection | pending Decision A; storage ask goes first in the morning report |
+
 ## 3. Plan going forward (in order)
 1. FM finishes (laptop) -> train E4 (4 members) + HG -> gate-21 dry run (check E4 spread; resolve CI width; set thresholds) -> freeze docs/16.
 2. SF lands from PC -> score test2: main table with CIs, Q1b, transfer check (does plain flow K=4 under-disperse on real latents as on the toy?), Q3 when JOB_11 step 2 lands.

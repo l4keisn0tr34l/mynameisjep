@@ -16,7 +16,7 @@ for sg in ("0.5", "1.0", "2.0"):
 d = np.load(R + "pc/job11/ref_ensemble_sigma1.0.npz"); D15 = d["D"][:, :, 2].mean(1); E15 = O[15]["err_mean"] - O[15]["floor"]
 out["q3"]["spearman_error_vs_D15"] = {"all": sp(E15, D15), "ci95": ci(lambda r: sp(E15[r], D15[r])), "faithful_subset": sp(E15[faith], D15[faith])}
 import glob
-for arm in ("E4", "HG", "FM4", "SF1", "SF4", "OS"):
+for arm in ("E4", "HG", "FM4", "SF1", "SF4", "OS", "PP"):
     try: z = np.load(R + f"r4_test2_{arm}_h15.npz")
     except FileNotFoundError: continue
     s = z["spread_block"]; out["q3"][arm] = {"spearman_spread_vs_D15": sp(s, D15), "ci95": ci(lambda r: sp(s[r], D15[r])), "faithful_subset": sp(s[faith], D15[faith]), "spearman_spread_vs_error": sp(s, np.linalg.norm(0 * s + z["err_mean"], axis=0) if False else z["err_mean"])}

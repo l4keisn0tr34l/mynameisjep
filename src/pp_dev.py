@@ -29,9 +29,10 @@ if __name__ == "__main__":
     bank = residual_bank(); print("residual bank", tuple(bank.shape), "rms per-dim", float(bank.pow(2).mean().sqrt()))
     keep = set(sorted(h0)[:150]); z, aa, st, ep = R.build_test2(POOL, keep=keep, seed=4401); zt = torch.as_tensor(z, device=dev, dtype=torch.float32); at = torch.as_tensor(aa, device=dev, dtype=torch.float32); out = {"bank_rms": float(bank.pow(2).mean().sqrt()), "iso": {}, "res": {}}
     g = torch.Generator(device=dev).manual_seed(0); bk = bank.to(dev)
-    for sg in (0.02, 0.05, 0.1, 0.15, 0.2, 0.3):
+    import os; ext = os.environ.get('PPEXT') == '1'; SG = (0.4, 0.5, 0.7, 1.0, 1.5) if ext else (0.02, 0.05, 0.1, 0.15, 0.2, 0.3); LM = (4.0, 6.0, 8.0, 12.0) if ext else (0.25, 0.5, 1.0, 1.5, 2.0, 3.0)
+    for sg in SG:
         out["iso"][str(sg)] = es_all(rollout_pp(zt, at, 4, lambda s, sg=sg: sg * torch.randn(s, device=dev, generator=g)), st); print("iso", sg, out["iso"][str(sg)], flush=True)
-    for lam in (0.25, 0.5, 1.0, 1.5, 2.0, 3.0):
+    for lam in LM:
         out["res"][str(lam)] = es_all(rollout_pp(zt, at, 4, lambda s, lam=lam: lam * bk[torch.randint(len(bk), (s[0] * s[1],), device=dev, generator=g)].reshape(s)), st); print("res", lam, out["res"][str(lam)], flush=True)
     out["OS_pool_M64_fit"] = json.loads((ROOT / "results/r4_osigma.json").read_text())["ES_at_sigma"]
-    json.dump(out, open(ROOT / "results/pp_dev.json", "w"), indent=1)
+    json.dump(out, open(ROOT / ("results/pp_dev_ext.json" if ext else "results/pp_dev.json"), "w"), indent=1)

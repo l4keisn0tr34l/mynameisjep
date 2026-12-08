@@ -159,6 +159,15 @@
    ],
    "faithful_subset": -0.02192004364716838,
    "spearman_spread_vs_error": -0.0204689128787115
+  },
+  "PP": {
+   "spearman_spread_vs_D15": 0.5097927967801252,
+   "ci95": [
+    0.4635171249363417,
+    0.5558885964323764
+   ],
+   "faithful_subset": 0.4776958587783657,
+   "spearman_spread_vs_error": 0.6297551695662872
   }
  }
 }

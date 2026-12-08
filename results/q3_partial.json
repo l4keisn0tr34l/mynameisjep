@@ -55,5 +55,15 @@
   "spread_over_err_block_early": 0.24417716264724731,
   "spread_over_err_block_static": 0.21559783816337585,
   "spread_over_err_block_all": 0.23013761639595032
+ },
+ "PP": {
+  "partial_spearman_spread_D15": 0.49530088444495884,
+  "ci95": [
+   0.44377886889184165,
+   0.5440771712452711
+  ],
+  "spread_over_err_block_early": 0.7971100211143494,
+  "spread_over_err_block_static": 0.8154962658882141,
+  "spread_over_err_block_all": 0.8062769174575806
  }
 }
