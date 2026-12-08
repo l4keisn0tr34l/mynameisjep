@@ -194,5 +194,84 @@ def compete():
     res["error_vs_horizon"] = {k: v.mean(0).tolist() for k, v in err.items()}
     json.dump(res, open(OUT / f"stepC4_competence{a.tag}.json", "w"), indent=1); print(json.dumps({k: v for k, v in res.items() if k != "error_vs_horizon"}, indent=1))
 
-for s in ("c1", "data", "readout", "compete"):
-    if a.stage in (s, "all"): {"c1": c1, "data": data, "readout": readout, "compete": compete}[s]()
+def diag():
+    """Diagnostic only (does not change C1-C4): is the h=1 failure a model failure or a pipeline/readout problem?"""
+    FR, SB, AB = load_set("B"); LB = latents("B"); n = 8; res = {}
+    zc = torch.from_numpy(LB[:n, 1:5].reshape(-1, 4, ns, ds)).to(dev); ac = torch.from_numpy(AB[:n, 0:4]).to(dev)
+    with torch.inference_mode():
+        z = free_run(zc, ac, torch.from_numpy(AB[:n, 4:12]).to(dev), lang1).float().cpu().numpy().reshape(n, 8, -1)
+    tru = LB[:n, 5:13]; last = np.repeat(LB[:n, 4:5], 8, axis=1)
+    res["latent_mse_pred_vs_enc_true"] = np.mean((z - tru) ** 2, axis=(0, 2)).tolist()
+    res["latent_mse_persist_vs_enc_true"] = np.mean((last - tru) ** 2, axis=(0, 2)).tolist()
+    res["latent_var_across_frames"] = float(LB[:n].reshape(-1, LB.shape[-1]).var(0).mean())
+    res["pred_latent_mean_std"] = [float(z.mean()), float(z.std())]; res["enc_latent_mean_std"] = [float(tru.mean()), float(tru.std())]
+    # pixel check: decode predicted latent at h=1 and h=8 vs true frame, vs persistence (last real frame)
+    px = {}
+    with torch.inference_mode():
+        for hh in (1, 8):
+            e_pred, e_pers, e_rec = [], [], []
+            for i in range(n):
+                zp = torch.from_numpy(z[i, hh - 1].reshape(ns, ds)).to(dev)
+                dec = I.decode_single_packed_frame(tok.decoder, z_packed=zp, H=H, W=W, C=C, patch=patch, packing_factor=PF, d_bottleneck=ti["d_bottleneck"]).cpu()
+                truth = torch.from_numpy(FR[i, 4 + hh]).permute(2, 0, 1).float() / 255; lastf = torch.from_numpy(FR[i, 4]).permute(2, 0, 1).float() / 255
+                rec = I.decode_single_packed_frame(tok.decoder, z_packed=torch.from_numpy(tru[i, hh - 1].reshape(ns, ds)).to(dev), H=H, W=W, C=C, patch=patch, packing_factor=PF, d_bottleneck=ti["d_bottleneck"]).cpu()
+                e_pred.append(float((dec - truth).pow(2).mean())); e_pers.append(float((lastf - truth).pow(2).mean())); e_rec.append(float((rec - truth).pow(2).mean()))
+            px[f"h{hh}"] = {"pred_pixel_mse": float(np.mean(e_pred)), "persistence_pixel_mse": float(np.mean(e_pers)), "tokenizer_recon_pixel_mse": float(np.mean(e_rec))}
+    res["pixel"] = px
+    # readout applied to ENCODED true latents vs to PREDICTED latents at h=1 (position error)
+    rds, info, _, _ = fit_readouts(); rd = rds["mlp"]; t = SB[:n, 5:13]
+    d = lambda S, cols: np.linalg.norm(S[..., cols] - t[..., cols], axis=-1)
+    for nm, L in (("pred", z), ("enc_true", tru)):
+        S = rd(L.reshape(-1, L.shape[-1])).reshape(n, 8, -1); res[f"readout_pos_err_{nm}"] = (0.5 * (d(S, [8, 9]) + d(S, [10, 11]))).mean(0).tolist()
+    json.dump(res, open(OUT / "stepC5_diagnostic.json", "w"), indent=1); print(json.dumps(res, indent=1))
+
+def compete_rt():
+    """POST-HOC VARIANT (decided after the registered-style C4 failed with the diagnostic in stepC5_diagnostic.json):
+    same free-runs as C4, but each predicted latent is decoded to a frame, quantised to uint8, re-encoded with the tokenizer encoder
+    (as real frames are) and only then passed through the SAME readout. Does not replace C4."""
+    rds, info, _, _ = fit_readouts(); sel = "ridge" if info["ridge_cv_mse_A"] <= info["mlp_val_mse_A"] else "mlp"; rd = rds[sel]
+    FR, SB, AB = load_set("B"); LB = latents("B"); n = FR.shape[0]; h = a.horizon
+    base = np.random.default_rng(7)
+    shuf = np.stack([base.permutation(AB[i, T0:T0 + h], axis=0) for i in range(n)])
+    def run(acts_future, name):
+        f = DATA / f"pred_{name}{a.tag}.npy"
+        if f.exists(): return np.load(f)
+        out = []
+        for i in range(0, n, a.batch):
+            sl = slice(i, i + a.batch)
+            zc = torch.from_numpy(LB[sl, 1:5].reshape(-1, 4, ns, ds)).to(dev); ac = torch.from_numpy(AB[sl, 0:4]).to(dev)
+            with torch.inference_mode(): z = free_run(zc, ac, torch.from_numpy(acts_future[sl]).to(dev), lang1)
+            out.append(z.float().cpu().numpy().reshape(z.shape[0], h, -1)); print("run", name, i, flush=True)
+        r = np.concatenate(out); np.save(f, r); return r
+    zm, zs = run(AB[:, T0:T0 + h], "model"), run(shuf, "shuffled")
+    def roundtrip(Z):                                    # (n,h,ns*ds) predicted latents -> readout of re-encoded decoded frames
+        flat = Z.reshape(-1, ns, ds); outl = []
+        with torch.inference_mode():
+            for i in range(0, len(flat), 64):
+                zz = torch.from_numpy(flat[i:i + 64]).to(dev)
+                zb = I.unpack_spatial_to_bottleneck(zz.unsqueeze(1), k=PF, d_bottleneck=ti["d_bottleneck"])
+                with torch.autocast(device_type=dev.type, enabled=amp):
+                    fr = I.temporal_unpatchify(tok.decoder(zb), H, W, C, patch)[:, 0].clamp(0, 1)
+                u8 = (fr.float() * 255).round().byte().permute(0, 2, 3, 1).cpu().numpy()
+                outl.append(encode(u8))
+        return np.concatenate(outl).reshape(Z.shape[0], Z.shape[1], -1)
+    true = SB[:, T0 + 1:T0 + 1 + h]; pers = np.repeat(SB[:, T0:T0 + 1], h, axis=1)
+    def pe(S):
+        d = lambda cols: np.linalg.norm(S[..., cols] - true[..., cols], axis=-1)
+        return 0.5 * (d([8, 9]) + d([10, 11]))
+    err = {"model": pe(rd(roundtrip(zm).reshape(-1, LB.shape[-1])).reshape(n, h, -1)), "shuffled": pe(rd(roundtrip(zs).reshape(-1, LB.shape[-1])).reshape(n, h, -1)), "persistence": pe(pers),
+           "readout_floor": pe(rd(LB[:, T0 + 1:T0 + 1 + h].reshape(-1, LB.shape[-1])).reshape(n, h, -1))}
+    rng = np.random.default_rng(11); bi = rng.integers(n, size=(10000, n)); res = {"VARIANT": "post-hoc decode->re-encode readout; NOT the registered-style C4", "readout": sel, "n_episodes": n, "horizon": h}
+    for hh in (8, 32, 64):
+        r = {}
+        for b in ("persistence", "shuffled"):
+            num, den = err["model"][:, hh - 1], err[b][:, hh - 1]; ratios = num[bi].mean(1) / den[bi].mean(1)
+            r[b] = {"ratio": float(num.mean() / den.mean()), "ci95": np.quantile(ratios, [0.025, 0.975]).tolist(), "PASS": bool(num.mean() / den.mean() <= 0.95 and np.quantile(ratios, 0.975) < 1)}
+        res[f"h{hh}"] = r
+    res["PASS_competent_h8_h32"] = all(res[f"h{hh}"][b]["PASS"] for hh in (8, 32) for b in ("persistence", "shuffled"))
+    res["error_vs_horizon"] = {k: v.mean(0).tolist() for k, v in err.items()}
+    json.dump(res, open(OUT / f"stepC6_competence_roundtrip{a.tag}.json", "w"), indent=1)
+    print(json.dumps({k: v for k, v in res.items() if k != "error_vs_horizon"}, indent=1))
+
+for s in ("c1", "data", "readout", "compete", "diag", "compete_rt"):
+    if a.stage == s or (a.stage == "all" and s not in ("diag", "compete_rt")): {"c1": c1, "data": data, "readout": readout, "compete": compete, "diag": diag, "compete_rt": compete_rt}[s]()
