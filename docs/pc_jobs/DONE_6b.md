@@ -1,0 +1,33 @@
+# DONE_6b: JOB_6b (MMBench2 base world model: plumbing check, competence, drift-existence), PC worker report
+Artifacts: results/pc/job6b/ (stepD.py, stepE.py; step1.json, step2_3.json, step_reacher.json; logs), STATUS.md entries with timestamps. Criteria were not changed; readings of ambiguous items were fixed in STATUS.md before any set-C output (and corrected once per your clarification, below).
+
+## Clarification applied (as required)
+Persistence, shuffled-action and model arms are all scored through the SAME decode -> uint8 -> re-encode -> readout pipeline, and every floor goes through it too. Persistence = the last real context frame (frame 4) passed through the pipeline. Primary quantity for every arm = arm error - round-trip floor (floor = pipeline applied to the encoded TRUE frame at that horizon). Persistence on raw true state is a secondary column only.
+
+## Step 1 (cached JOB_6 set B, 64 episodes): plumbing vs real property
+- 1a: predicted latents are informative and in the encoder's space. h=1: latent MSE(pred, encoded true frame) 0.044 vs consecutive true frames 0.100 vs persistence 0.100; median per-dim correlation levels 0.82, deltas-from-last 0.75. h=8: 0.138 vs persistence 0.276; level corr 0.35, delta corr 0.71. Conventions checked against interactive.py (list in step1.json): packing/unpacking order, no scale/normalisation applied anywhere, backward action convention, ctx_window 24, warm start tau_init 0.125 / tau_ctx 0.01 / K=8, encoder input /255 in [0,1]. No mismatch found. So the JOB_6 C4 failure is the readout-transfer problem as classified.
+- 1b: round-trip floor on TRUE latents (mean ball/cup position error): h=1 0.0567, h=8 0.0381, h=16 0.0405, h=32 0.0388, h=64 0.0399 (raw floor 0.005-0.010). The h=1 floor is >= 0.03, so per your rule Steps 2-3 are interpreted only above the floor. Persistence through the pipeline: 0.043, 0.193, 0.206, 0.146, 0.168 at h=1, 8, 16, 32, 64.
+
+## Step 2-3 on cup-catch (set C: 32 episodes x 260 steps, seeds 3000-3031; 260 steps because h=256 needs 4 + 256 actions)
+Competence (above-floor error; ratios, paired episode bootstrap, 10,000 resamples):
+| h | model / persistence | model / shuffled |
+|---|---|---|
+| 8 | 0.157 [0.096, 0.235] PASS | 0.253 [0.149, 0.393] PASS |
+| 32 | 0.395 [0.277, 0.551] PASS | 0.498 [0.362, 0.679] PASS |
+Registered criterion: PASS (competent at h=8 and 32). Drift gate: G = (above-floor error at h=256)/(at h=8) = 1.66, 95% CI [0.88, 3.25] -> **drift NOT established** (needs G >= 1.5 AND CI lower bound > 1). Descriptive windowed G (h 241-256 over h 5-8) 1.72 [1.03, 3.16]. Above-floor model error: -0.003 (h=1), 0.024 (h=8), 0.034 (h=16), 0.043 (h=32), 0.043 (h=64), 0.041 (h=128), 0.039 (h=256): it grows until about h=32 and then plateaus. Stratification: only 2 of 32 episodes received any reward, 0 had the ball in the cup at h=256, so catch-vs-miss is uninformative (miss-only G 1.55 [0.80, 3.16]).
+**Caveat that weakens the cup-catch result (found after reporting it, flagged in STATUS.md):** the C3 acceptance criterion evaluated THROUGH the round trip fails for the cup-catch readout: RMSE/std ball_x 0.273, ball_z 0.546, cup_x 0.229, cup_z 0.201 (limit 0.25; raw acceptance passes at 0.07-0.09). So the cup-catch competence and G sit above a floor whose readout does not meet the registered standard through the same pipeline; treat them as unconfirmed.
+
+## Second task (rule applied, choice written before any output): reacher-easy
+Chosen per the rule (reacher task, action dim 2, first in tasks.json order); readout trained on fresh real data (set A' seeds 5000-5063, 64 x 128 steps; held-out set B' seeds 6000-6063); set C' seeds 7000-7031, 32 x 260 steps. State layout (reusing the JOB_6 readout code): qpos(2), qvel(2), 4 zero dummy columns, fingertip xy, target xy; error = mean of fingertip and target Euclidean errors (fingertip-only secondary).
+- **Readout acceptance FAILS** on held-out real frames: raw RMSE/std [0.385, 0.338, 0.463, 0.419] and through the round trip [0.489, 0.463, 0.469, 0.535] (limit 0.25). By JOB_6's rule this blocks interpretation, and it does.
+- The floor (0.066-0.080) is as large as the model and persistence errors, so above-floor errors are about 0 and noisy: mean above-floor model error 0.0005 (h=1), 0.0014 (h=8), 0.0115 (h=32), 0.033 (h=64), 0.083 (h=256); G = 60 with 95% CI [-612, 598] (meaningless); shuffled-action above-floor error has huge outliers (1.68 at h=64, 4.52 at h=256, likely readout extrapolation on off-manifold frames). The script's PASS flags for competence (ratios 0.15-0.47 with CIs that include negative values and lower bounds below 0) are artifacts of near-zero floor-subtracted denominators and must not be read as competence. Drift: not determined.
+
+## What can and cannot be concluded
+- Established (descriptive): the released base model's predicted latents are informative and consistent with the encoder's space; the model beats persistence and shuffled actions on cup-catch above a high pipeline floor; above-floor error on cup-catch grows to about h=32 and then plateaus (no demonstrated sustained drift to h=256).
+- Not established: drift existence on either task. Cup-catch rests on a readout that fails the round-trip acceptance; reacher-easy's readout fails acceptance outright. The measurement design (MLP readout trained on encodings of real frames, applied to round-tripped frames) is the limiting factor, not the model. A readout trained on round-tripped real frames, or a directly physical readout, is the obvious fix; I did not run it (not asked; JOB_6b says no improvising).
+- By the coordinator's decision rule 'No drift on either task -> record and stop': I record that drift was not found on cup-catch (gate not met) and could not be assessed on reacher-easy (readout acceptance failed). I leave the interpretation to you.
+
+## Time, deviations, errors
+- JOB_6b wall time: 10:16 -> 12:56 (about 2.7 h vs the 2 h cap): Step 1 about 5 min, cup-catch Steps 2-3 about 70 min (data 3 min), reacher about 2 h from launch including 2 x 125 s data sets. Disk: new data about 1.2 GB (set C, latents, predictions, reacher sets), well within 2 GB.
+- Deviations: set C is 260 steps (so h=256 exists); readout MLP refit with seed 0 in the same process (not the saved JOB_6 weights); persistence/shuffled through the pipeline per your clarification; DIAMOND-venv CUDA torch via run_combo.sh as in JOB_6; reacher state layout with dummy columns.
+- Errors: none (no tracebacks). Self-inflicted: I did not compute the round-trip readout acceptance for cup-catch before reporting its result; it was computed later by the reacher script and flagged.

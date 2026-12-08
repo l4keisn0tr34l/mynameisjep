@@ -1,0 +1,181 @@
+/home/aarnav/ext_repos/job6/venv/lib/python3.12/site-packages/dm_control/suite/quadruped.py:30: UserWarning: A NumPy version >=2.0.0 and <2.8.0 is required for this version of SciPy (detected version 1.26.0)
+  from scipy import ndimage
+/home/aarnav/ext_repos/job6/repo/src/interactive.py:406: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(tokenizer_ckpt, map_location="cpu")
+/home/aarnav/ext_repos/job6/repo/src/interactive.py:504: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(dynamics_ckpt, map_location="cpu")
+cup-catch {"raw": {"rmse_over_std_pos_cols": [0.06980573385953903, 0.0881294459104538, 0.08316820859909058, 0.08834008872509003], "PASS_all_le_0.25": true}, "round_trip": {"rmse_over_std_pos_cols": [0.2731570899486542, 0.546299159526825, 0.22918690741062164, 0.20072215795516968], "PASS_all_le_0.25": false}}
+set A 0.125527563 GB 122 s
+set B 0.124719813 GB 125 s
+set C 0.1268338 GB 120 s
+reacher-easy {"raw": {"rmse_over_std_pos_cols": [0.38523241877555847, 0.33836066722869873, 0.4625835120677948, 0.4187588095664978], "PASS_all_le_0.25": false}, "round_trip": {"rmse_over_std_pos_cols": [0.48865005373954773, 0.46273818612098694, 0.4692972004413605, 0.5345138311386108], "PASS_all_le_0.25": false}}
+run model 0
+run model 4
+run model 8
+run model 12
+run model 16
+run model 20
+run model 24
+run model 28
+run shuffled 0
+run shuffled 4
+run shuffled 8
+run shuffled 12
+run shuffled 16
+run shuffled 20
+run shuffled 24
+run shuffled 28
+{
+ "task": "reacher-easy",
+ "n_episodes": 32,
+ "horizon": 256,
+ "readout_acceptance_reacher": {
+  "raw": {
+   "rmse_over_std_pos_cols": [
+    0.38523241877555847,
+    0.33836066722869873,
+    0.4625835120677948,
+    0.4187588095664978
+   ],
+   "PASS_all_le_0.25": false
+  },
+  "round_trip": {
+   "rmse_over_std_pos_cols": [
+    0.48865005373954773,
+    0.46273818612098694,
+    0.4692972004413605,
+    0.5345138311386108
+   ],
+   "PASS_all_le_0.25": false
+  }
+ },
+ "readout_acceptance_cup_catch_descriptive": {
+  "raw": {
+   "rmse_over_std_pos_cols": [
+    0.06980573385953903,
+    0.0881294459104538,
+    0.08316820859909058,
+    0.08834008872509003
+   ],
+   "PASS_all_le_0.25": true
+  },
+  "round_trip": {
+   "rmse_over_std_pos_cols": [
+    0.2731570899486542,
+    0.546299159526825,
+    0.22918690741062164,
+    0.20072215795516968
+   ],
+   "PASS_all_le_0.25": false
+  }
+ },
+ "BLOCKS_INTERPRETATION_if_round_trip_acceptance_fails": true,
+ "primary_mean_fingertip_target": {
+  "h8": {
+   "persistence": {
+    "ratio": 0.16326220333576202,
+    "ci95": [
+     -0.2785584762692451,
+     0.7266538932919502
+    ],
+    "PASS": true
+   },
+   "shuffled": {
+    "ratio": 0.14955110847949982,
+    "ci95": [
+     -0.3101107142865658,
+     0.7585531055927274
+    ],
+    "PASS": true
+   }
+  },
+  "h32": {
+   "persistence": {
+    "ratio": 0.46736541390419006,
+    "ci95": [
+     0.08634739201515913,
+     0.9380571976304054
+    ],
+    "PASS": true
+   },
+   "shuffled": {
+    "ratio": 0.38579514622688293,
+    "ci95": [
+     0.071478639729321,
+     0.7453222215175628
+    ],
+    "PASS": true
+   }
+  },
+  "PASS_competent_h8_h32": true,
+  "G_h256_over_h8": {
+   "G": 60.436676025390625,
+   "ci95": [
+    -612.1041610717773,
+    597.7916793823221
+   ],
+   "drift_exists": false
+  },
+  "G_windowed_descriptive": {
+   "G": -514.0452880859375,
+   "ci95": [
+    -888.846856689453,
+    1001.0546691894517
+   ]
+  }
+ },
+ "secondary_fingertip_only": {
+  "h8": {
+   "persistence": {
+    "ratio": 0.18124926090240479,
+    "ci95": [
+     -0.38962248861789706,
+     0.7779542192816733
+    ],
+    "PASS": true
+   },
+   "shuffled": {
+    "ratio": 0.14642733335494995,
+    "ci95": [
+     -0.4078858867287636,
+     0.6847140848636611
+    ],
+    "PASS": true
+   }
+  },
+  "h32": {
+   "persistence": {
+    "ratio": 0.4096897542476654,
+    "ci95": [
+     0.08424668535590173,
+     0.8622967854142184
+    ],
+    "PASS": true
+   },
+   "shuffled": {
+    "ratio": 0.3131037950515747,
+    "ci95": [
+     0.06805146429687739,
+     0.5924113482236858
+    ],
+    "PASS": true
+   }
+  },
+  "PASS_competent_h8_h32": true,
+  "G_h256_over_h8": {
+   "G": 63.143959045410156,
+   "ci95": [
+    -605.2215591430663,
+    664.5750595092765
+   ],
+   "drift_exists": false
+  },
+  "G_windowed_descriptive": {
+   "G": 2091.161376953125,
+   "ci95": [
+    -1117.1502655029296,
+    917.2621002197264
+   ]
+  }
+ }
+}
