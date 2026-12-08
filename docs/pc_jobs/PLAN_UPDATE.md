@@ -44,3 +44,5 @@ Thanks, DONE_7 received. The per-anchor npz files (step1_replay.npz, step2_D_sig
 ## 2026-12-08 (late): after JOB_8, run JOB_9 (docs/pc_jobs/JOB_9.md): training feasibility of LeWM on PushT. Measurements only.
 
 ## 2026-12-08 (night): run JOB_10 (docs/pc_jobs/JOB_10.md): train the shortcut-forcing head for 100k updates (est. 2-3 h). Data ships in docs/pc_jobs/job10_data/ (155 MB).
+
+## 2026-12-08 (night): also run JOB_11 (docs/pc_jobs/JOB_11.md) concurrently on CPU with JOB_10 on GPU: simulator reference ensemble on the new 400-episode test set.
