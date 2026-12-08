@@ -38,3 +38,6 @@ UPDATE 2026-12-08T01:04:07+00:00: JOB_6 DONE: docs/pc_jobs/DONE_6.md pushed. Lit
 - 'h=256' needs 260 actions with 4 context frames, so set C is 32 episodes x 260 steps (seeds 3000-3031), random policy as in set A/B; the job text '256 steps' read as horizon 256. Rewards are recorded per model step (2 control steps) for the catch/miss stratification.
 - Step 3: G = mean(model_above[h=256]) / mean(model_above[h=8]), paired episode bootstrap; drift exists if G >= 1.5 and the CI lower bound > 1. Windowed version (h 241-256 over h 5-8) reported as descriptive.
 - Second-task rule (only if no drift): chosen from tasks.json before seeing any output, by: continuous action_dim <= 6, DMControl locomotion/reacher-type, non-saturating; I will write the choice here first.
+
+## 2026-12-08T10:17:32+00:00 JOB_6b: reading corrected per coordinator clarification (commit 7f037b0), before any set-C output
+Primary: ALL three arms (model, shuffled actions, persistence = last real context frame) go through decode -> uint8 -> re-encode -> readout, and each is scored as arm_error - round_trip_floor (floor = same pipeline on the encoded TRUE frame at that horizon). Competence ratios use these floor-subtracted errors. My earlier note that persistence stays raw is withdrawn; raw-state persistence is reported only as a secondary column.
