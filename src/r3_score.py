@@ -28,10 +28,14 @@ def readout_E():
     return decode, best
 def main():
     g21, entries, z, a, state, epi, test = T.setup(); zt = torch.as_tensor(z[test], device=dev, dtype=torch.float32); at = torch.as_tensor(a[test], device=dev, dtype=torch.float32); N = len(zt); s_t = state[test]; epi_t = epi[test]
-    decE, hv = readout_E(); torch.manual_seed(0); decA, _ = I.probe(); res = {"readoutE_holdout_mse": hv, "n_anchors": int(N)}
+    decE, hv = readout_E(); netA, muA, sdA = R3.probe_A()
+    def decA(zz):
+        with torch.no_grad(): o = netA((torch.as_tensor(zz, device=dev, dtype=torch.float32) - muA) / sdA).cpu().numpy()
+        return np.concatenate([o[:, :4] * 100.0, np.arctan2(o[:, 4:5], o[:, 5:6])], 1)
+    decF, _ = I.probe(); res = {"readoutE_holdout_mse": hv, "n_anchors": int(N)}
     def errs(dec, zz, ss):
         d = dec(zz) - ss; d[:, 4] = (d[:, 4] + pi) % (2 * pi) - pi; return np.linalg.norm(d[:, 0:2], axis=1), np.linalg.norm(d[:, 2:4], axis=1), np.abs(np.degrees(d[:, 4]))
-    floor = {h: errs(decE, z[test][:, 2 + h], s_t[:, 2 + h, :5]) for h in (5, 10, 15)}; floorA = {h: errs(decA, z[test][:, 2 + h], s_t[:, 2 + h, :5]) for h in (5, 10, 15)}
+    floor = {h: errs(decE, z[test][:, 2 + h], s_t[:, 2 + h, :5]) for h in (5, 10, 15)}; floorA = {h: errs(decF, z[test][:, 2 + h], s_t[:, 2 + h, :5]) for h in (5, 10, 15)}
     res["floor_block_E_vs_A"] = {f"h{h}": [float(floor[h][1].mean()), float(floorA[h][1].mean())] for h in floor}
     res["E_competent"] = bool(all(floor[h][1].mean() <= 4.0 for h in floor))
     off, _ = T.load("codex_gate20").load_model(); off.to(dev); runs = {}
@@ -53,7 +57,7 @@ def main():
     for name, fr in runs.items():
         ex[name] = {}; res[name] = {}
         for h in (5, 10, 15):
-            e = errs(decE, fr[:, h - 1], s_t[:, 2 + h, :5]); f = floor[h]; eA = errs(decA, fr[:, h - 1], s_t[:, 2 + h, :5]); fA = floorA[h]; ex[name][h] = {"block": e[1] - f[1], "agent": e[0] - f[0], "angle": e[2] - f[2]}
+            e = errs(decE, fr[:, h - 1], s_t[:, 2 + h, :5]); f = floor[h]; eA = errs(decA, fr[:, h - 1], s_t[:, 2 + h, :5]); fA = errs(decA, z[test][:, 2 + h], s_t[:, 2 + h, :5]); ex[name][h] = {"block": e[1] - f[1], "agent": e[0] - f[0], "angle": e[2] - f[2]}
             res[name][f"h{h}"] = {"block_excess_E": float(ex[name][h]["block"].mean()), "agent_excess_E": float(ex[name][h]["agent"].mean()), "angle_excess_E": float(ex[name][h]["angle"].mean()), "block_excess_probeA": float((eA[1] - fA[1]).mean())}
     rng = np.random.default_rng(0); eps = np.unique(epi_t); idx = {e: np.flatnonzero(epi_t == e) for e in eps}; ci = {}
     for arm in ("r3b", "r3c"):

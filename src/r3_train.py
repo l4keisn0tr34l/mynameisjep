@@ -1,5 +1,5 @@
 """R3 (docs/11): intervention test of the state-relevant-subspace lead. Arms (all init = official predictor weights, K=5 recursion, same seed/steps/lr):
- a: latent MSE ; b: latent MSE + decoded block-xy loss through frozen probe A ; c: latent MSE + || J_A(z_true)(p - z_true) ||^2 (first-order version of b).
+ a: latent MSE ; b: latent MSE + ||probeA_blockxy(p) - probeA_blockxy(z_true)||^2 (match true latent in probe-relevant directions) ; c: latent MSE + || J_A(z_true)(p - z_true) ||^2 (first-order version of b).
 usage: venv_gpu/bin/python -I -B -u src/r3_train.py {a|b|c} [--updates 10000]   -> ~/ext_repos/lewm_cache/heads/r3{arm}_last.pt ; probe A is cached at heads/r3_probeA.pt"""
 import sys, glob, json, time, importlib.util
 from pathlib import Path
@@ -74,7 +74,7 @@ def train(arm, updates=10000, seed=0, lr=5e-5):
         cur = z[:, :3]; lat, aux = [], []
         for k in range(K):
             p = model(cur, a[:, k:k + 3])[:, -1]; zt_ = z[:, 3 + k]; lat.append(((p - zt_) ** 2).mean())
-            if arm == "b": aux.append(((blk(p) - sb[:, 3 + k]) ** 2).sum(1).mean())
+            if arm == "b": aux.append(((blk(p) - blk(zt_).detach()) ** 2).sum(1).mean())   # amendment 1: target = probe A on the TRUE LATENT (not the true state)
             if arm == "c":
                 zz = zt_.detach().clone().requires_grad_(True); o = blk(zz); Jr = torch.stack([torch.autograd.grad(o[:, j].sum(), zz, retain_graph=True)[0] for j in range(2)], 1)
                 aux.append((torch.einsum("bkd,bd->bk", Jr, p - zt_) ** 2).sum(1).mean())
