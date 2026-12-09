@@ -25,6 +25,7 @@ def build_test2(root=Path.home() / "ext_repos/lewm_cache/test2", keep=None, seed
     return np.array(Z), np.array(A), np.array(ST), np.array(EP)
 def get_set(name):
     if name == "test2": z, a, st, ep = build_test2(); return z, a.astype(np.float32), st, ep
+    if name == "test4": z, a, st, ep = build_test2(Path.home() / "ext_repos/lewm_cache/test4", seed=3502); return z, a.astype(np.float32), st, ep
     if name == "test3": z, a, st, ep = build_test2(Path.home() / "ext_repos/lewm_cache/test3", seed=3402); return z, a.astype(np.float32), st, ep
     g21, entries, z, a, state, epi, test = T.setup(); return z[test], a[test], state[test], epi[test]
 def load_arm(arm):

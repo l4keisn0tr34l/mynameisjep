@@ -20,3 +20,9 @@ Initial-condition-only (SVUT), per-step-only (HG-style Gaussian on predictions; 
 Low-rank state-dependent Sigma0 head (input: the 3 context latents; output: rank-r factor) trained on pool-train with the energy score of decoded block xy at h=5,10,15 backpropagated through the frozen predictor; must beat PP and approach E4 on test4 at ~1/4 of E4's training cost; then repeat on the jointly trained models (Arsh) and with the shortcut-forcing predictor.
 ## Reviewer requirements still open
 A second environment (LeWM ships Two-Room, Cube, Reacher checkpoints of ~72 MB; Cube is contact-rich) for the frozen pipeline; prior-art clearance as above; the jointly trained study remains the key test (SF-joint vs initial-condition propagation at matched compute: if SF-joint wins, the thesis is wrong and shortcut forcing has a real win).
+
+## Check 1 RESULT (2026-12-09; results/sv_check.json; test4 = 3140-ish anchors, 400 fresh episodes)
+Pool half-0 fit: SVUT best eps 0.5 (perturbation norm 0.71, i.e. ~10x smaller than PP's 7.2); PPanti best sigma 0.3. Test4 ES (px) h=5/10/15: O 8.20/14.64/20.04; PP 6.15/10.84/14.37; PPanti 5.36/9.73/13.29; SVUT 5.02/8.70/11.27. SVUT vs PP at h=15: +21.6% [19.0, 24.3]; PPanti vs PP +7.6% [5.2, 10.2]; SVUT vs PPanti +15.2% [12.4, 17.8].
+Registered verdict: small-perturbation regime YES (0.71 <= 3.6), not worse than PP YES -> **MECHANISM HOLDS**.
+Not as predicted: the ensemble-MEAN error did not improve (mean block excess at h=15: SVUT 19.2, PP 18.7, O 16.2): the output displacement is large (median top singular value 29.6 px per unit context norm, so 0.71 moves the block ~20 px) and the dynamics are nonlinear at that output scale; the gain is spread placement, not the mean.
+Open threat (checked next, descriptive): directions were chosen with readout E, which is also the scoring readout -> rerun with directions from the independent probe A (src/sv_probeA.py). E4 on test4 for reference (r4_score --set test4).
