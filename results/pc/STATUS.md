@@ -90,3 +90,5 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-09T18:01:09+00:00 JOB_12 started (coordinator job after the shutdown wait; user asked for pull). Smoke, then A, then B, one at a time, no setting changes. PC was still on (shutdown command was blocked by permission check).
 
 ## 2026-12-09T18:07:09+00:00 JOB_13 started on CPU (3 processes) concurrently with JOB_12 (A running on GPU, then B). Smoke ok (2 anchors, 32 s).
+
+## 2026-12-09T19:23:05+00:00 JOB_13 DONE (71 min): docs/pc_jobs/DONE_13.md. JOB_12 Part A done earlier (A1 false, A2 false as emitted); Part B running (TT arm).
