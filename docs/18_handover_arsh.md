@@ -26,3 +26,25 @@ Pre-register before running and never change criteria of a run in progress; no t
 
 ## 5. Return channel
 Create a branch `arsh-results`; push DONE_<job>.md summaries, logs, per-anchor npz files, checkpoints under 95 MB (split larger ones or share by link). Mail updates are fine as a courtesy, but the git branch is the record.
+
+## 6. Added after Arsh's reply (2026-12-09): shared lab GPUs, comparison to JAM, scope of novelty
+Shared GPUs: every job must checkpoint (weights, optimiser, RNG, step) every ~2k updates and resume cleanly, log GPU model/VRAM/batch/s-per-step at start, and use gradient accumulation to reach the recipe batch (LeWM default 128) on small cards (SIGReg and BatchNorm depend on batch size: state the deviation).
+### Comparison with JAM (arXiv 2612.10944; facts checked against the PDF)
+| | JAM | LeWM (the base of our experiments) | Ours (planned joint study) |
+|---|---|---|---|
+| Task / data | multi-view robot control with language: LIBERO (98.4%), RoboTwin 2.0 (84.64%) | PushT, planning | PushT (stand-in; JAM's set-up is not replicable: code unreleased) |
+| Encoder | DINOv3 ViT-S start, frozen 1,000 updates then last 8 blocks adapt; frozen backbone costs 4.5 points (93.9 vs 98.4) | ViT-tiny trained from scratch, jointly | D-joint and SF-joint: trained jointly, same recipe |
+| State | one fused scene token per observation (multi-view) | one 192-d latent per frame | one latent per frame |
+| Predictor | shared causal transformer; predicts average latent velocity, MSE, one forward pass; also an action head | autoregressive transformer, MSE on next latent | D-joint: LeWM's; SF-joint: shortcut-forcing generative predictor (few-step) |
+| Regularisers | subspace VISReg + motion alignment (not SIGReg) | SIGReg | SIGReg (as LeWM) |
+| Uncertainty / generative | none (deterministic); diffusion and Dreamer 4 not used or cited | none | generative / ensemble / context-noise arms are the point |
+| Stated limits | response to nearby controls near contact weakly constrained; sparse off-nominal coverage; multi-step rollouts = future work | | we measure exactly this: long-horizon rollouts near contact |
+| Speed | single pass is its selling point | cheap | SF at K=1 keeps one pass; K=4 costs 4x |
+### Scope of novelty (honest; what is NOT novel is stated first)
+Not novel: generative or flow predictors inside a JEPA (JEDI, Flow-JEPA, EpicWorldModel including a one-step mean-flow variant, Qantara; docs/13); shortcut forcing itself (Dreamer 4); initial-condition perturbation ensembles (weather forecasting, prior art in JEPA unchecked). "We used a shortcut-forcing predictor" is therefore NOT a contribution by itself. Candidate contributions, each with status:
+1. **Controlled, compute-matched predictor-class comparison inside a jointly trained JEPA, scored against exact simulator state with a trivial-spread control** (constant noise) and a FLOP-matched ensemble. Status: done only for a frozen encoder (where the ensemble and even constant noise beat the generative heads); the joint version is the open slot and the main planned contribution, positive or negative.
+2. **Measurement stack:** fair energy score of decoded state, floor-corrected readouts, per-model readout checks, simulator-referenced perturbation divergence D; shows that beating a deterministic point forecast on a spread-rewarding score proves nothing without a constant-noise control. Status: built and used; replay gate failed on test2, so D-based claims are descriptive.
+3. **Does a JEPA predictor's spread track the world's physical sensitivity?** Per-anchor Spearman(spread, simulator divergence): trained spreads 0.33-0.40, context-noise (PP) spread 0.51 on test2 (descriptive). Status: one set only; test3 has no simulator reference; prior art not established.
+4. **PP: free uncertainty from noising the context of a deterministic JEPA** (recovers ~2/3 of a trained ensemble's gain, no training). Status: replicated on one fresh set; idea formed after seeing test2; noise scale large; novelty limited to application and the sensitivity test unless prior-art search finds otherwise.
+5. **Only if SF-joint wins** under matched compute does "shortcut forcing makes JEPA rollouts better" become a method claim; if it loses, the contribution is the negative controlled result plus items 2-4.
+Relationship to JAM: we do not modify JAM; we test, in the LeWM/PushT stand-in, whether JAM's stated gaps (weak constraint near contact, multi-step rollouts) are helped by a generative predictor, and we provide the evaluation that JAM-style models lack.
