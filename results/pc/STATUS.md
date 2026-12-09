@@ -92,3 +92,5 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-09T18:07:09+00:00 JOB_13 started on CPU (3 processes) concurrently with JOB_12 (A running on GPU, then B). Smoke ok (2 anchors, 32 s).
 
 ## 2026-12-09T19:23:05+00:00 JOB_13 DONE (71 min): docs/pc_jobs/DONE_13.md. JOB_12 Part A done earlier (A1 false, A2 false as emitted); Part B running (TT arm).
+
+## 2026-12-09T20:00:01+00:00 JOB_12 DONE (docs/pc_jobs/DONE_12.md): A1 false, A2 false, B1 false, B2 false (verdict blocks verbatim in the report). JOB_13 done earlier. PC idle, still powered on; polling main.
