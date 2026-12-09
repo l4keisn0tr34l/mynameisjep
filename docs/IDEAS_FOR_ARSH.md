@@ -60,3 +60,26 @@ Option B as the headline, with Option A inside it.
 4. It ends in a usable answer: which property to optimise when planning with a world model.
 Approach: LeWM trained end to end with uncertainty at the start, per step (shortcut forcing), in the weights (ensemble), and combined; worlds PushT, Two-Room, PushT with random pushes, PushT with occlusion; per model: calibration (energy score vs simulator), physical realizability (simulator start-fitting, validated in result 13), planning success; then which of calibration or realism predicts planning, across models, worlds and seeds; method only after the map is clear.
 Main risk: if planning tracks calibration alone, the realism half becomes a side note (still a finding).
+
+## Part 5. Risks (beyond the per-option risks above; compute and time are not treated as limits)
+Novelty
+- The area moves weekly: we found ~15 LeWM/JEPA world-model papers from 2026 alone. Any option can be scooped before submission. Mitigation: re-run the prior-art search every week; write the paper's novelty claims narrowly.
+- Several long papers were only partly read (main text verbatim, appendices summarised). An overlap could hide in an appendix. Mitigation: full read of the 5 closest papers per chosen option before committing.
+- SVUT's ancestry is weather (singular/bred vectors); reviewers may call it known. It should be a supporting result, not the contribution.
+- Options A and B can read as 'analysis papers'. ICML reviewers often want a method or theory too. Mitigation: plan the method stage from the start, even if it comes last.
+Validity of measurements
+- Every score goes through a learned readout of block position (~3 px floor). End-to-end models each need their own readout, so readout quality can differ between models and bias comparisons. Mitigation: per-model readouts trained identically, readout error reported, true-latent floor per model.
+- The simulator replay is imperfect on test2 (3.41 px mean at 15 steps, failed our gate), and the 'physically possible' check fits only 5 start numbers (agent xy, block xy, angle). Not velocity, friction or mass. It can over- or under-state realism. Mitigation: add velocity and friction to the fit; use test sets where the replay gate passes.
+- Energy scores with 4 samples reward well-placed spread; conclusions may change with more samples. Mitigation: report M = 4, 16, 64.
+- PushT expert data covers a narrow set of states, and LeWM plans only 5 steps ahead. Long-horizon quality may not matter for its planning success, which would blunt Option B. Mitigation: add tasks that need longer plans, report planning at several horizons.
+- The official LeWM checkpoint may have trained on windows of our test episodes (its split is random by window). Mitigation: all end-to-end models retrained with our episode-level split.
+- Episode ids in the dataset mirror we used vs the official h5 are not yet verified as the same episodes (step 0 in the run spec).
+Execution
+- End-to-end training with a generative predictor (shortcut forcing) has never been run with LeWM; it may collapse or be unstable. A failure could be an implementation defect, not a failed idea. Mitigation: pilots with stop rules, a deterministic baseline retrained with the same code, and a second implementation check before concluding.
+- Results so far use 1-3 seeds; seed-to-seed variance in end-to-end training may be larger than the effects. Mitigation: 3+ seeds per arm, effects reported with seed-level intervals.
+- Many arms x worlds x metrics invites cherry-picking. Mitigation: pre-register each stage's comparisons and pass/fail rules before running.
+- Two Claude agents (ours and yours) will touch the same repository. Mitigation: separate results branches, one coordinator file, no edits to the other side's running jobs.
+Our own process
+- In this project I proposed several ideas that failed, and one argument that was wrong. Every key claim should get a second, independent check (you, or a fresh reviewer) before it goes in the paper.
+Deadline
+- The ICML 2027 dates (abstract 14 Jan, paper 22 Jan) came from a search summary and are not yet confirmed on the official site.
