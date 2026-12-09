@@ -1,0 +1,31 @@
+{
+ "N": 3139,
+ "spearman_excess_vs_replayerr": [
+  0.27680334511893434,
+  [
+   0.22025286263285387,
+   0.3317906929704871
+  ]
+ ],
+ "share_of_positive_excess_in_top5pct_replay_err": [
+  0.15565666556358337,
+  [
+   0.12479755636304617,
+   0.1881869502365589
+  ],
+  "expected under no relation: 0.05"
+ ],
+ "mean_excess_top5pct_replay": 46.407955169677734,
+ "mean_excess_all": 14.816960334777832,
+ "frac_excess_gt0": 0.9219496654985664,
+ "faithful_subset": {
+  "n": 2955,
+  "spearman": 0.207537089829601
+ },
+ "static_block_at_anchor": {
+  "frac": 0.58426250398216,
+  "mean_excess_static": 16.64946746826172,
+  "mean_excess_moving": 12.241621971130371,
+  "share_positive_excess_static": 0.6558476686477661
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "h5": {
+  "OS": {
+   "sigma_fit_pool": 5.5,
+   "ES_M4_poolsigma": 6.802953976010821,
+   "sigma_oracle_test2": 5.0,
+   "ES_M4_oracle": 6.787434368107623,
+   "ES_M64_oracle": 6.753240523681473,
+   "E4_improvement_vs_poolsigma": 0.1897417165795261,
+   "E4_vs_poolsigma_ci": [
+    0.1323051040250714,
+    0.24201764617087831
+   ],
+   "E4_improvement_vs_oracle": 0.1878890443948652,
+   "E4_vs_oracle_ci": [
+    0.12992418861808297,
+    0.23962942323363529
+   ]
+  },
+  "EMS": {
+   "sigma_fit_pool": 4.0,
+   "ES_M4_poolsigma": 6.063663550210447,
+   "sigma_oracle_test2": 4.0,
+   "ES_M4_oracle": 6.052971075758892,
+   "ES_M64_oracle": 6.044281274412225,
+   "E4_improvement_vs_poolsigma": 0.09095388206363964,
+   "E4_vs_poolsigma_ci": [
+    0.07103433959012291,
+    0.1098226657427418
+   ],
+   "E4_improvement_vs_oracle": 0.0893480669573612,
+   "E4_vs_oracle_ci": [
+    0.06928911814553025,
+    0.10851929106531895
+   ]
+  },
+  "E4_ES": 5.512149810791016
+ },
+ "h10": {
+  "OS": {
+   "sigma_fit_pool": 9.5,
+   "ES_M4_poolsigma": 11.253026219861772,
+   "sigma_oracle_test2": 7.0,
+   "ES_M4_oracle": 11.157551594653153,
+   "ES_M64_oracle": 11.108745949755825,
+   "E4_improvement_vs_poolsigma": 0.1723259305459678,
+   "E4_vs_poolsigma_ci": [
+    0.09382013603505052,
+    0.2488564823862467
+   ],
+   "E4_improvement_vs_oracle": 0.1652435638720925,
+   "E4_vs_oracle_ci": [
+    0.08444462001533319,
+    0.24288630082112336
+   ]
+  },
+  "EMS": {
+   "sigma_fit_pool": 7.0,
+   "ES_M4_poolsigma": 10.845627243953764,
+   "sigma_oracle_test2": 7.0,
+   "ES_M4_oracle": 10.83628132926039,
+   "ES_M64_oracle": 10.796254139753886,
+   "E4_improvement_vs_poolsigma": 0.141235652344754,
+   "E4_vs_poolsigma_ci": [
+    0.12021114482047815,
+    0.16763721023346007
+   ],
+   "E4_improvement_vs_oracle": 0.1404949980473036,
+   "E4_vs_oracle_ci": [
+    0.11905345478488556,
+    0.16349025040279008
+   ]
+  },
+  "E4_ES": 9.313838005065918
+ },
+ "h15": {
+  "OS": {
+   "sigma_fit_pool": 12.5,
+   "ES_M4_poolsigma": 15.359727586874737,
+   "sigma_oracle_test2": 9.5,
+   "ES_M4_oracle": 15.216872351673079,
+   "ES_M64_oracle": 15.157631871664721,
+   "E4_improvement_vs_poolsigma": 0.17976649500993214,
+   "E4_vs_poolsigma_ci": [
+    0.1005607371856789,
+    0.2576963229890227
+   ],
+   "E4_improvement_vs_oracle": 0.17206618396258655,
+   "E4_vs_oracle_ci": [
+    0.09371426799665226,
+    0.24938499760861305
+   ]
+  },
+  "EMS": {
+   "sigma_fit_pool": 9.0,
+   "ES_M4_poolsigma": 15.1007990673194,
+   "sigma_oracle_test2": 9.0,
+   "ES_M4_oracle": 15.110264494303589,
+   "ES_M64_oracle": 15.069935173171306,
+   "E4_improvement_vs_poolsigma": 0.1657022162793852,
+   "E4_vs_poolsigma_ci": [
+    0.14244608436684442,
+    0.19256125863860934
+   ],
+   "E4_improvement_vs_oracle": 0.16622484013933525,
+   "E4_vs_oracle_ci": [
+    0.14184946968070034,
+    0.19162497263924028
+   ]
+  },
+  "E4_ES": 12.598563194274902
+ }
+}
