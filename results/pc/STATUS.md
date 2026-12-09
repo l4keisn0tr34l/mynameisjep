@@ -88,3 +88,5 @@ Install ok (venv 6.8 GB; disk 24.6 -> 31.8 GB). Step 1 gate PASS (h=15 mean 1.10
 ## 2026-12-08T19:55:54+00:00 JOB_9b DONE (docs/pc_jobs/DONE_9b.md): largest batch that truly fits 8 GB = 64 (0.273 s/step, 6.8 GB); B=128 spills (13.3 GB, 4.6 s/step). ALL_DONE_PC.md written. Waiting for SHUTDOWN_OK; df /mnt/c 45G free.
 
 ## 2026-12-09T18:01:09+00:00 JOB_12 started (coordinator job after the shutdown wait; user asked for pull). Smoke, then A, then B, one at a time, no setting changes. PC was still on (shutdown command was blocked by permission check).
+
+## 2026-12-09T18:07:09+00:00 JOB_13 started on CPU (3 processes) concurrently with JOB_12 (A running on GPU, then B). Smoke ok (2 anchors, 32 s).
