@@ -25,6 +25,10 @@ def readout_E():
     def decode(zz):
         with torch.no_grad(): o = net(f(zz)).cpu().numpy()
         return np.concatenate([o[:, :4] * 100.0, np.arctan2(o[:, 4:5], o[:, 5:6])], 1)
+    mu_t, sd_t = torch.as_tensor(mu, device=dev, dtype=torch.float32), torch.as_tensor(sd, device=dev, dtype=torch.float32)
+    def decode_t(zz):   # differentiable block-xy readout (px) for tangent-linear analysis (docs/19)
+        return net((zz - mu_t) / sd_t)[:, 2:4] * 100.0
+    decode.torch = decode_t
     return decode, best
 def main():
     g21, entries, z, a, state, epi, test = T.setup(); zt = torch.as_tensor(z[test], device=dev, dtype=torch.float32); at = torch.as_tensor(a[test], device=dev, dtype=torch.float32); N = len(zt); s_t = state[test]; epi_t = epi[test]
