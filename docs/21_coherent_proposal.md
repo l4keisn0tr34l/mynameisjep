@@ -24,3 +24,6 @@ Measured with energy score vs simulator truth and with the simulator's own decom
 
 ## Prior art to check before committing (honest)
 Static + dynamic latents in video VAEs (DSAE, Li & Mandt 2018); latent ODEs (Rubanova 2019); hidden-parameter MDPs (Doshi-Velez 2016); FGN (Google 2025, low-dimensional learned noise trained with CRPS); Diffusion Forcing (Chen 2024) and Dreamer 4 (noised context); Branch-JEPA / MDN-VJEPA / Quantum-JEPA (stochastic JEPA predictors trained with energy scores). The model pieces exist; the claimed new parts are the identifiability argument, multi-step proper-score training of an end-to-end JEPA made affordable by a few-step sampler, and the simulator-verified test of where the model puts its uncertainty.
+
+## CORRECTION (same night): the 'toy proof' above is wrong as a general claim
+By the chain rule, a per-step model conditioned on the FULL history, if exact, reproduces the exact joint distribution of the future; one-step training is not unidentifiable in principle. The argument holds only for unknowns the finite context window cannot carry (LeWM uses 3 frames) and for imperfect conditionals. The proposal in this file is withdrawn as stated; see docs/22.
